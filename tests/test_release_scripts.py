@@ -949,6 +949,48 @@ def test_a_failed_download_is_one_line(
     assert not (root / "versions" / _TAG).exists()
 
 
+# Behaves like Archive 1.2.6, the module PowerShell 7 ships, which Windows
+# PowerShell 5.1 loads when PowerShell 7's module folder comes first in
+# PSModulePath: on a zip that will not open, it writes the WindowsBase
+# assembly to its output before it throws.
+_NOISY_EXTRACTION = r"""
+function Expand-Archive {
+    param([string]$LiteralPath, [string]$DestinationPath)
+    [System.Reflection.Assembly]::Load('WindowsBase,Version=4.0.0.0,Culture=neutral,PublicKeyToken=31bf3856ad364e35')
+    Microsoft.PowerShell.Archive\Expand-Archive -LiteralPath $LiteralPath -DestinationPath $DestinationPath
+}
+"""
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows PowerShell 5.1 only")
+def test_a_zip_that_will_not_open_ends_the_install_in_one_line(
+    tmp_path: Path, stub_programs: dict[str, Path]
+) -> None:
+    """Nothing the extraction writes follows the installer's ERROR line.
+
+    ``Stop-Fatal`` exits from inside ``Install-ReleaseVersion``, whose output
+    the installer collects for an assignment. The exit prints what was
+    collected so far after the ERROR line: with Archive 1.2.6, a table of the
+    WindowsBase assembly.
+    """
+    root = _install_root(tmp_path, stub_programs)
+    fixtures = _release_fixtures(tmp_path, stub_programs)
+    archive = fixtures / "csd.zip"
+    archive.write_bytes(archive.read_bytes()[: archive.stat().st_size // 2])
+
+    result = _run_install(tmp_path, root, fixtures, shadows=_NOISY_EXTRACTION)
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert result.stdout.splitlines() == [
+        f"Installing Corporate Serf Dashboard {_TAG} to {root}",
+        f"Downloading {_TAG} ...",
+        "ERROR: download incomplete or failed"
+        " (End of Central Directory record could not be found).",
+    ]
+    assert not (root / "tmp" / f"{_TAG}.zip").exists()
+    assert not (root / "install.json").exists()
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows PowerShell 5.1 only")
 @pytest.mark.parametrize(
     "script",
