@@ -98,7 +98,7 @@ its own steps, in [Moving Python](#moving-python).
    `uv sync`, it audits every dependency group by default. It must report no
    known vulnerabilities; a finding exits 1. The upgrade usually takes the fix
    already. A finding with no fixed release goes in the PR body, with whether
-   the app reaches the vulnerable code. `uv audit` is experimental in uv 0.13,
+   the app reaches the vulnerable code. `uv audit` is experimental in uv 0.14,
    and the preview flag only silences its warning. Dependabot's alerts are no
    substitute while they are stale (see
    [A security alert between refreshes](#a-security-alert-between-refreshes)).
