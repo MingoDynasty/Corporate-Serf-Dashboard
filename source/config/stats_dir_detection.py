@@ -16,7 +16,8 @@ reads exactly once. It matches the structured format Steam has written for
 years; a pre-structured file simply yields no extra libraries, and the Steam
 roots themselves are still probed. Every step is best-effort: a missing
 registry key, an unreadable vdf, or a machine with no Steam at all is an
-ordinary miss, never an error.
+ordinary miss, never an error. So is a machine with no registry: off Windows
+nothing is found, and the user names the directory on the settings page.
 
 The bootstrap below is the only writer of a detected value, and it writes only
 when the key has never been set -- a cleared value is the user saying "run
@@ -27,7 +28,7 @@ one thing that page can say about it.
 import logging
 import os
 import re
-import winreg
+import sys
 from pathlib import Path
 
 from source.config.settings_service import (
@@ -39,15 +40,21 @@ from source.config.settings_service import (
 )
 from source.utilities.store_schema import StoreState, UnsupportedSchemaError
 
+# ``winreg`` exists only on Windows, and app startup imports this file, so an
+# unconditional import stops the app from starting anywhere else.
+if sys.platform == "win32":
+    import winreg
+
 logger = logging.getLogger(__name__)
 
 # Every place Steam records an install root, in the installer's order. All hits
 # are collected rather than the first one taken: a machine can carry both a
-# 32-bit and a 64-bit key, pointing at different installs.
+# 32-bit and a 64-bit key, pointing at different installs. Hives are named rather
+# than referenced because ``winreg`` is not importable on every platform.
 _STEAM_ROOT_REGISTRY_VALUES = (
-    (winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath"),
-    (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"),
-    (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Valve\Steam", "InstallPath"),
+    ("HKEY_CURRENT_USER", r"Software\Valve\Steam", "SteamPath"),
+    ("HKEY_LOCAL_MACHINE", r"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"),
+    ("HKEY_LOCAL_MACHINE", r"SOFTWARE\Valve\Steam", "InstallPath"),
 )
 
 _LIBRARY_VDF_SUBPATH = Path("steamapps/libraryfolders.vdf")
@@ -56,15 +63,19 @@ _STATS_SUBPATH = Path("steamapps/common/FPSAimTrainer/FPSAimTrainer/stats")
 _LIBRARY_PATH_PATTERN = re.compile(r'"path"\s*"([^"]*)"')
 
 
-def _registry_value(hive: int, subkey: str, name: str) -> str | None:
+def _registry_value(hive: str, subkey: str, name: str) -> str | None:
     """Read one registry string, treating every absence as an ordinary miss."""
-    try:
-        with winreg.OpenKey(hive, subkey) as key:
-            value, _value_type = winreg.QueryValueEx(key, name)
-    except OSError:
-        # No Steam, or only one of the two HKLM views: nothing to report.
-        return None
-    return value if isinstance(value, str) and value else None
+    # Nested rather than an early return: mypy still resolves names after one,
+    # and ``winreg`` is undefined to it off Windows.
+    if sys.platform == "win32":
+        try:
+            with winreg.OpenKey(getattr(winreg, hive), subkey) as key:
+                value, _value_type = winreg.QueryValueEx(key, name)
+        except OSError:
+            # No Steam, or only one of the two HKLM views: nothing to report.
+            return None
+        return value if isinstance(value, str) and value else None
+    return None
 
 
 def _steam_roots() -> list[str]:

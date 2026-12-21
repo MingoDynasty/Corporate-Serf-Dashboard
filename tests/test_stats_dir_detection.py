@@ -6,8 +6,10 @@ produces. Libraries are real temp directories, so the probe itself is the real
 one.
 """
 
+import importlib.util
 import json
 import logging
+import sys
 from pathlib import Path
 
 import pytest
@@ -248,6 +250,24 @@ def test_a_machine_without_steam_registry_keys_has_no_roots(monkeypatch):
     )
 
     assert detection._steam_roots() == []
+
+
+def test_a_platform_without_winreg_imports_and_has_no_roots(monkeypatch):
+    """App startup imports this module, so off Windows it must load and miss.
+
+    A fresh copy is executed rather than the shared module reloaded, so the
+    pretend platform cannot leak into other tests.
+    """
+    monkeypatch.setattr(sys, "platform", "darwin")
+    # A None entry makes ``import winreg`` fail even when this runs on Windows.
+    monkeypatch.setitem(sys.modules, "winreg", None)
+    spec = importlib.util.spec_from_file_location(
+        "stats_dir_detection_off_windows", detection.__file__
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    assert module._steam_roots() == []
 
 
 @pytest.fixture
