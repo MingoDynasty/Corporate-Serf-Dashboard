@@ -40,13 +40,18 @@ default.
 
 - **"Light" and "subtle" colors are solid, not translucent.** On this app's
   pages that shows on the navbar's active item, the ⓘ help icons (darker in
-  light mode, brighter in dark), and the PB card's **Refresh** button (a darker
-  blue in light mode, white instead of blue in dark). The app's stylesheet uses
-  the same variables, so it also shows on the latest run's row in the run list,
+  light mode, brighter in dark), and three text-only buttons: **Refresh** on the
+  PB card, **Skip** on the setup card, and **Use default** in Chart options (a
+  darker blue in light mode, white instead of blue in dark). It also shows on
+  the red **Delete leftover files** button on Playlists, and on the hover
+  background of the light and dark mode switch in the header. The app's
+  stylesheet uses the same variables, so the latest run's row in the run list,
   the blue and the yellow notices, the run viewer's changed-setting card, and
-  the "in progress" tag. The largest change is yellow in dark mode, from a faint
-  tint to a solid orange-brown. The maintainer kept the first three on
-  2026-10-31 and all of them on 2026-12-21
+  the "in progress" tag changed too: twelve things in all. The largest change is
+  yellow in dark mode, from a faint tint to a solid orange-brown. The maintainer
+  kept the defaults on 2026-10-31, shown the navbar item, the help icons and
+  **Refresh**, and again on 2026-12-21, shown those and the five from the
+  stylesheet
   ([2026-12-21 entry](../decision_log/2026/2026-12-21-the-app-keeps-mantine-9s-default-tints-and-lightens-links-on-dark-yellow-notices.md)). Setting `useV8CssVariablesResolver=True` on the
   `MantineProvider` would bring back Mantine 8's colors, though Mantine calls
   it a migration aid.
