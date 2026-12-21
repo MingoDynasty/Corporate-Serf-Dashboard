@@ -168,6 +168,11 @@ console lines quoted here are plain console output, not app notifications.
   -File "<root>\launch.ps1"` with the root as working directory; it never
   points into a version directory
   ([2026-07-19](../decision_log/2026/2026-07-19-updates-are-staged-reversible-and-speak-a-frozen-wire-contract.md)).
+- The shortcut is written last, and an install that cannot write it fails: a
+  missing Desktop folder, or any other error there, stops it with "could not
+  create the desktop shortcut (<reason>). Make sure your Desktop folder
+  exists, then run the installer again." and no closing lines. The rest of
+  the install is in place by then, and the run that succeeds clears `tmp\`.
 - Closing lines: "Installed Corporate Serf Dashboard <tag>.", then under a
   pin "This install is PINNED to <tag> and will not auto-update." and
   "Re-run the installer without -Tag to return to automatic updates.", then

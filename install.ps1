@@ -315,14 +315,22 @@ if (-not (Test-Path -LiteralPath $bootstrapTemplate)) {
 }
 Write-FileAtomic -Path (Join-Path $InstallRoot 'launch.ps1') -Content ([System.IO.File]::ReadAllText($bootstrapTemplate))
 
-# Desktop shortcut.
-$shortcutPath = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Corporate Serf Dashboard.lnk'
-$shell = New-Object -ComObject WScript.Shell
-$shortcut = $shell.CreateShortcut($shortcutPath)
-$shortcut.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-$shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -File ""$(Join-Path $InstallRoot 'launch.ps1')"""
-$shortcut.WorkingDirectory = $InstallRoot
-$shortcut.Save()
+# Desktop shortcut. It is how the user starts the app, so an install that
+# cannot write it fails. The Desktop folder can be missing (a
+# OneDrive-redirected Desktop before its first sync, a deleted folder):
+# GetFolderPath then returns '', which Join-Path rejects with an error that
+# never mentions the Desktop, and Save() into a folder that is gone throws.
+try {
+    $shortcutPath = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Corporate Serf Dashboard.lnk'
+    $shell = New-Object -ComObject WScript.Shell
+    $shortcut = $shell.CreateShortcut($shortcutPath)
+    $shortcut.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+    $shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -File ""$(Join-Path $InstallRoot 'launch.ps1')"""
+    $shortcut.WorkingDirectory = $InstallRoot
+    $shortcut.Save()
+} catch {
+    Stop-Fatal "could not create the desktop shortcut ($($_.Exception.Message.TrimEnd('.'))). Make sure your Desktop folder exists, then run the installer again."
+}
 
 Remove-Item -LiteralPath (Join-Path $InstallRoot 'tmp') -Recurse -Force -ErrorAction SilentlyContinue
 

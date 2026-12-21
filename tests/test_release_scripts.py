@@ -9,8 +9,10 @@ other gate failing.
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -228,9 +230,26 @@ def _run_under_windows_powershell(
     The driver receives the install root and the path of ``launcher.ps1`` as
     its two arguments. ``environment`` replaces the one 5.1 would inherit.
     """
+    result = _windows_powershell(
+        tmp_path,
+        driver,
+        [str(root), str(REPO_ROOT / "scripts" / "launcher.ps1")],
+        environment,
+    )
+    assert result.returncode == 0, result.stderr
+    return result.stdout
+
+
+def _windows_powershell(
+    tmp_path: Path,
+    driver: str,
+    arguments: list[str],
+    environment: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    """Run a driver script under Windows PowerShell 5.1 with ``arguments``."""
     driver_path = tmp_path / "driver.ps1"
     driver_path.write_text(driver, encoding="utf-8")
-    result = subprocess.run(
+    return subprocess.run(
         [
             str(WINDOWS_POWERSHELL),
             "-NoProfile",
@@ -238,8 +257,7 @@ def _run_under_windows_powershell(
             "Bypass",
             "-File",
             str(driver_path),
-            str(root),
-            str(REPO_ROOT / "scripts" / "launcher.ps1"),
+            *arguments,
         ],
         capture_output=True,
         text=True,
@@ -247,8 +265,6 @@ def _run_under_windows_powershell(
         timeout=120,
         env=environment,
     )
-    assert result.returncode == 0, result.stderr
-    return result.stdout
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows PowerShell 5.1 only")
@@ -431,3 +447,166 @@ def test_a_failed_start_leaves_the_launcher_setting_alone(
 
     assert started == "start failed"
     assert launcher_setting == _launcher_setting(inherited)
+
+
+INSTALL_SCRIPT = REPO_ROOT / "install.ps1"
+
+# Runs the real install.ps1 end to end, with no network and no shortcut. A
+# function in the caller's scope shadows a cmdlet of the same name for the
+# script it runs, so these stand in for the two download cmdlets and for the
+# shortcut's COM object. The uv and python the install runs are stub programs.
+# A shadow also reaches the modules the script loads, and the Archive module
+# calls New-Object as it loads, so that shadow passes every other call on.
+_INSTALL_DRIVER = """
+$TestFixtures = $args[2]
+function Invoke-WebRequest {
+    param([string]$Uri, [string]$OutFile, [switch]$UseBasicParsing, [int]$TimeoutSec)
+    $source = Join-Path $TestFixtures ($Uri -split '/')[-1]
+    if (-not (Test-Path -LiteralPath $source)) { throw "unexpected download: $Uri" }
+    if ($OutFile) { Copy-Item -LiteralPath $source -Destination $OutFile; return }
+    [pscustomobject]@{ Content = [System.IO.File]::ReadAllBytes($source) }
+}
+function Invoke-RestMethod { throw 'unexpected request' }
+# The Desktop is the real one of whoever runs the tests.
+function New-Object {
+    if ($args -contains 'WScript.Shell') { throw 'the test writes no desktop shortcut' }
+    Microsoft.PowerShell.Utility\\New-Object @args
+}
+<shadows>
+try {
+    & $args[1] -LatestTag $args[3] -InstallRoot $args[0]
+    exit $LASTEXITCODE
+} catch {
+    Write-Host "TEST: uncaught error: $($_.Exception.Message)"
+    exit 99
+}
+"""
+
+_TAG = "v2026.01.01"
+_SHA = "0123456789abcdef" * 2 + "01234567"
+_UV_VERSION = "0.0.0"
+
+
+@pytest.fixture(scope="module")
+def stub_programs(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
+    """Build two console programs that ignore their arguments and exit 0 or 1.
+
+    The installer runs ``uv.exe`` and the venv's ``python.exe`` as native
+    commands and reads only their exit codes, so a stub must be a real
+    program; a script would not run under those names.
+    """
+    if not WINDOWS_POWERSHELL.is_file():
+        pytest.skip(f"{WINDOWS_POWERSHELL} not found")
+    folder = tmp_path_factory.mktemp("stubs")
+    programs = {f"exit{code}": folder / f"exit{code}.exe" for code in (0, 1)}
+    build = "; ".join(
+        f"Add-Type -OutputType ConsoleApplication -OutputAssembly '{path}'"
+        f" -TypeDefinition 'public static class {name}"
+        f" {{ public static int Main() {{ return {name[-1]}; }} }}'"
+        for name, path in programs.items()
+    )
+    subprocess.run(
+        [str(WINDOWS_POWERSHELL), "-NoProfile", "-Command", build],
+        check=True,
+        capture_output=True,
+        timeout=120,
+    )
+    return programs
+
+
+def _release_fixtures(tmp_path: Path, stubs: dict[str, Path]) -> Path:
+    """Write the ``release.json`` and zip that the fake downloads serve.
+
+    The zip ships a stub as its venv's ``python.exe``, which is what answers
+    the config check.
+    """
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    release = {
+        "schema_version": 1,
+        "tag": _TAG,
+        "sha": _SHA,
+        "commit_date": "2026-01-01",
+        "uv_version": _UV_VERSION,
+        "source_asset": "csd.zip",
+    }
+    (fixtures / "release.json").write_text(json.dumps(release), encoding="utf-8")
+    top = f"Corporate-Serf-Dashboard-{_TAG}/"
+    with zipfile.ZipFile(fixtures / "csd.zip", "w") as archive:
+        archive.writestr(top + "version.txt", f"sha: {_SHA}\n")
+        archive.writestr(top + "scripts/launch_bootstrap.ps1", "# stand-in\n")
+        archive.write(stubs["exit0"], top + ".venv/Scripts/python.exe")
+    return fixtures
+
+
+def _install_root(tmp_path: Path, stubs: dict[str, Path]) -> Path:
+    """Lay out a root that already holds uv, so nothing downloads it."""
+    root = tmp_path / "install-root"
+    (root / "uv" / _UV_VERSION).mkdir(parents=True)
+    shutil.copyfile(stubs["exit0"], root / "uv" / _UV_VERSION / "uv.exe")
+    return root
+
+
+def _run_install(
+    tmp_path: Path, root: Path, fixtures: Path, *, shadows: str = ""
+) -> subprocess.CompletedProcess[str]:
+    """Run the real ``install.ps1 -LatestTag`` against the fake release.
+
+    ``shadows`` adds functions that stand in for more cmdlets.
+    """
+    driver = _INSTALL_DRIVER.replace("<shadows>", shadows)
+    return _windows_powershell(
+        tmp_path, driver, [str(root), str(INSTALL_SCRIPT), str(fixtures), _TAG]
+    )
+
+
+# Stands in for the shortcut's COM object, so a run that gets its shortcut
+# writes none to the real Desktop. It prints what would have been saved.
+_FAKE_SHORTCUT = r"""
+function New-Object {
+    if ($args -notcontains 'WScript.Shell') {
+        return Microsoft.PowerShell.Utility\New-Object @args
+    }
+    [pscustomobject]@{} | Add-Member -PassThru ScriptMethod CreateShortcut {
+        [pscustomobject]@{ TargetPath = ''; Arguments = ''; WorkingDirectory = '' } |
+            Add-Member -PassThru ScriptMethod Save {
+                Write-Host "TEST: shortcut to $($this.TargetPath) $($this.Arguments)"
+            }
+    }
+}
+"""
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows PowerShell 5.1 only")
+def test_an_install_without_a_shortcut_fails_until_it_is_run_again(
+    tmp_path: Path, stub_programs: dict[str, Path]
+) -> None:
+    r"""A shortcut that can't be written stops the install with one clear line.
+
+    A missing Desktop folder used to end the install in a raw error, in one
+    case about an empty ``Path`` argument, with no word of the Desktop. The
+    line says to run the installer again, so that has to finish the install
+    and clear what the failed run left under ``tmp\``.
+    """
+    root = _install_root(tmp_path, stub_programs)
+    fixtures = _release_fixtures(tmp_path, stub_programs)
+
+    failed = _run_install(tmp_path, root, fixtures)
+
+    assert failed.returncode == 1, failed.stdout + failed.stderr
+    assert failed.stdout.splitlines()[-1] == (
+        "ERROR: could not create the desktop shortcut (the test writes no desktop"
+        " shortcut). Make sure your Desktop folder exists, then run the installer"
+        " again."
+    )
+
+    retry = _run_install(tmp_path, root, fixtures, shadows=_FAKE_SHORTCUT)
+
+    assert retry.returncode == 0, retry.stdout + retry.stderr
+    lines = retry.stdout.splitlines()
+    assert (
+        f"TEST: shortcut to {WINDOWS_POWERSHELL} -NoProfile -ExecutionPolicy Bypass"
+        f' -File "{root / "launch.ps1"}"'
+    ).lower() in [line.lower() for line in lines], retry.stdout
+    assert f"Installed Corporate Serf Dashboard {_TAG}." in lines
+    assert not (root / "tmp").exists()
