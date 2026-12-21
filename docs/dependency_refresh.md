@@ -99,9 +99,7 @@ its own steps, in [Moving Python](#moving-python).
    known vulnerabilities; a finding exits 1. The upgrade usually takes the fix
    already. A finding with no fixed release goes in the PR body, with whether
    the app reaches the vulnerable code. `uv audit` is experimental in uv 0.14,
-   and the preview flag only silences its warning. Dependabot's alerts are no
-   substitute while they are stale (see
-   [A security alert between refreshes](#a-security-alert-between-refreshes)).
+   and the preview flag only silences its warning.
 
    ```powershell
    uv audit --locked --preview-features audit-command
@@ -383,19 +381,6 @@ uv sync
 
 Verify the fix by what moved, the same as a refresh.
 
-Dependabot reads the lock only on a Python version it supports, and since the
-move to Python 3.15 on 2026-10-12 it has not
-([dependabot/dependabot-core#16524](https://github.com/dependabot/dependabot-core/issues/16524)).
-The `update-uv-graph` job of every Dependency Graph run on `main` since then
-has failed with `tool_version_not_supported`. Until one passes, the alerts
-describe the last lock Dependabot read, on 2026-10-12: they can name a version
-`main` no longer locks, and they miss any vulnerability in a version it locks
-now. Check an alert's version against `uv.lock` before acting on it, and run
-the audit in [package pass](#package-pass) step 6 to see what the current lock
-holds. Nothing checks the lock between refreshes in the meantime. The
-[tech-debt entry](tech_debt.md#dependabot-cant-read-the-lock-on-python-315)
-says what to do once Dependabot supports the project's Python again.
-
 ## Moving Python
 
 A move to a new Python minor version is its own PR, apart from a refresh. It
@@ -510,11 +495,11 @@ release that lists it, and a wheel for every package that ships to users.
    previous version ([Updating](specs/release_and_install.md#updating)).
    Dependabot did not run either: after the merge, check that the Dependency
    Graph run on `main` passes. Dependabot reads the lock only on a Python
-   version it supports, and while that run fails its alerts stop following
-   the lock, as
-   [A security alert between refreshes](#a-security-alert-between-refreshes)
-   describes. If it fails, say so in a tech-debt entry and lean on `uv audit`
-   until it catches up.
+   version it supports. While that run fails, its alerts describe the last
+   lock it read: they can name a version `main` no longer locks, and they
+   miss any vulnerability in a version it locks now. After the move to 3.15
+   the run failed with `tool_version_not_supported`. If it fails, say so in a
+   tech-debt entry and lean on `uv audit` until it catches up.
 
 Title the PR `chore: move Python to <version>`. In the body, say which
 packages build from source, what the new version changes for this app and
