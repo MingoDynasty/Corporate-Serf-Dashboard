@@ -1898,7 +1898,7 @@ a.run-toast-link {
    heavier leading border, and an icon beside the title, or beside the sentence
    in a notice without one. Blue is the informational default and the caution
    modifier swaps in the yellow tokens. Mantine defines the -light tokens per
-   color scheme, so dark mode needs no separate rules. */
+   color scheme, so the tints need no separate rules in dark mode. */
 .alert-panel {
     background-color: var(--mantine-color-blue-light);
     /* Mantine's own light-variant foreground: contrast-tuned against the tint
@@ -1911,6 +1911,13 @@ a.run-toast-link {
 .alert-panel-caution {
     background-color: var(--mantine-color-yellow-light);
     border-color: var(--mantine-color-yellow-light-color);
+}
+
+/* Mantine 9's dark yellow is a solid orange-brown, where the shared dark link
+   color (blue 4) misses 4.5:1. Blue 3 only just reaches it. The dark blue tint
+   needs no such rule: blue 4 clears it. */
+[data-mantine-color-scheme="dark"] .alert-panel-caution {
+    --mantine-color-anchor: var(--mantine-color-blue-2);
 }
 
 /* local_icon paints its mask with currentColor, so the panel's severity
