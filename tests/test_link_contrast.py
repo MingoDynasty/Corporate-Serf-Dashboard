@@ -3,9 +3,11 @@
 The tints are Mantine's own formula, copied here because nothing in Python
 exposes it, so a green run says nothing about a new Mantine. Read from the
 bundle of dash-mantine-components 3.0.0 (the ``-light`` variables): shade 1 in
-light mode, and shade 9 with each channel halved in dark. Mantine 8 drew them
-translucent, and this test went on passing with that formula after the move to
-9 took the yellow notice's link in dark mode under 4.5:1.
+light mode, and in dark shade 9 with each channel halved, then rounded half up
+to a whole byte. The rounding decides a near miss: blue 3 on the dark yellow is
+4.4997:1 with it and 4.5195:1 without. Mantine 8 drew the tints translucent, and
+this test went on passing with that formula after the move to 9 took the yellow
+notice's link in dark mode under 4.5:1.
 """
 
 import re
@@ -23,13 +25,13 @@ def _rgb(hex_color):
     value = hex_color.lstrip("#")
     if len(value) == 3:
         value = "".join(character * 2 for character in value)
-    return tuple(int(value[index : index + 2], 16) / 255 for index in (0, 2, 4))
+    return tuple(int(value[index : index + 2], 16) for index in (0, 2, 4))
 
 
 def _luminance(rgb):
     linear = [
         channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
-        for channel in rgb
+        for channel in (byte / 255 for byte in rgb)
     ]
     return sum(
         channel * weight for channel, weight in zip(linear, (0.2126, 0.7152, 0.0722))
@@ -62,7 +64,7 @@ def _surface_color(scheme, surface):
         return _rgb(theme["white"] if scheme == "light" else theme["colors"]["dark"][7])
     if scheme == "light":
         return _rgb(theme["colors"][surface][1])
-    return tuple(channel / 2 for channel in _rgb(theme["colors"][surface][9]))
+    return tuple((byte + 1) // 2 for byte in _rgb(theme["colors"][surface][9]))
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
@@ -75,7 +77,7 @@ def test_shared_text_links_clear_normal_text_contrast(scheme, surface):
         )
     )
     contrast = (luminances[1] + 0.05) / (luminances[0] + 0.05)
-    assert contrast >= 4.5, f"{scheme} {surface}: {contrast:.2f}:1"
+    assert contrast >= 4.5, f"{scheme} {surface}: {contrast:.4f}:1"
 
 
 def test_text_links_have_a_persistent_visual_cue():

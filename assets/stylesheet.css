@@ -1914,8 +1914,8 @@ a.run-toast-link {
 }
 
 /* Mantine 9's dark yellow is a solid orange-brown, where the shared dark link
-   color (blue 4) misses 4.5:1. Blue 3 only just reaches it. The dark blue tint
-   needs no such rule: blue 4 clears it. */
+   color (blue 4) misses 4.5:1, and blue 3 falls just short of it too. The dark
+   blue tint needs no such rule: blue 4 clears it. */
 [data-mantine-color-scheme="dark"] .alert-panel-caution {
     --mantine-color-anchor: var(--mantine-color-blue-2);
 }
