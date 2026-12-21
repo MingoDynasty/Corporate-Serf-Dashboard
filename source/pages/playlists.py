@@ -1250,6 +1250,11 @@ def layout(**kwargs):  # noqa: ARG001
                     **COLUMNS_MENU_GRID_OPTIONS,
                     "animateRows": False,
                     "noRowsOverlayComponent": EMPTY_TABLE_COMPONENT,
+                    "overlayComponentParams": {
+                        "noMatchingRows": {
+                            "overlayText": "No playlists match the filter."
+                        }
+                    },
                     "tooltipShowDelay": 0,
                     # Every row is drawn, in view or not. The browser's own
                     # text search finds only what is in the page, and the

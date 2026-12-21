@@ -1920,6 +1920,24 @@ def test_an_empty_playlist_table_draws_the_apps_reason(page):
     assert "suppressOverlays" not in grid.dashGridOptions
 
 
+@pytest.mark.parametrize(
+    ("page", "expected"),
+    [
+        ("overview", "No playlists match the filter."),
+        ("scenarios", "No scenarios match the filter."),
+    ],
+)
+def test_a_playlist_table_says_the_filter_matches_no_row(page, expected):
+    grid = (
+        playlists.layout().children[-1]
+        if page == "overview"
+        else playlist_scenarios.layout("KovaaKsTestCode").children[-1]
+    )
+
+    params = grid.dashGridOptions["overlayComponentParams"]
+    assert params == {"noMatchingRows": {"overlayText": expected}}
+
+
 def test_playlist_fill_registration_race_clears_pending_cells(monkeypatch):
     playlist = PlaylistData(
         name="Voltaic Benchmarks",
