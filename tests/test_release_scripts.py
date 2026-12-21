@@ -252,9 +252,16 @@ def _windows_powershell(
     arguments: list[str],
     environment: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    """Run a driver script under Windows PowerShell 5.1 with ``arguments``."""
+    """Run a driver script under Windows PowerShell 5.1 with ``arguments``.
+
+    ``PSModulePath`` is left out of its environment, so 5.1 uses its own
+    modules, as it does from the desktop shortcut. Tests started from
+    PowerShell 7 would otherwise hand 5.1 that shell's module folder, and the
+    Archive 1.2.7 in it (seen 2026-12-21) fails on every zip under 5.1.
+    """
     driver_path = tmp_path / "driver.ps1"
     driver_path.write_text(driver, encoding="utf-8")
+    inherited = os.environ if environment is None else environment
     return subprocess.run(
         [
             str(WINDOWS_POWERSHELL),
@@ -269,7 +276,11 @@ def _windows_powershell(
         text=True,
         check=False,
         timeout=120,
-        env=environment,
+        env={
+            name: value
+            for name, value in inherited.items()
+            if name.upper() != "PSMODULEPATH"
+        },
     )
 
 
@@ -949,7 +960,7 @@ def test_a_failed_download_is_one_line(
     assert not (root / "versions" / _TAG).exists()
 
 
-# Behaves like Archive 1.2.6, the module PowerShell 7 ships, which Windows
+# Behaves like Archive 1.2.6, a module PowerShell 7 has shipped, which Windows
 # PowerShell 5.1 loads when PowerShell 7's module folder comes first in
 # PSModulePath: on a zip that will not open, it writes the WindowsBase
 # assembly to its output before it throws.
