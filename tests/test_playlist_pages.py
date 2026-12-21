@@ -378,7 +378,7 @@ def test_final_in_flight_item_keeps_interval_enabled_until_last_rebuild(monkeypa
         build_after_write,
     )
 
-    rows, _status, disabled, _warmup_status, generation = (
+    rows, _status, disabled, _warmup_status, generation, _grid_options = (
         playlists.load_playlist_overview_rows(True, False, 0, 1, 1)
     )
     assert rows[0]["percentile"] == "stale"
@@ -388,13 +388,21 @@ def test_final_in_flight_item_keeps_interval_enabled_until_last_rebuild(monkeypa
     cache_write_complete[0] = True
     state[0] = _warmup_snapshot(enqueue_generation=1)
     events.clear()
-    rows, _status, disabled, _warmup_status, _generation = (
-        playlists.load_playlist_overview_rows(True, False, 0, 2, generation)
+    rows, _status, disabled, *_ = playlists.load_playlist_overview_rows(
+        True, False, 0, 2, generation
     )
 
     assert rows[0]["percentile"] == "ready"
     assert disabled is True
     assert events == ["snapshot", "build"]
+
+
+def _empty_table_reason(grid_options):
+    """Flatten the reason a callback gives the table for having no rows."""
+    [operation] = grid_options.to_plotly_json()["operations"]
+    assert operation["operation"] == "Assign"
+    assert operation["location"] == ["noRowsOverlayComponentParams"]
+    return rendered_text(operation["params"]["value"]["message"])
 
 
 def test_playlists_overview_page_reports_empty_database(monkeypatch):
@@ -405,10 +413,15 @@ def test_playlists_overview_page_reports_empty_database(monkeypatch):
         lambda include_hidden=False, *, record_activity=True: [],
     )
 
-    rows, status, *_ = playlists.load_playlist_overview_rows(True, False, None, 0, 0)
+    rows, status, *_, grid_options = playlists.load_playlist_overview_rows(
+        True, False, None, 0, 0
+    )
 
     assert rows == []
-    assert status == "No playlists are loaded."
+    # No username is stored here, but a table with no rows has no percentiles
+    # to be missing.
+    assert status == ""
+    assert _empty_table_reason(grid_options) == "No playlists are loaded."
 
 
 def test_playlists_overview_page_reports_all_hidden(monkeypatch):
@@ -421,10 +434,13 @@ def test_playlists_overview_page_reports_all_hidden(monkeypatch):
         ),
     )
 
-    rows, status, *_ = playlists.load_playlist_overview_rows(True, False, None, 0, 0)
+    rows, status, *_, grid_options = playlists.load_playlist_overview_rows(
+        True, False, None, 0, 0
+    )
 
     assert rows == []
-    assert rendered_text(status) == (
+    assert status == ""
+    assert _empty_table_reason(grid_options) == (
         "All playlists are hidden. Turn on the **Show hidden** switch to manage them."
     )
 
@@ -452,10 +468,13 @@ def test_playlists_overview_without_a_username_explains_the_percentiles(monkeypa
         ],
     )
 
-    rows, status, *_ = playlists.load_playlist_overview_rows(True, False, None, 0, 0)
+    rows, status, *_, grid_options = playlists.load_playlist_overview_rows(
+        True, False, None, 0, 0
+    )
 
     assert rows == [{"code": "KovaaKsTestCode"}]
     _assert_percentiles_unavailable_status(status)
+    assert grid_options is no_update
 
 
 def test_playlists_overview_treats_an_empty_username_as_unset(monkeypatch):
@@ -474,36 +493,6 @@ def test_playlists_overview_treats_an_empty_username_as_unset(monkeypatch):
     _rows, status, *_ = playlists.load_playlist_overview_rows(True, False, None, 0, 0)
 
     _assert_percentiles_unavailable_status(status)
-
-
-def test_playlists_overview_empty_grid_messages_outrank_percentiles(monkeypatch):
-    # The percentile line only matters when there are rows whose percentiles
-    # are empty. With no rows, the message describing the empty grid wins even
-    # though the username is unset.
-    _trigger(monkeypatch, "playlists-overview-mounted")
-    monkeypatch.setattr(
-        playlists,
-        "build_playlist_overview_rows",
-        lambda include_hidden=False, *, record_activity=True: [],
-    )
-
-    _rows, status, *_ = playlists.load_playlist_overview_rows(True, False, None, 0, 0)
-
-    assert status == "No playlists are loaded."
-
-    monkeypatch.setattr(
-        playlists,
-        "build_playlist_overview_rows",
-        lambda include_hidden=False, *, record_activity=True: (
-            [{"code": "KovaaKsTestCode", "hidden": True}] if include_hidden else []
-        ),
-    )
-
-    _rows, status, *_ = playlists.load_playlist_overview_rows(True, False, None, 0, 0)
-
-    assert rendered_text(status) == (
-        "All playlists are hidden. Turn on the **Show hidden** switch to manage them."
-    )
 
 
 def test_playlists_overview_name_column_uses_link_renderer():
@@ -1733,8 +1722,8 @@ def test_playlist_scenarios_page_loads_rows_for_imported_playlist(monkeypatch):
         playlist_scenarios, "start_playlist_scenario_fill", fake_start_fill
     )
 
-    rows, status, generation, disabled = playlist_scenarios.load_playlist_scenario_rows(
-        "KovaaKsTestCode"
+    rows, status, generation, disabled, grid_options = (
+        playlist_scenarios.load_playlist_scenario_rows("KovaaKsTestCode")
     )
 
     assert rows == expected_rows
@@ -1745,6 +1734,7 @@ def test_playlist_scenarios_page_loads_rows_for_imported_playlist(monkeypatch):
     assert status == "Updating positions from KovaaK's… 0/1"
     assert generation == "generation-1"
     assert disabled is False
+    assert grid_options is no_update
     # One snapshot per table build: the fill's rows must show the typical
     # values phase 1 showed.
     first, second = snapshots
@@ -1778,9 +1768,7 @@ def test_playlist_scenarios_row_href_encodes_scenario_with_space(monkeypatch):
         lambda *_args, **_kwargs: True,
     )
 
-    rows, _status, _generation, _disabled = (
-        playlist_scenarios.load_playlist_scenario_rows("KovaaKsTestCode")
-    )
+    rows, *_ = playlist_scenarios.load_playlist_scenario_rows("KovaaKsTestCode")
 
     assert rows[0]["href"] == (
         "/run-history?playlist_code=KovaaKsTestCode&scenario=VT+Pasu+Air"
@@ -1867,29 +1855,35 @@ def test_playlist_scenarios_page_title_falls_back_without_code(monkeypatch):
 def test_playlist_scenarios_page_handles_unknown_playlist(monkeypatch):
     monkeypatch.setattr(data_service, "playlist_database", {})
 
-    rows, status, generation, disabled = playlist_scenarios.load_playlist_scenario_rows(
-        "MissingCode"
+    rows, status, generation, disabled, grid_options = (
+        playlist_scenarios.load_playlist_scenario_rows("MissingCode")
     )
 
     assert rows == []
-    assert status == "No imported playlist has the code MissingCode."
+    assert status == ""
+    assert _empty_table_reason(grid_options) == (
+        "No imported playlist has the code MissingCode."
+    )
     assert generation is None
     assert disabled is True
 
 
 def test_playlist_scenarios_page_handles_missing_playlist_code():
-    rows, status, generation, disabled = playlist_scenarios.load_playlist_scenario_rows(
-        None
+    rows, status, generation, disabled, grid_options = (
+        playlist_scenarios.load_playlist_scenario_rows(None)
     )
 
     assert rows == []
-    assert status == "Select a playlist from the Playlists page."
+    assert status == ""
+    assert _empty_table_reason(grid_options) == (
+        "Select a playlist from the Playlists page."
+    )
     assert generation is None
     assert disabled is True
 
 
 def test_playlist_scenarios_page_says_a_playlist_has_no_scenarios(monkeypatch):
-    """The grid draws nothing over no rows, so the status line has to say why."""
+    """No fill starts for it, and an unset username says nothing about it."""
     playlist = PlaylistData(name="Empty", code="EmptyCode", scenarios=[])
     monkeypatch.setattr(data_service, "playlist_database", {playlist.code: playlist})
     monkeypatch.setattr(
@@ -1898,26 +1892,32 @@ def test_playlist_scenarios_page_says_a_playlist_has_no_scenarios(monkeypatch):
         lambda *_args, **_kwargs: pytest.fail("no scenarios leaves nothing to fill"),
     )
 
-    rows, status, generation, disabled = playlist_scenarios.load_playlist_scenario_rows(
-        playlist.code
+    rows, status, generation, disabled, grid_options = (
+        playlist_scenarios.load_playlist_scenario_rows(playlist.code)
     )
 
     assert rows == []
-    assert status == "This playlist has no scenarios."
+    assert status == ""
+    assert _empty_table_reason(grid_options) == "This playlist has no scenarios."
     assert generation is None
     assert disabled is True
 
 
 @pytest.mark.parametrize("page", ["overview", "scenarios"])
-def test_an_empty_playlist_grid_leaves_its_explanation_to_the_status_line(page):
-    """AG Grid's own "No Rows To Show" sat under the status line's message."""
+def test_an_empty_playlist_table_draws_the_apps_reason(page):
+    """A name the assets script doesn't define would draw no reason at all."""
     grid = (
         playlists.layout().children[-1]
         if page == "overview"
         else playlist_scenarios.layout("KovaaKsTestCode").children[-1]
     )
 
-    assert grid.dashGridOptions["suppressOverlays"] == ["noRows"]
+    component = grid.dashGridOptions["noRowsOverlayComponent"]
+    assets = Path(__file__).resolve().parents[1] / "assets"
+    script = (assets / "dashAgGridComponentFunctions.js").read_text(encoding="utf-8")
+    assert f"dagcomponentfuncs.{component} = function" in script
+    # Suppressed, the reason would not be drawn either.
+    assert "suppressOverlays" not in grid.dashGridOptions
 
 
 def test_playlist_fill_registration_race_clears_pending_cells(monkeypatch):
@@ -1946,8 +1946,8 @@ def test_playlist_fill_registration_race_clears_pending_cells(monkeypatch):
         lambda *_args, **_kwargs: False,
     )
 
-    rows, status, generation, disabled = playlist_scenarios.load_playlist_scenario_rows(
-        playlist.code
+    rows, status, generation, disabled, _grid_options = (
+        playlist_scenarios.load_playlist_scenario_rows(playlist.code)
     )
 
     assert rows[0]["position_pending"] is False
@@ -1991,8 +1991,8 @@ def test_playlist_scenarios_without_a_username_skips_the_fill_and_says_so(monkey
         ),
     )
 
-    rows, status, generation, disabled = playlist_scenarios.load_playlist_scenario_rows(
-        playlist.code
+    rows, status, generation, disabled, _grid_options = (
+        playlist_scenarios.load_playlist_scenario_rows(playlist.code)
     )
 
     assert rows[0]["position_display"] == "N/A"
@@ -2028,8 +2028,8 @@ def test_playlist_scenarios_without_a_username_registers_no_fill(monkeypatch):
     )
     registered_before = set(playlist_scenarios_service._FILL_REGISTRY)
 
-    _rows, _status, generation, _disabled = (
-        playlist_scenarios.load_playlist_scenario_rows(playlist.code)
+    _rows, _status, generation, *_ = playlist_scenarios.load_playlist_scenario_rows(
+        playlist.code
     )
 
     assert generation is None

@@ -56,6 +56,19 @@ dagcomponentfuncs.DeleteAction = function (props) {
   });
 };
 
+// Why a playlist table has no rows, drawn where they would be. `message` is
+// the list empty_table_message() builds in Python: strings, and a control's
+// name as an html.B. Dash turns components into elements only in the props it
+// knows hold them, so inside a grid option the html.B arrives as plain JSON.
+dagcomponentfuncs.EmptyTableMessage = function (props) {
+  var parts = (props.message || []).map(function (part) {
+    return typeof part === "string"
+      ? part
+      : React.createElement("b", null, part.props.children);
+  });
+  return React.createElement.apply(null, ["span", null].concat(parts));
+};
+
 // Shared ref binder wiring the hybrid click behavior on the navigation anchors
 // below. The handler is attached as a NATIVE listener on the anchor itself
 // (not a React onClick), and that placement is load-bearing: AG Grid's

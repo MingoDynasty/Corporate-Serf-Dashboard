@@ -27,6 +27,10 @@ from source.components.columns_menu import (
     columns_menu_sink,
     register_columns_menu,
 )
+from source.components.empty_table_message import (
+    EMPTY_TABLE_COMPONENT,
+    empty_table_message,
+)
 from source.components.local_icon import local_icon
 from source.config.settings_service import get_kovaaks_username, get_steam_id
 from source.kovaaks.data_service import (
@@ -622,20 +626,24 @@ def route_to_scenario_run_history(cell_clicked, current_playlist_code):
     Output("playlist-scenarios-status", "children"),
     Output("playlist-scenarios-generation", "data"),
     Output("playlist-scenarios-fill-interval", "disabled"),
+    Output("playlist-scenarios-grid", "dashGridOptions"),
     Input("playlist-scenarios-code", "data"),
 )
 def load_playlist_scenario_rows(playlist_code):
     """Paint cache-only rows, then register phase 2 just before returning."""
     if not playlist_code:
-        return [], "Select a playlist from the Playlists page.", None, True
+        reason = empty_table_message("Select a playlist from the Playlists page.")
+        return [], "", None, True, reason
 
     playlist = get_playlist_by_code(playlist_code)
     if playlist is None:
-        return [], f"No imported playlist has the code {playlist_code}.", None, True
-    # The grid draws nothing of its own over no rows, so this line is the only
-    # thing on screen that can say why it is empty.
+        reason = empty_table_message(
+            f"No imported playlist has the code {playlist_code}."
+        )
+        return [], "", None, True, reason
     if not playlist.scenarios:
-        return [], "This playlist has no scenarios.", None, True
+        reason = empty_table_message("This playlist has no scenarios.")
+        return [], "", None, True, reason
 
     generation_token = uuid4().hex
     typical = take_typical_snapshot(scenario.name for scenario in playlist.scenarios)
@@ -650,7 +658,7 @@ def load_playlist_scenario_rows(playlist_code):
         # can contradict the line -- the service's no-username guard fires
         # before any cache read, so every position cell renders N/A.
         _clear_pending_flags(rows)
-        return rows, _username_unset_status(), None, True
+        return rows, _username_unset_status(), None, True, no_update
     # Registration deliberately happens only after the phase-1 rows exist. A
     # spurious/fast interval tick must never drain updates into an empty grid.
     if not start_playlist_scenario_fill(
@@ -660,9 +668,9 @@ def load_playlist_scenario_rows(playlist_code):
         # registration. With no fill to settle the rows, clear every pending
         # flag here so the disabled interval cannot strand animation forever.
         _clear_pending_flags(rows)
-        return rows, "Update interrupted", None, True
+        return rows, "Update interrupted", None, True, no_update
     status = _live_fill_status(0, len(rows))
-    return rows, status, generation_token, False
+    return rows, status, generation_token, False, no_update
 
 
 def _clear_pending_flags(rows: list[dict]) -> None:
@@ -1061,9 +1069,8 @@ def layout(
                 n_intervals=0,
                 disabled=True,
             ),
-            # No playlist selected: skip the header and let the status line
-            # in the filter row below prompt the user to pick one from the
-            # Playlists page.
+            # No playlist selected: skip the header and let the empty table
+            # prompt the user to pick one from the Playlists page.
             *(
                 [_page_header(playlist_code, benchmark=benchmark)]
                 if playlist_code is not None
@@ -1120,10 +1127,7 @@ def layout(
                     # choice and rows are ready, whichever arrives last.
                     "loading": True,
                     "animateRows": False,
-                    # The status line says why the grid is empty, so the
-                    # grid's own "No Rows To Show" would only repeat it in
-                    # another voice.
-                    "suppressOverlays": ["noRows"],
+                    "noRowsOverlayComponent": EMPTY_TABLE_COMPONENT,
                     "tooltipShowDelay": 0,
                     # Every row is drawn, in view or not. The browser's own
                     # text search finds only what is in the page, and the

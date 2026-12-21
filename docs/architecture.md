@@ -283,6 +283,7 @@ flowchart LR
         LocalIcon["components/<br/>local_icon.py"]
         ControlName["components/<br/>control_name.py"]
         ColumnsMenu["components/<br/>columns_menu.py"]
+        EmptyTableMessage["components/<br/>empty_table_message.py"]
         ChartOptions["components/<br/>chart_options.py"]
         ScenarioSelection["components/<br/>scenario_selection.py"]
         QueuedNotices["components/<br/>queued_notices.py"]
@@ -418,6 +419,8 @@ flowchart LR
     SettingsPage --> ControlName
     Playlists --> ColumnsMenu
     PlaylistScenarios --> ColumnsMenu
+    Playlists --> EmptyTableMessage
+    PlaylistScenarios --> EmptyTableMessage
     ColumnsMenu --> LocalIcon
     Playlists --> OverviewService
     Playlists --> WarmupService
@@ -743,8 +746,9 @@ flowchart LR
   caches and never triggers KovaaK's API calls. With no KovaaK's username
   configured every percentile cell reads N/A, so the status line states that
   condition in place and links Settings, the same in-place treatment
-  `playlist_scenarios.py` gives positions; the empty-grid messages outrank it,
-  since it only applies when rows exist. While the warmup worker is
+  `playlist_scenarios.py` gives positions. It only applies when rows exist: a
+  table with none draws its reason itself, through
+  `components/empty_table_message.py`. While the warmup worker is
   busy, a one-second interval rebuilds those rows with activity recording
   suppressed, shows remaining/ETA or paused/fatal state, and disables after a
   final idle rebuild. One callback snapshots worker state, rebuilds rows, then
@@ -898,6 +902,10 @@ flowchart LR
   names one; chart annotations write `<b>…</b>` into the string instead. The
   copy rules it serves are in AGENTS.md's styling conventions and the
   [2026-09-14 app copy entry](decision_log/2026/2026-09-14-app-copy-follows-one-set-of-rules-and-the-em-dash-is-gated-out.md).
+- `components/empty_table_message.py` — `empty_table_message()`, the grid
+  options update that sets why a playlist table has no rows. The table draws
+  it where the rows would be, through `EmptyTableMessage` in
+  `assets/dashAgGridComponentFunctions.js`.
 - `components/columns_menu.py` — the Columns menu both playlist tables and
   the Run History page's run list share.
   `columns_menu()` builds the button and a popover of one persisted checkbox

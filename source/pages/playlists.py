@@ -24,6 +24,10 @@ from source.components.columns_menu import (
     register_columns_menu,
 )
 from source.components.control_name import control_name
+from source.components.empty_table_message import (
+    EMPTY_TABLE_COMPONENT,
+    empty_table_message,
+)
 from source.components.local_icon import local_icon
 from source.config.settings_service import get_kovaaks_username
 from source.kovaaks.data_service import (
@@ -468,6 +472,7 @@ def update_playlist_visibility(cell_clicked, rows_refresh, toast_channels):
     Output("playlists-overview-warmup-interval", "disabled"),
     Output("playlists-overview-warmup-status", "children"),
     Output("playlists-overview-warmup-generation", "data"),
+    Output("playlists-overview-grid", "dashGridOptions"),
     Input("playlists-overview-mounted", "data"),
     Input("playlists-overview-show-hidden", "checked"),
     Input("playlists-rows-refresh", "data"),
@@ -493,22 +498,20 @@ def load_playlist_overview_rows(
             include_hidden=True,
             record_activity=record_activity,
         ):
-            return (
-                [],
-                [
-                    "All playlists are hidden. Turn on the ",
-                    control_name("Show hidden"),
-                    " switch to manage them.",
-                ],
-                *warmup_outputs,
+            reason = empty_table_message(
+                "All playlists are hidden. Turn on the ",
+                control_name("Show hidden"),
+                " switch to manage them.",
             )
-        return [], "No playlists are loaded.", *warmup_outputs
-    # Rows exist, so the empty-grid messages above have nothing to say and the
-    # slot is free for the one condition that silently empties both percentile
+        else:
+            reason = empty_table_message("No playlists are loaded.")
+        return [], "", *warmup_outputs, reason
+    # With no rows there are no percentiles to be missing, so only a table
+    # with rows states the one condition that silently empties both percentile
     # columns.
     if not get_kovaaks_username():
-        return rows, _username_unset_status(), *warmup_outputs
-    return rows, "", *warmup_outputs
+        return rows, _username_unset_status(), *warmup_outputs, no_update
+    return rows, "", *warmup_outputs, no_update
 
 
 def _username_unset_status() -> list:
@@ -1246,10 +1249,7 @@ def layout(**kwargs):  # noqa: ARG001
                 dashGridOptions={
                     **COLUMNS_MENU_GRID_OPTIONS,
                     "animateRows": False,
-                    # The status line says why the grid is empty, so the
-                    # grid's own "No Rows To Show" would only repeat it in
-                    # another voice.
-                    "suppressOverlays": ["noRows"],
+                    "noRowsOverlayComponent": EMPTY_TABLE_COMPONENT,
                     "tooltipShowDelay": 0,
                     # Every row is drawn, in view or not. The browser's own
                     # text search finds only what is in the page, and the
