@@ -96,8 +96,11 @@ configuration is owned by [release_and_install.md](release_and_install.md).
   The app has no authentication, so every device that can reach the chosen
   address can read the run data and change the settings
   ([2026-08-14](../decision_log/2026/2026-08-14-the-listen-address-is-configurable-loopback-by-default.md)).
-- Every socket is bound by the app itself with `SO_EXCLUSIVEADDRUSE` and
-  handed to waitress bound but not listening. A port taken on either face
+- Every socket is bound by the app itself and handed to waitress bound but not
+  listening. The bind sets `SO_EXCLUSIVEADDRUSE` on Windows and `SO_REUSEADDR`
+  elsewhere, so the app can start again straight after it stops
+  ([2026-12-21](../decision_log/2026/2026-12-21-off-windows-the-app-reuses-its-address-so-a-restart-is-not-refused.md)).
+  A port taken on either face
   exits 1 with "Startup error: port `<port>` is already in use -- most likely
   another copy of the dashboard is already running, or another program has
   taken the port (Steam uses 8080). The port must be free on both loopback
@@ -105,6 +108,11 @@ configuration is owned by [release_and_install.md](release_and_install.md).
   in `<path>`." (the "on `<host>`" form under a non-default host). IPv6
   genuinely absent serves IPv4 alone after one info line
   ([2026-07-19](../decision_log/2026/2026-07-19-the-app-binds-its-port-exclusively-and-exits-if-it-is-taken.md)).
+  On macOS one conflict is not detected: a loopback address and a wildcard one
+  (`0.0.0.0` or `::`) can be held on the same port by two programs. The app
+  then starts without an error, and loopback clients reach whichever program
+  holds the loopback address
+  ([2026-12-21](../decision_log/2026/2026-12-21-off-windows-the-app-reuses-its-address-so-a-restart-is-not-refused.md)).
   A well-formed literal no local interface holds fails as a host error, not a
   port error
   ([2026-08-14](../decision_log/2026/2026-08-14-the-listen-address-is-configurable-loopback-by-default.md)).
