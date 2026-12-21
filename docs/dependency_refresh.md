@@ -310,8 +310,15 @@ dmc's notification store, read out of its bundle and listed in the docstring of
 new bundle: find the four in the new `dash_mantine_components.js`, and record
 the version read in that docstring.
 
-If either look fails, or the bundle no longer does what the model says, stop
-and ask the maintainer.
+The link contrast test copies a formula from the same bundle: how Mantine makes
+its `-light` tints, described in the docstring of `tests/test_link_contrast.py`.
+Read it again on the same bump, and record the version there. After the move to
+Mantine 9 the test still passed on Mantine 8's formula while a link on a dark
+yellow notice had dropped under 4.5:1.
+
+If either look fails, or the bundle no longer does what the toast model says,
+stop and ask the maintainer. If the tint formula changed, correct the test and
+see whether it still passes.
 
 A refresh changes versions, not behavior. If an upgrade adds or removes
 something a user can press, changes what a control does, or adds a new way for

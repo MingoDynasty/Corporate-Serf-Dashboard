@@ -5,6 +5,8 @@ Author: claude-opus-5-5 · effort: xhigh
 Source revision: `87fe0c64` on pull request #457's branch, plus the toast
 settings that pull request added after it, with dash-mantine-components 3.0.0,
 which bundles Mantine 9.7.4
+Corrected: 2026-12-21. Entry 11 is new,
+and the "light" and "subtle" colors now list everything they change
 
 This is a list of the places where the app's look and behavior depart from
 Mantine 9's defaults, kept so the maintainer can revisit each one. It records the code on
@@ -29,6 +31,7 @@ Each of these changes Mantine's look or behavior everywhere it applies.
 | 8 | Navbar labels are 16 px (`.mantine-NavLink-label`) | 14 px | `assets/stylesheet.css` | "For better legibility" (`3fd3df27`, 2025-11-15) |
 | 9 | Tooltips in dark mode are dark: dark 5 with gray 0 text, a 1 px dark 4 border and a shadow. AG Grid's tooltips are styled to match | Light in dark mode: gray 2 with black text, no border (gray 9 with white text in light mode, which the app keeps) | `assets/tooltips.css` | None recorded. Added in `f96a7c17` (2026-07-01, "Polish playlist last-played tooltips") |
 | 10 | A toast can't be dragged or scrolled away sideways, and hovering a toast pauses only its own timer (`allowDragDismiss=False`, `allowScrollDismiss=False`, `pauseResetOnHover="notification"`) | A sideways drag or scroll dismisses a toast, and hovering any toast pauses them all | `NotificationContainer` in `source/app_shell.py` | Mantine 8's behavior, kept so a toast meant to stay until closed can't vanish on a stray trackpad scroll. Raised in review of #457; asked on 2026-10-31, the maintainer had no preference, and the pull request kept Mantine 8's behavior |
+| 11 | Links on a yellow notice in dark mode are blue 2 (`--mantine-color-anchor` on `.alert-panel-caution`) | Blue 4, as on the rest of the page | `assets/stylesheet.css` | Blue 4 misses 4.5:1 contrast on Mantine 9's dark yellow ([2026-12-21 entry](../decision_log/2026/2026-12-21-the-app-keeps-mantine-9s-default-tints-and-lightens-links-on-dark-yellow-notices.md)) |
 
 ## Mantine 9 changes kept as shipped
 
@@ -37,9 +40,19 @@ default.
 
 - **"Light" and "subtle" colors are solid, not translucent.** On this app's
   pages that shows on the navbar's active item, the ⓘ help icons (darker in
-  light mode, brighter in dark), and the PB card's **Refresh** button (a darker
-  blue in light mode, white instead of blue in dark). The maintainer kept them
-  on 2026-10-31. Setting `useV8CssVariablesResolver=True` on the
+  light mode, brighter in dark), and three text-only buttons: **Refresh** on the
+  PB card, **Skip** on the setup card, and **Use default** in Chart options (a
+  darker blue in light mode, white instead of blue in dark). It also shows on
+  the red **Delete leftover files** button on Playlists, and on the hover
+  background of the light and dark mode switch in the header. The app's
+  stylesheet uses the same variables, so the latest run's row in the run list,
+  the blue and the yellow notices, the run viewer's changed-setting card, and
+  the "in progress" tag changed too: twelve things in all. The largest change is
+  yellow in dark mode, from a faint tint to a solid orange-brown. The maintainer
+  kept the defaults on 2026-10-31, shown the navbar item, the help icons and
+  **Refresh**, and again on 2026-12-21, shown those and the five from the
+  stylesheet
+  ([2026-12-21 entry](../decision_log/2026/2026-12-21-the-app-keeps-mantine-9s-default-tints-and-lightens-links-on-dark-yellow-notices.md)). Setting `useV8CssVariablesResolver=True` on the
   `MantineProvider` would bring back Mantine 8's colors, though Mantine calls
   it a migration aid.
 - **The "medium" font weight is 600, up from 500.** It changed no text on the
