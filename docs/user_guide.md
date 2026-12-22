@@ -48,6 +48,10 @@ Steam accounts on this machine against KovaaK's and fills in the one it can
 prove is yours — or lists what it found, for you to choose from, when it
 cannot be sure of exactly one. Nothing detected is kept until you press Save.
 
+All of that detection is Windows-only. If you run the dashboard from source on
+macOS or Linux, it fills in and suggests nothing, and **Detect my accounts** is
+turned off. Type your stats folder and your username into the page yourself.
+
 The page writes `data/settings.json`, the app-owned file beside `config.toml`
 (installed: `%LOCALAPPDATA%\CorporateSerfDashboard\data\settings.json`). You
 can write it by hand instead:
@@ -429,16 +433,17 @@ one; Steam uses 8080. Close that program, or set a different `port` in `config.t
 [Configuration](#configuration)) and launch again.
 
 **Home and the Run History page show no runs, and a card says "No KovaaK's stats folder was found".**
-Steam detection missed — KovaaK's installed somewhere unusual, or not yet. Open Settings: the
-stats folder box suggests each Steam library it found, and the folder is normally
-`<Steam library>\steamapps\common\FPSAimTrainer\FPSAimTrainer\stats`. Save, and restart the
-dashboard when the page says so.
+On Windows, Steam detection missed — KovaaK's installed somewhere unusual, or not yet. On macOS
+and Linux the dashboard never looks, so expect this card until you set the folder yourself. Open
+Settings: on Windows the stats folder box suggests each Steam library it found, and the folder is
+normally `<Steam library>\steamapps\common\FPSAimTrainer\FPSAimTrainer\stats`. Save, and
+restart the dashboard when the page says so.
 
 **Position shows "set your KovaaK's username in Settings" instead of a number.** Leaderboard
 features are off until the dashboard knows who you are. On the Settings page, **Detect my
 accounts** fills in the account it can prove is yours, or lists what it found for you to pick
-from; then press Save. Leaving the username empty is a supported choice — the dashboard then
-runs fully offline.
+from; on macOS and Linux it is turned off, so type your username in. Then press Save. Leaving
+the username empty is a supported choice — the dashboard then runs fully offline.
 
 **The console keeps printing "Still starting Corporate Serf Dashboard ... N seconds elapsed."**
 The first start reads every run file in your stats folder before the page can open, and a large
