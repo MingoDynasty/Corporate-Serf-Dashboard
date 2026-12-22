@@ -11,12 +11,16 @@ from source.utilities.paths import STATE_DIR_ENV_VAR
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-# Bind a free port, then try to bind that same port a second time -- the
-# duplicate instance this guards against, minus the rest of the app.
+# Listen on a free port, then try to bind that same port a second time -- the
+# duplicate instance this guards against, minus the rest of the app. The first
+# instance must listen, as a running one does: once both sockets have set
+# ``SO_REUSEADDR``, Linux refuses the second bind only over a listening socket.
 SECOND_BIND_SNIPPET = """
 from source.app import bind_server_socket
 
 first = bind_server_socket(0)
+for face in first:
+    face.listen()
 port = first[0].getsockname()[1]
 print(f"port={port}")
 bind_server_socket(port)
