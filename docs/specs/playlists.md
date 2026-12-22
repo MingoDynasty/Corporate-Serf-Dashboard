@@ -189,7 +189,9 @@ and [product.md](../product.md). Leaderboard placement is worded
   where the rows would be, in place of AG Grid's "No Rows To Show". The status
   line beside the filter is for data the rows are missing or still loading,
   so it is empty when there are none; the overview's warmup status is separate
-  and still shows. A filter that matches no row reads "No playlists match the
+  and still shows. The table's live region announces the reason to screen
+  readers, in place of what the grid announced before it, and is emptied when
+  rows return. A filter that matches no row reads "No playlists match the
   filter." or "No scenarios match the filter." in the same place.
 - Both grids feed their quick filter into AG Grid's built-in one client-side.
   Both log AG Grid's `columnSizeOptions` warning on every mount

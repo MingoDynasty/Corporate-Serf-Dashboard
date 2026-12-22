@@ -56,17 +56,60 @@ dagcomponentfuncs.DeleteAction = function (props) {
   });
 };
 
+// Announces a table's reason for having no rows to screen readers. AG Grid
+// writes the text of its own overlays to a live region at the table's root, and
+// writes nothing for a component of the app's, so the region would keep
+// "Loading..." or the filter's message under the reason. The grid waits 200 ms,
+// empties the region, and writes 50 ms later (read from the 35.3 bundle). Each
+// wait here is longer than the grid's, so text it still had pending never lands
+// last, however busy the page is. Returns the cleanup, which takes back only
+// this text.
+function announceEmptyTable(element, text) {
+  var region = null;
+  var timer = window.setTimeout(function () {
+    var root = element.closest(".ag-root-wrapper");
+    region =
+      root && root.parentElement.querySelector(".ag-aria-description-container");
+    if (!region) {
+      return;
+    }
+    region.textContent = "";
+    timer = window.setTimeout(function () {
+      region.textContent = text;
+    }, 100);
+  }, 250);
+  return function () {
+    window.clearTimeout(timer);
+    if (region && region.textContent === text) {
+      region.textContent = "";
+    }
+  };
+}
+
 // Why a playlist table has no rows, drawn where they would be. `message` is
 // the list empty_table_message() builds in Python: strings, and a control's
 // name as an html.B. Dash turns components into elements only in the props it
 // knows hold them, so inside a grid option the html.B arrives as plain JSON.
 dagcomponentfuncs.EmptyTableMessage = function (props) {
-  var parts = (props.message || []).map(function (part) {
+  var element = React.useRef(null);
+  var message = props.message || [];
+  var text = message
+    .map(function (part) {
+      return typeof part === "string" ? part : part.props.children;
+    })
+    .join("");
+  React.useEffect(
+    function () {
+      return announceEmptyTable(element.current, text);
+    },
+    [text]
+  );
+  var parts = message.map(function (part) {
     return typeof part === "string"
       ? part
       : React.createElement("b", null, part.props.children);
   });
-  return React.createElement.apply(null, ["span", null].concat(parts));
+  return React.createElement.apply(null, ["span", { ref: element }].concat(parts));
 };
 
 // Shared ref binder wiring the hybrid click behavior on the navigation anchors

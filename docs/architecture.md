@@ -905,7 +905,8 @@ flowchart LR
 - `components/empty_table_message.py` — `empty_table_message()`, the grid
   options update that sets why a playlist table has no rows. The table draws
   it where the rows would be, through `EmptyTableMessage` in
-  `assets/dashAgGridComponentFunctions.js`.
+  `assets/dashAgGridComponentFunctions.js`, which also writes it to the grid's
+  live region: AG Grid announces only its own overlays.
 - `components/columns_menu.py` — the Columns menu both playlist tables and
   the Run History page's run list share.
   `columns_menu()` builds the button and a popover of one persisted checkbox
