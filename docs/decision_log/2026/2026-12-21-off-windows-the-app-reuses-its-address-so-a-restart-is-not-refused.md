@@ -55,7 +55,9 @@ Not measured: Linux. Its socket(7) manual page says `SO_REUSEADDR` does not
 allow a bind over an active listening socket, wildcard included, so the
 trade-off above should not arise there. It allows one over a socket that is
 bound and not yet listening, so two copies that start at the same moment could
-both pass the bind there.
+both pass the bind there. Only one should then serve: the kernel source checks
+the port again in `listen()`, which waitress calls, so the other copy would
+exit with a traceback and not with the port message.
 
 Alternatives rejected: retrying the bind until `TIME_WAIT` ends (a start that
 hangs for half a minute, and a real conflict reported that much later), and
