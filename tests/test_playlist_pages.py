@@ -1903,6 +1903,42 @@ def test_playlist_scenarios_page_says_a_playlist_has_no_scenarios(monkeypatch):
     assert disabled is True
 
 
+@pytest.mark.parametrize("username", ["", "MingoDynasty"])
+def test_a_playlist_deleted_before_its_rows_are_built_is_reported(
+    monkeypatch, username
+):
+    """The real builder looks the playlist up again and returns no rows."""
+    playlist = PlaylistData(
+        name="Voltaic Benchmarks",
+        code="KovaaKsTestCode",
+        scenarios=[Scenario(name="First")],
+    )
+    database = {playlist.code: playlist}
+    monkeypatch.setattr(data_service, "playlist_database", database)
+    settings_service.save_settings({"kovaaks_username": username})
+    take_snapshot = playlist_scenarios.take_typical_snapshot
+
+    def delete_then_take_snapshot(names):
+        database.clear()
+        return take_snapshot(names)
+
+    monkeypatch.setattr(
+        playlist_scenarios, "take_typical_snapshot", delete_then_take_snapshot
+    )
+
+    rows, status, generation, disabled, grid_options = (
+        playlist_scenarios.load_playlist_scenario_rows(playlist.code)
+    )
+
+    assert rows == []
+    assert status == ""
+    assert _empty_table_reason(grid_options) == (
+        "No imported playlist has the code KovaaKsTestCode."
+    )
+    assert generation is None
+    assert disabled is True
+
+
 @pytest.mark.parametrize("page", ["overview", "scenarios"])
 def test_an_empty_playlist_table_draws_the_apps_reason(page):
     """A name the assets script doesn't define would draw no reason at all."""

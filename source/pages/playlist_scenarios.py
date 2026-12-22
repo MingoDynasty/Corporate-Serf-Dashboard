@@ -631,25 +631,26 @@ def route_to_scenario_run_history(cell_clicked, current_playlist_code):
 )
 def load_playlist_scenario_rows(playlist_code):
     """Paint cache-only rows, then register phase 2 just before returning."""
-    if not playlist_code:
-        reason = empty_table_message("Select a playlist from the Playlists page.")
-        return [], "", None, True, reason
-
-    playlist = get_playlist_by_code(playlist_code)
-    if playlist is None:
-        reason = empty_table_message(
-            f"No imported playlist has the code {playlist_code}."
-        )
-        return [], "", None, True, reason
-    if not playlist.scenarios:
-        reason = empty_table_message("This playlist has no scenarios.")
-        return [], "", None, True, reason
+    unknown_code = f"No imported playlist has the code {playlist_code}."
+    playlist = get_playlist_by_code(playlist_code) if playlist_code else None
+    if playlist is None or not playlist.scenarios:
+        if not playlist_code:
+            reason = "Select a playlist from the Playlists page."
+        elif playlist is None:
+            reason = unknown_code
+        else:
+            reason = "This playlist has no scenarios."
+        return [], "", None, True, empty_table_message(reason)
 
     generation_token = uuid4().hex
     typical = take_typical_snapshot(scenario.name for scenario in playlist.scenarios)
     rows = build_playlist_scenario_rank_rows(
         playlist_code, generation_token, typical=typical
     )
+    if not rows:
+        # The build looks the playlist up again, and a delete from another tab
+        # can land between the two lookups.
+        return [], "", None, True, empty_table_message(unknown_code)
     if not get_kovaaks_username():
         # Without a username every per-scenario lookup short-circuits offline
         # to UNKNOWN, so phase 2 would fetch nothing and settle every position
