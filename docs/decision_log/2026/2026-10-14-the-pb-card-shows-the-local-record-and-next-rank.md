@@ -11,7 +11,7 @@ accuracy give quieter context for that record.
 
 **Note (2026-11-05).** The first line now ends with an **Open run** button,
 which opens the PB run in the run viewer and brings its row into view in the
-run list if its session is loaded ([2026-11-05](2026-11-05-the-pb-cards-open-run-opens-the-pb-run-and-brings-its-row-into-view.md)). The card is still neither a landmark nor a
+run list if its session is loaded ([2026-11-05](2026-11-05-the-pb-cards-open-run-opens-the-pb-run-where-the-chart-is.md)). The card is still neither a landmark nor a
 button, and its first line still reads `PB · set {age}`; Refresh is no
 longer its only control. Every line and rule below stands.
 

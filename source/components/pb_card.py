@@ -16,7 +16,7 @@ page's ids, as the card's are.
 
 The first line ends with Open run, which asks the page's run viewer for the
 PB run, as a chart point asks for its run, and brings the run's row into view
-in the run list.
+in the run list if the list has loaded its session.
 
 What the leaderboard line remembers between calls is module-level state:
 ``_session_notices_sent`` and ``_last_rank_hints``. Every page that
@@ -1227,9 +1227,9 @@ def pb_card_content(
 
 
 # A press asks the run viewer (``assets/runViewer.js``) for the PB run, as a
-# chart point asks for its run, and opens the rows the run list holds it under
-# (``assets/runHistoryList.js``). Both are the page's scripts, so the card
-# names no id of theirs.
+# chart point asks for its run, and opens the rows the run list holds it under,
+# if the list has loaded its session (``assets/runHistoryList.js``). Both are
+# the page's scripts, so the card names no id of theirs.
 _OPEN_RUN_SCRIPT = f"""
 (clicks, runId) => {{
     if (clicks && runId && window.runViewer) {{

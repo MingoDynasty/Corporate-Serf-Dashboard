@@ -48,7 +48,8 @@
 //  12. A click on a Run row, or Enter or Space on it, opens its run in the
 //      run viewer. The open run's row is marked by a field on its data and a
 //      row class rule, set again on every model applied. The PB card's Open
-//      run opens the rows its run is under and scrolls to it.
+//      run opens the rows its run is under and scrolls to it, if the view
+//      has loaded the run's session.
 (function () {
   var dagfuncs = (window.dashAgGridFunctions = window.dashAgGridFunctions || {});
   var dagcomponentfuncs = (window.dashAgGridComponentFunctions =

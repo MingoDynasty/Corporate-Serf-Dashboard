@@ -11,7 +11,7 @@ the chart.
 **Note (2026-11-05).** A third way in: the PB card's **Open run** opens the
 PB run through the same request, with `card` as its source beside `list` and
 `chart`, and Close or Esc returns focus to that button
-([2026-11-05](2026-11-05-the-pb-cards-open-run-opens-the-pb-run-and-brings-its-row-into-view.md)). Everything below stands.
+([2026-11-05](2026-11-05-the-pb-cards-open-run-opens-the-pb-run-where-the-chart-is.md)). Everything below stands.
 
 **Ruling.** RV1 of
 [proposal #450](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/450),

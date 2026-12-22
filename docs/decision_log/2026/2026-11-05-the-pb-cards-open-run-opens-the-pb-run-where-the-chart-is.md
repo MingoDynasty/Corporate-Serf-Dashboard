@@ -1,4 +1,4 @@
-# 2026-11-05: The PB Card's Open Run Opens The PB Run And Brings Its Row Into View
+# 2026-11-05: The PB Card's Open Run Opens The PB Run Where The Chart Is
 
 Status: Accepted
 
@@ -21,7 +21,8 @@ settles 3 to 5:
 
 1. The jump is the run viewer, not a standing mark on the chart.
 2. A press opens the PB's session in the run list and scrolls its row into
-   view, rather than leaving the viewer's outline on the row where it is.
+   view, if the list has loaded that session, rather than leaving the
+   viewer's outline on the row where it is.
 3. The button sits on the first line, after the age, since it doesn't move
    the card's lines; the score row after the badge was the fallback.
 4. Its label is `Open run`. `Jump to PB` says less about what happens.

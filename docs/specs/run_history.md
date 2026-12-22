@@ -1057,8 +1057,9 @@ The card's lines, local-record scope and leaderboard presentation follow
   its point off the chart. A selection change does not open rows or scroll
   the list to reach it. The highlight is a look alone and tells a screen
   reader nothing ([2026-10-23][latest-highlights]). The PB card's **Open
-  run** is a press, and does open the PB's session and scroll to its row
-  ([Both views](#both-views), [2026-11-05][open-run]).
+  run** is a press, and does open the PB's session and scroll to its row, if
+  the list has loaded that session ([Both views](#both-views),
+  [2026-11-05][open-run]).
 - With runs and no scenario selected, this view reads "No scenario selected"
   with the switch still above it, and "Expand all" and "Columns" out of view.
   A selected scenario with no local runs lists the newest session alone
@@ -2009,7 +2010,7 @@ it.
 
 [rv-open]: ../decision_log/2026/2026-10-30-a-run-opens-in-the-charts-place-and-close-or-esc-closes-it.md
 
-[open-run]: ../decision_log/2026/2026-11-05-the-pb-cards-open-run-opens-the-pb-run-and-brings-its-row-into-view.md
+[open-run]: ../decision_log/2026/2026-11-05-the-pb-cards-open-run-opens-the-pb-run-where-the-chart-is.md
 
 [rv-typical]: ../decision_log/2026/2026-10-30-the-run-viewer-measures-a-run-against-its-typical-runs.md
 
