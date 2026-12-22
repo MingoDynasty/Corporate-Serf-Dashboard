@@ -9,6 +9,7 @@ one.
 import importlib.util
 import json
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -29,7 +30,7 @@ def _library(path: Path, *, with_game: bool = True) -> Path:
     return path
 
 
-def _write_structured_vdf(root: Path, libraries: list[Path]) -> None:
+def _write_structured_vdf(root: Path, libraries: list[Path | str]) -> None:
     """Write the per-library-object format Steam writes today."""
     blocks = "\n".join(
         f"""\t"{index}"
@@ -48,11 +49,26 @@ def _write_structured_vdf(root: Path, libraries: list[Path]) -> None:
     vdf_path.write_text(f'"libraryfolders"\n{{\n{blocks}\n}}\n', encoding="utf-8")
 
 
+def _registry_spelling(root: Path) -> str:
+    """Spell a root the way Steam's ``SteamPath`` value does on Windows.
+
+    That is lower case with forward slashes. Off Windows, where neither names
+    the same directory for certain, the spelling is unchanged. A string, because
+    a ``Path`` would turn the slashes back.
+    """
+    return os.path.normcase(root).replace(os.sep, "/")
+
+
+def _trailing_separator_spelling(root: Path) -> str:
+    """Spell a root with a separator on the end, which a ``Path`` would drop."""
+    return f"{root}{os.sep}"
+
+
 @pytest.fixture
 def roots(monkeypatch):
     """Let a test declare the Steam roots the registry would have reported."""
 
-    def set_roots(*paths: Path) -> None:
+    def set_roots(*paths: Path | str) -> None:
         monkeypatch.setattr(detection, "_steam_roots", lambda: [str(p) for p in paths])
 
     return set_roots
@@ -76,9 +92,13 @@ def test_a_second_library_named_by_the_vdf_is_found(roots, tmp_path):
 
 
 def test_escaped_backslashes_in_the_vdf_are_unescaped(roots, tmp_path):
-    """A path left escaped would not resolve to anything on disk."""
+    """The vdf doubles each backslash, and the path comes back with one.
+
+    The backslash is written out because ``tmp_path`` has none off Windows. There
+    it is an ordinary character in one directory's name.
+    """
     root = _library(tmp_path / "Steam", with_game=False)
-    library = _library(tmp_path / "D" / "SteamLibrary")
+    library = _library(tmp_path / "D\\SteamLibrary")
     vdf_path = root / "steamapps" / "libraryfolders.vdf"
     vdf_path.parent.mkdir(parents=True, exist_ok=True)
     escaped = str(library).replace("\\", "\\\\")
@@ -86,6 +106,9 @@ def test_escaped_backslashes_in_the_vdf_are_unescaped(roots, tmp_path):
     assert "\\\\" in escaped  # the fixture is worthless if nothing was escaped
     roots(root)
 
+    # Read back directly as well: on Windows a ``Path`` collapses doubled
+    # separators, so detection alone would pass with the path left escaped.
+    assert detection._libraries_in_vdf(str(root)) == [str(library)]
     assert detection.detect_stats_dir() == str(library / STATS_SUBPATH)
 
 
@@ -102,8 +125,8 @@ def test_the_first_library_holding_the_game_wins(roots, tmp_path):
 def test_a_library_reached_several_ways_is_probed_once(roots, tmp_path, monkeypatch):
     """One directory: two registry spellings, its own vdf, and a trailing slash."""
     root = _library(tmp_path / "Steam")
-    _write_structured_vdf(root, [root, Path(f"{root}\\")])
-    roots(root, Path(str(root).replace("\\", "/")))
+    _write_structured_vdf(root, [root, _trailing_separator_spelling(root)])
+    roots(root, _registry_spelling(root))
     probed = []
     real_is_dir = Path.is_dir
 
@@ -200,8 +223,8 @@ def test_the_first_candidate_is_what_startup_detects(roots, tmp_path):
 def test_one_library_reached_several_ways_is_one_candidate(roots, tmp_path):
     """Two registry spellings plus its own vdf must not triple the suggestions."""
     root = _library(tmp_path / "Steam")
-    _write_structured_vdf(root, [root, Path(f"{root}\\")])
-    roots(root, Path(str(root).replace("\\", "/")))
+    _write_structured_vdf(root, [root, _trailing_separator_spelling(root)])
+    roots(root, _registry_spelling(root))
 
     assert detection.detect_stats_dir_candidates() == [str(root / STATS_SUBPATH)]
 
