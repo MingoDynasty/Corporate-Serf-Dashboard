@@ -4,17 +4,20 @@ Status: Accepted
 
 The PB card's first line now ends with an Open run button, which opens the PB
 run where the chart is, as a click on its point on the chart does. Beside it,
-the run list opens the PB's session and scrolls the run's row into view. The
-chart gains no mark, no range changes, and nothing is kept. This is the jump
-to the PB that the design of the top row's cards set aside for a later, small
-change.
+the run list opens the PB's session and scrolls the run's row into view, if it
+has loaded that session. The chart gains no mark, no range changes, and
+nothing is kept. This is the jump to the PB that the design of the top row's
+cards set aside for a later, small change.
 
 **Approval and delivery.** Approved by the maintainer on 2026-11-05, from
 the design brief "Jump to PB" by `claude-fable-5-1`, a note in the
-maintainer's own files. The brief left five questions to the maintainer.
-Each took the brief's recommended answer, and
-[#470](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/470),
-which built it, listed them as open, so its merge settles them:
+maintainer's own files. The brief left five questions to the maintainer, and
+[#470](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/470)
+was built on the brief's recommended answers. On 2026-12-21 the maintainer
+weighed it against a button that shows the row and leaves the run closed,
+with a live copy of each on their own runs. They chose showing the row and
+opening the run, which answers 1 and 2, and a button with no icon. The merge
+settles 3 to 5:
 
 1. The jump is the run viewer, not a standing mark on the chart.
 2. A press opens the PB's session in the run list and scrolls its row into
@@ -62,13 +65,14 @@ What the page does today is in
 
 **The rule.**
 
-- **The button.** A subtle `compact-xs` button with an eye icon, built as
-  Refresh is, at the right end of the first line. Its accessible name is
-  `Open run of your PB`, which starts with its words, so a voice command
-  that says them still finds it. Its hover and focus show "Open your PB run
-  where the chart is, and show its row in the run list." It shows in every
-  state with a local PB, the PB being the latest run included, and is
-  hidden with no scenario selected and with no local PB.
+- **The button.** A subtle `compact-xs` button of words alone, at the right
+  end of the first line, as the scenario note card's Edit is. Its accessible
+  name is `Open run of your PB`, which starts with its words, so a voice
+  command that says them still finds it. Its hover and focus show "Open your
+  PB run where the chart is." They don't promise the row, which the list
+  can't always show. The button shows in every state with a local PB, the PB
+  being the latest run included, and is hidden with no scenario selected and
+  with no local PB.
 - **The line keeps its height.** The button is 22px and the line 18px. It is
   floated to the line's end, since the line is not a flex box (that would
   drop the spaces either side of the age), with 2px negative margins above
@@ -90,8 +94,10 @@ What the page does today is in
   view as little as it takes. Keyboard focus stays where it is, rows already
   open stay open, and nothing is said in the live region. A PB whose session
   the view hasn't loaded is left alone, and no older sessions load; the run
-  still opens. On the maintainer's data every PB's session is among the
-  first 30.
+  still opens. Each view starts with 30 sessions. On the maintainer's runs
+  through 2026-12-12, over the 88 scenarios with two runs or more that were
+  played in the 90 days before, This scenario's 30 hold every PB. All
+  scenarios counts every session played, and its 30 miss 49 of the 88.
 - **Not done.** No mark, ring or trace on the chart, and no range change.
   Nothing is persisted: the open run is held by the page, as any open run
   is. The score and the age stay tooltips, not links.
@@ -105,8 +111,19 @@ What the page does today is in
   nothing, since the range is never widened for a mark.
 - **The age or the score as the link** (D19). Both already carry a tooltip
   with the dotted underline.
-- **Loading older sessions to reach a PB row.** No PB on the maintainer's
-  data needs it, and the viewer opens either way.
+- **Showing the row and leaving the run closed.** It keeps the chart and can
+  mark the PB on it, and the run is one more press away. It needs more work
+  in the run list: a highlight that lasts, and a way to reach a PB whose
+  session isn't loaded, since the button would otherwise do nothing. The
+  maintainer asked which was simpler to build and chose this one, for now.
+- **An icon.** #470 first had an eye, which already means show or hide a
+  playlist on the Playlists page. Of the others drawn on the card, the star
+  and the trophy already mark a new PB, a chevron opens a session row, and
+  Expand reads as full screen, near the list's own "Expand all".
+  `claude-fable-5-2` and `gpt-6.2-sol`, asked separately, each picked none.
+- **Loading older sessions to reach a PB row, or switching the list to This
+  scenario.** The run opens either way, and the view on screen is the
+  player's choice.
 - **Hovering the card's score to emphasize the PB's point and row**, as
   hovering a row does. Optional and not built: transient, and the score's
   hover already shows the gain.
@@ -118,4 +135,5 @@ whose card was "neither a landmark nor a button" and held one control, and
 whose runs opened from the list and the chart alone.
 
 **Provenance.** Design brief by `claude-fable-5-1`. Built by
-`claude-opus-5-5` in #470.
+`claude-opus-5-5` in #470, and amended there by `claude-opus-5-6` on
+2026-12-21.

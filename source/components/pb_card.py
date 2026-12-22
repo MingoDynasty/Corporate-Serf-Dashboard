@@ -99,9 +99,9 @@ NO_LOCAL_PB_MESSAGE = "Play this scenario to record one in this app."
 OPEN_RUN_LABEL = "Open run"
 # Its words first, so a voice command that says them still finds it.
 OPEN_RUN_NAME = "Open run of your PB"
-OPEN_RUN_TOOLTIP = (
-    "Open your PB run where the chart is, and show its row in the run list."
-)
+# The run and not its row, which the list can't show while the PB's session
+# isn't loaded.
+OPEN_RUN_TOOLTIP = "Open your PB run where the chart is."
 
 CARD_CLASS = "pb-card"
 HEADING_CLASS = "pb-card-heading"
@@ -1047,10 +1047,6 @@ def _open_run(ids: PbCardIds) -> html.Span:
                 id=ids.open_run,
                 variant="subtle",
                 size="compact-xs",
-                leftSection=local_icon(
-                    "material-symbols:visibility-outline",
-                    width=14,
-                ),
                 **{"aria-label": OPEN_RUN_NAME},
             ),
             # As Refresh's: a block box would be a line taller than the button.

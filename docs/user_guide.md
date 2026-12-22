@@ -103,9 +103,10 @@ for its improvement over the previous best, the age for the exact time,
 and the percentile for the position and when it was updated. **Refresh**
 updates only the leaderboard standing. **Open run**, at the end of the first
 line, opens the PB run where the chart is, and opens its session in the run
-list with its row in view. A scenario with no local runs reads
-"No local PB yet" and has no leaderboard lookup, even if KovaaK's holds a
-record from another computer.
+list with its row in view. If the list hasn't loaded that session, which is
+likelier under **All scenarios**, only the run opens. A scenario with no local
+runs reads "No local PB yet" and has no leaderboard lookup, even if KovaaK's
+holds a record from another computer.
 
 The latest-run card reports the selected scenario's latest run, so with
 **Follow newly played scenario** on it shows each run as you play it, and

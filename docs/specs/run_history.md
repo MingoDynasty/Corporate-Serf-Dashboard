@@ -525,19 +525,18 @@ The card's lines, local-record scope and leaderboard presentation follow
   shared format with no seconds, such as `Oct 9, 2026, 5:24 PM`
   ([2026-07-11][timestamps]).
 - **Open run** ends the first line, at the card's right edge: a subtle
-  compact button with an eye icon, built as Refresh is. Its accessible name
-  is `Open run of your PB`, and hovering or focusing it shows "Open your PB
-  run where the chart is, and show its row in the run list." It shows in
-  every state with a local PB, the PB being the latest run included, and is
-  hidden with no scenario selected and with no local PB. The button is
+  compact button with no icon. Its accessible name is `Open run of your PB`,
+  and hovering or focusing it shows "Open your PB run where the chart is." It
+  shows in every state with a local PB, the PB being the latest run included,
+  and is hidden with no scenario selected and with no local PB. The button is
   taller than the line and takes 2px of the room above and below it, so the
   line stays 18px and none of the card's lines moves ([2026-11-05][open-run]).
 - A press opens the PB run, the run the card describes, in
   [the run viewer](#the-run-viewer), as a chart point opens its run, and
-  brings its row into view in the run list
-  ([Both views](#both-views)). The run is the one the card shows when the
-  button is pressed, so after a new PB it opens the new one. Nothing on the
-  chart changes: no mark is added and no range moves. Nothing is kept: a
+  brings its row into view in the run list if the list has loaded its
+  session ([Both views](#both-views)). The run is the one the card shows when
+  the button is pressed, so after a new PB it opens the new one. Nothing on
+  the chart changes: no mark is added and no range moves. Nothing is kept: a
   reload shows the chart ([2026-11-05][open-run]).
 - The score is large, formatted as the playlist scenario table formats PB
   Score. Hovering or focusing it shows the line the latest-run card showed

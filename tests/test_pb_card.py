@@ -470,7 +470,7 @@ def test_the_first_line_reads_pb_and_the_age_is_drawn_once_hidden_until_a_pb():
 
 
 def test_open_run_ends_the_first_line_and_is_hidden_until_a_pb():
-    """A quiet button built as Refresh is, at the end of the first line.
+    """A quiet button of words alone, at the end of the first line.
 
     Its name starts with its words, so a voice command that says them still
     finds it, and goes on to say whose run it opens.
@@ -483,18 +483,16 @@ def test_open_run_ends_the_first_line_and_is_hidden_until_a_pb():
     assert isinstance(field, html.Span)
     assert field.hidden is True
     assert field.className == "pb-card-open-run"
-    assert tooltip.label == (
-        "Open your PB run where the chart is, and show its row in the run list."
-    )
+    # It promises the run and not its row: the list can't show a PB whose
+    # session it hasn't loaded.
+    assert tooltip.label == "Open your PB run where the chart is."
     assert tooltip.events == {"hover": True, "focus": True, "touch": True}
     assert tooltip.boxWrapperProps == {"className": "pb-card-flex-target"}
     assert button is held[IDS.open_run]
     assert button.children == "Open run"
     assert (button.variant, button.size) == ("subtle", "compact-xs")
     assert getattr(button, "aria-label") == "Open run of your PB"
-    icon = button.leftSection
-    assert getattr(icon, "aria-hidden") == "true"
-    assert "material-symbols-visibility-outline.svg" in icon.style["mask"]
+    assert getattr(button, "leftSection", None) is None
 
 
 def test_a_pb_is_its_score_and_badge_then_the_next_rank_then_the_faded_line():
