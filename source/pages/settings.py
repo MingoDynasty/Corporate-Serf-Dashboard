@@ -58,7 +58,10 @@ from source.config.settings_service import (
     is_restart_pending,
     save_settings,
 )
-from source.config.stats_dir_detection import detect_stats_dir_candidates
+from source.config.stats_dir_detection import (
+    CAN_FIND_STEAM,
+    detect_stats_dir_candidates,
+)
 from source.kovaaks.percentile_warmup_service import start_percentile_warmup_worker
 from source.pages.page_title import page_title
 from source.utilities.build_info import get_build_info
@@ -158,6 +161,11 @@ DETECT_STATUS_CLASS = "app-settings-detect-status"
 # that the press costs nothing and needs no typing; a detection's own report
 # replaces this the moment there is one.
 DETECT_HINT = "Checks the Steam accounts on this machine against KovaaK's."
+# Shown instead of the hint where the button is turned off. A detection there
+# would have no accounts to check and would still report the conclusive miss.
+DETECT_UNAVAILABLE_HINT = (
+    "This app can find Steam accounts only on Windows. Type your username in yourself."
+)
 
 PICKER_CLASS = "app-settings-identity-picker"
 # The picker ships hidden and stays hidden unless a detection produces
@@ -807,9 +815,10 @@ def _identity_detection() -> dmc.Stack:
                         # Secondary to Save, which is the only button here that
                         # changes anything.
                         variant="default",
+                        disabled=not CAN_FIND_STEAM,
                     ),
                     dmc.Text(
-                        DETECT_HINT,
+                        DETECT_HINT if CAN_FIND_STEAM else DETECT_UNAVAILABLE_HINT,
                         id="app-settings-detect-status",
                         className=DETECT_STATUS_CLASS,
                     ),

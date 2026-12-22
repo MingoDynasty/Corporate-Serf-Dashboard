@@ -98,10 +98,8 @@ its own steps, in [Moving Python](#moving-python).
    `uv sync`, it audits every dependency group by default. It must report no
    known vulnerabilities; a finding exits 1. The upgrade usually takes the fix
    already. A finding with no fixed release goes in the PR body, with whether
-   the app reaches the vulnerable code. `uv audit` is experimental in uv 0.13,
-   and the preview flag only silences its warning. Dependabot's alerts are no
-   substitute while they are stale (see
-   [A security alert between refreshes](#a-security-alert-between-refreshes)).
+   the app reaches the vulnerable code. `uv audit` is experimental in uv 0.14,
+   and the preview flag only silences its warning.
 
    ```powershell
    uv audit --locked --preview-features audit-command
@@ -201,6 +199,14 @@ API. The standard CI gates never open a browser, so they see none of it. The
 [on-demand screenshot workflow](screenshots/README.md#refresh-in-github-actions)
 captures three pages for documentation; it does not replace these checks.
 
+Dash serves React 18 unless an app asks for another version, and
+dash-mantine-components 3 needs React 19, so `source/app.py` asks for it
+([2026-10-31 entry](decision_log/2026/2026-10-31-the-app-serves-react-19-for-dash-mantine-components-3.md)).
+When dash or dash-mantine-components moves, read which React version each
+release needs or offers. A dash release that drops the version the app asks
+for fails the import of `source.app`, and one that makes React 19 its default
+lets the call go.
+
 When one of them moves, run the app (`uv run python source/app.py`) and look at
 every page: the chart toolbars, the grids, the menus, and the browser console
 after one reload. [AGENTS.md](../AGENTS.md#workflow) names the console messages
@@ -220,15 +226,19 @@ compare the two. Run this in the browser console on a page with a chart drawn:
 JSON.stringify(document.querySelector(".js-plotly-plot")._context)
 ```
 
-For plotly or dash-ag-grid bumps, run the linked-hover and run viewer
-browser regressions. They exercise Plotly's SVG marker bindings and click
-events and AG Grid's mouse and key events, which the standard gates skip.
+For plotly, dash-ag-grid or dash-mantine-components bumps, run the
+linked-hover, run viewer and toast interaction browser regressions. They
+exercise Plotly's SVG marker bindings and click events, AG Grid's mouse and key
+events, the run viewer's Esc rule around Mantine's Select, Menu and Modal, and
+the toast container's three interaction settings, which the standard gates
+skip. dash-mantine-components 3 gave a Select's input the combobox role, and
+only the run viewer regression saw it.
 The screenshots dependency group installs Playwright; this command uses an
 installed Microsoft Edge browser:
 
 ```powershell
 $env:CSD_HOVER_BROWSER = 'msedge'
-uv run --group screenshots pytest tests/test_run_history_hover_browser.py tests/test_run_viewer_browser.py
+uv run --group screenshots pytest tests/test_run_history_hover_browser.py tests/test_run_viewer_browser.py tests/test_toast_interactions_browser.py
 Remove-Item Env:CSD_HOVER_BROWSER
 ```
 
@@ -238,7 +248,7 @@ run with no browser channel set:
 
 ```powershell
 uv run --group screenshots playwright install chromium
-uv run --group screenshots pytest tests/test_run_history_hover_browser.py tests/test_run_viewer_browser.py
+uv run --group screenshots pytest tests/test_run_history_hover_browser.py tests/test_run_viewer_browser.py tests/test_toast_interactions_browser.py
 ```
 
 A plotly bump also needs one look that no test can take. On Score vs Time,
@@ -277,8 +287,8 @@ A dash-mantine-components bump needs two looks at the playlist filter on
 Run History, which no test can take. The filter lists a hidden
 playlist while it holds one, and that rests on how the Select treats a value
 against its options: it names a value its options have, and drops a value its
-new options lack. Both were read in 2.8.0's bundle and seen in a browser, and
-neither is documented
+new options lack. Both were read in 2.8.0's bundle, seen in a browser, and
+seen again on 3.0.0, and neither is documented
 ([2026-10-12 entry](decision_log/2026/2026-10-12-the-playlist-filter-lists-the-hidden-playlist-it-holds.md)).
 
 - **A held hidden playlist is named.** On Playlists, turn on Show hidden,
@@ -293,13 +303,31 @@ neither is documented
   localStorage.setItem("_dash_persistence.run-history-playlist-filter.value.true", '["KovaaKsNoSuchCode",null]')
   ```
 
-If either look fails, stop and ask the maintainer.
+A dash-mantine-components bump also re-reads the run toast's model. The test
+for the run toast's lifetime runs against a Python model of four behaviors of
+dmc's notification store, read out of its bundle and listed in the docstring of
+`tests/test_run_verdict_lifetime.py`. A green run there says nothing about a
+new bundle: find the four in the new `dash_mantine_components.js`, and record
+the version read in that docstring.
+
+The link contrast test copies a formula from the same bundle: how Mantine makes
+its `-light` tints, described in the docstring of `tests/test_link_contrast.py`.
+Read it again on the same bump, and record the version there. After the move to
+Mantine 9 the test still passed on Mantine 8's formula while a link on a dark
+yellow notice had dropped under 4.5:1.
+
+If either look fails, or the bundle no longer does what the toast model says,
+stop and ask the maintainer. If the tint formula changed, correct the test and
+see whether it still passes.
 
 A refresh changes versions, not behavior. If an upgrade adds or removes
 something a user can press, changes what a control does, or adds a new way for
 the app to reach an outside service, stop and ask the maintainer before
-shipping it or hiding it. A difference in appearance alone is named in the PR
-body. plotly 7 added a control and an outside service at once: it put a Share
+shipping it or hiding it. A prop that a release adds with its default on can
+do this unseen: dash-mantine-components 3 added sideways drag and scroll
+dismissal to every toast. Check the default of each prop a release note says
+was added, on every component the app uses. A difference in appearance alone
+is named in the PR body. plotly 7 added a control and an outside service at once: it put a Share
 chart button on the charts by default
 ([2026-09-12 entry](decision_log/2026/2026-09-12-charts-keep-plotlyjs-4s-share-chart-button.md)).
 What the maintainer accepts goes into
@@ -359,19 +387,6 @@ uv sync
 ```
 
 Verify the fix by what moved, the same as a refresh.
-
-Dependabot reads the lock only on a Python version it supports, and since the
-move to Python 3.15 on 2026-10-12 it has not
-([dependabot/dependabot-core#16524](https://github.com/dependabot/dependabot-core/issues/16524)).
-The `update-uv-graph` job of every Dependency Graph run on `main` since then
-has failed with `tool_version_not_supported`. Until one passes, the alerts
-describe the last lock Dependabot read, on 2026-10-12: they can name a version
-`main` no longer locks, and they miss any vulnerability in a version it locks
-now. Check an alert's version against `uv.lock` before acting on it, and run
-the audit in [package pass](#package-pass) step 6 to see what the current lock
-holds. Nothing checks the lock between refreshes in the meantime. The
-[tech-debt entry](tech_debt.md#dependabot-cant-read-the-lock-on-python-315)
-says what to do once Dependabot supports the project's Python again.
 
 ## Moving Python
 
@@ -487,11 +502,11 @@ release that lists it, and a wheel for every package that ships to users.
    previous version ([Updating](specs/release_and_install.md#updating)).
    Dependabot did not run either: after the merge, check that the Dependency
    Graph run on `main` passes. Dependabot reads the lock only on a Python
-   version it supports, and while that run fails its alerts stop following
-   the lock, as
-   [A security alert between refreshes](#a-security-alert-between-refreshes)
-   describes. If it fails, say so in a tech-debt entry and lean on `uv audit`
-   until it catches up.
+   version it supports. While that run fails, its alerts describe the last
+   lock it read: they can name a version `main` no longer locks, and they
+   miss any vulnerability in a version it locks now. After the move to 3.15
+   the run failed with `tool_version_not_supported`. If it fails, say so in a
+   tech-debt entry and lean on `uv audit` until it catches up.
 
 Title the PR `chore: move Python to <version>`. In the body, say which
 packages build from source, what the new version changes for this app and

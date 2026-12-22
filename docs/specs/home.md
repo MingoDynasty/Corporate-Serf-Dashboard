@@ -89,9 +89,12 @@ rationale in [product.md](../product.md).
   awaits a restart. Its key-presence semantics are specified in
   [settings.md](settings.md#the-setup-card)
   ([2026-08-11][fresh-install]).
-- The Settings link stays underlined and uses the shared text-link color,
-  with at least 4.5:1 contrast against the yellow panel in each theme
+- The Settings link stays underlined, with at least 4.5:1 contrast against the
+  yellow panel in each theme
   ([2026-10-22](../decision_log/2026/2026-10-22-text-links-use-readable-colors-and-persistent-underlines.md)).
+  It uses the shared text-link color in light mode, and a lighter blue than that
+  in dark mode
+  ([2026-12-21](../decision_log/2026/2026-12-21-the-app-keeps-mantine-9s-default-tints-and-lightens-links-on-dark-yellow-notices.md)).
 - Both branches of the hint are a yellow panel wearing the same alert
   treatment as the card, with the warning icon beside the sentence, no title
   above it, and the card's width. A sentence too long for one line wraps

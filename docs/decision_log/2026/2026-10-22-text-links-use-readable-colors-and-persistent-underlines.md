@@ -1,8 +1,15 @@
 # 2026-10-22: Text Links Use Readable Colors And Persistent Underlines
 
-Status: Accepted
+Status: Superseded in part, 2026-12-21, by the
+[Mantine 9 tints entry](2026-12-21-the-app-keeps-mantine-9s-default-tints-and-lightens-links-on-dark-yellow-notices.md):
+links on a yellow notice in dark mode are blue 2
 
 Text links use a darker blue in light mode so they remain readable on the page and on tinted notices. Ordinary text links stay underlined so their action can be recognized without color. The same text-link colors apply to the playlist grids and the run toast, while link-styled buttons keep their existing hover-only underlines.
+
+**Superseded in part (2026-12-21).** [The Mantine 9 tints entry](2026-12-21-the-app-keeps-mantine-9s-default-tints-and-lightens-links-on-dark-yellow-notices.md)
+replaces blue 4 with blue 2 for links on a yellow notice in dark mode, because
+Mantine 9 made that tint solid. Everything else here stands, the 4.5:1 floor on
+both notice tints included.
 
 ## Contract
 

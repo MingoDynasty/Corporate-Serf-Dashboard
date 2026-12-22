@@ -276,12 +276,14 @@ flowchart LR
         PlaylistScenarios["playlist_scenarios.py"]
         Journey["aim_training_journey.py"]
         SettingsPage["settings.py"]
+        NotFound["not_found_404.py"]
     end
 
     subgraph SharedUI["Shared UI"]
         LocalIcon["components/<br/>local_icon.py"]
         ControlName["components/<br/>control_name.py"]
         ColumnsMenu["components/<br/>columns_menu.py"]
+        EmptyTableMessage["components/<br/>empty_table_message.py"]
         ChartOptions["components/<br/>chart_options.py"]
         ScenarioSelection["components/<br/>scenario_selection.py"]
         QueuedNotices["components/<br/>queued_notices.py"]
@@ -417,6 +419,8 @@ flowchart LR
     SettingsPage --> ControlName
     Playlists --> ColumnsMenu
     PlaylistScenarios --> ColumnsMenu
+    Playlists --> EmptyTableMessage
+    PlaylistScenarios --> EmptyTableMessage
     ColumnsMenu --> LocalIcon
     Playlists --> OverviewService
     Playlists --> WarmupService
@@ -706,10 +710,13 @@ flowchart LR
   The run viewer is `components/run_viewer_panel.py`'s, and the page puts it
   last in the chart's column (`run-history-chart-column`) and wires it with
   `register_run_viewer()`. Opening a run goes: a click on a Run row (the
-  grid's `cellClicked`), Enter or Space on one (`runListKeyDown`), or a
-  `plotly_click` on a run point or star (`assets/runHistoryHover.js`) calls
-  `window.runViewer.request`, which writes the run id and what asked for it
-  to the `run-history-run-viewer-request` store with `set_props`. The one
+  grid's `cellClicked`), Enter or Space on one (`runListKeyDown`), a
+  `plotly_click` on a run point or star (`assets/runHistoryHover.js`), or a
+  press on the PB card's Open run (a clientside callback of
+  `components/pb_card.py`, which also calls
+  `window.runHistoryList.revealRun`) calls `window.runViewer.request`, which
+  writes the run id and what asked for it to the
+  `run-history-run-viewer-request` store with `set_props`. The one
   server callback, `show_run`, takes that store, Close's clicks and the
   scenario dropdown, and writes the open run to `run-history-run-viewer-open`,
   the chart column's class, the viewer's header and body, and
@@ -717,7 +724,10 @@ flowchart LR
   its file and typical runs' files through `view_run_from_store`, and builds
   its score line with the latest-run card's `score_line`. A clientside
   callback on the shown store hands it to `assets/runViewer.js`, which moves
-  focus and marks the run's row once the change is drawn. The column's class
+  focus and marks the run's row once the change is drawn. The viewer's root
+  names the chart's mode control and the PB card's Open run in its `data-`
+  attributes, where Close returns focus for a run a chart point or the card
+  opened. The column's class
   hides the chart's own parts and keeps them mounted, so no callback that
   opens or closes a run writes the figure. Esc is a capture-phase listener in
   `assets/runViewer.js` that presses Close. No store the viewer uses
@@ -742,8 +752,9 @@ flowchart LR
   caches and never triggers KovaaK's API calls. With no KovaaK's username
   configured every percentile cell reads N/A, so the status line states that
   condition in place and links Settings, the same in-place treatment
-  `playlist_scenarios.py` gives positions; the empty-grid messages outrank it,
-  since it only applies when rows exist. While the warmup worker is
+  `playlist_scenarios.py` gives positions. It only applies when rows exist: a
+  table with none draws its reason itself, through
+  `components/empty_table_message.py`. While the warmup worker is
   busy, a one-second interval rebuilds those rows with activity recording
   suppressed, shows remaining/ETA or paused/fatal state, and disables after a
   final idle rebuild. One callback snapshots worker state, rebuilds rows, then
@@ -822,6 +833,10 @@ flowchart LR
   the current tab
   ([decision log](decision_log/2026/2026-10-12-on-both-playlist-tables-only-the-name-navigates-and-cell-text-can-be-selected.md)).
 - `aim_training_journey.py` (`/aim-training-journey`) — cumulative playtime/progress plot.
+- `not_found_404.py` (`/404`, and every address no other page claims) — the
+  page Dash Pages draws, with its title, for an address that matches no page:
+  a heading, one sentence, and a link to Home. Dash finds it by its module
+  name, so the file name is the contract.
 - `settings.py` (`/settings`) — the settings store's only runtime writer: the
   stats directory, KovaaK's username, and Steam ID, with one all-or-nothing
   Save. The form is built per visit from the stored view (never the pinned
@@ -846,7 +861,8 @@ flowchart LR
   result, so no second detection is spent. Both callbacks are
   `n_clicks`/`triggered_id`-guarded (DashProxy initial-call hazard), neither
   writes the store, and neither logs a persona. That status line ships holding
-  `DETECT_HINT` — what the button would check, said before it is pressed — and a
+  `DETECT_HINT` — what the button would check, said before it is pressed, or
+  `DETECT_UNAVAILABLE_HINT` beside a disabled button off Windows — and a
   detection's report replaces it; it keeps the conclusive no-match message for
   the one outcome that ruled everything out, while unchecked probes and
   unreadable account lists each say so in their own words.
@@ -893,6 +909,13 @@ flowchart LR
   names one; chart annotations write `<b>…</b>` into the string instead. The
   copy rules it serves are in AGENTS.md's styling conventions and the
   [2026-09-14 app copy entry](decision_log/2026/2026-09-14-app-copy-follows-one-set-of-rules-and-the-em-dash-is-gated-out.md).
+- `components/empty_table_message.py` — `empty_table_message()`, the grid
+  options update that sets why a playlist table has no rows. The table draws
+  it where the rows would be, through `EmptyTableMessage` in
+  `assets/dashAgGridComponentFunctions.js`. `empty_table_announcer()` is the
+  page's live region that says the reason to screen readers, filled by
+  `register_empty_table_announcer()`: AG Grid announces only its own overlays,
+  on timers the app can't reach.
 - `components/columns_menu.py` — the Columns menu both playlist tables and
   the Run History page's run list share.
   `columns_menu()` builds the button and a popover of one persisted checkbox
@@ -1023,7 +1046,8 @@ flowchart LR
   leaderboard position as its leaderboard line. `personal_best()` is one
   pure function from a scenario's runs in the store's order, the order
   `get_personal_best_run()` takes the PB in, to the text the card shows:
-  when the PB was set, its score, the latest-run card's new-PB line for it
+  the PB run's id, when the PB was set, its score, the latest-run card's
+  new-PB line for it
   (`run_marks.new_pb_gain()` over `what_runs_chased()` in play order), the
   rank it has reached and the next rank's parts from
   `playlist_scenarios_service.ladder_standing()`, the table's own walk, and
@@ -1036,9 +1060,11 @@ flowchart LR
   interval, and 30-second interval, which the card only reads. It puts
   `pb_card()` in its layout and calls `register_pb_card()` with the ids
   once, at import, which registers `show_pb`, the clientside callback that
-  words the PB's age, and the leaderboard line's three: `get_scenario_rank`,
+  words the PB's age, the clientside callback that answers Open run, and the
+  leaderboard line's three: `get_scenario_rank`,
   the passive read, `refresh_rank`, the click, and the clientside callback
-  that words the line's hover. `show_pb` writes the card and shows the
+  that words the line's hover. `show_pb` writes the card, with the PB run's
+  id in a store Open run reads when pressed, and shows Open run and the
   leaderboard line only while the scenario has local runs, and the two
   server callbacks look up no scenario without them. A tick of the polling
   interval alone reads caches only, and the tick is told by its
@@ -1545,6 +1571,8 @@ flowchart LR
   never been set. An empty value is user intent and is never
   overridden; a miss writes nothing and is retried next start. The registry
   read is isolated in `_registry_value` so tests never touch the real registry.
+  Off Windows it always misses, and `CAN_FIND_STEAM` is false, which is what
+  turns the settings page's Detect button off.
 - `config/identity_detection.py` — verifies this machine's Steam accounts
   against KovaaK's profiles (`detect_identity_candidates`), for the settings
   page's Detect action. Reads every registry Steam root's
@@ -1577,8 +1605,8 @@ flowchart LR
   while a new one is on trial. Feeds the
   startup log line, `/health`, and the settings page's version section — plus,
   when `show_version_in_title` is on, a `<release label> - ` prefix on every
-  browser tab title (`pages/page_title.py` wraps all five `register_page`
-  titles as callables, so the flag is read per request rather than at import
+  browser tab title (`pages/page_title.py` wraps every `register_page`
+  title as a callable, so the flag is read per request rather than at import
   time, when the config is not yet loaded).
 - `utilities/` — `notifications` (`NOTIFICATION_CONTAINER_ID` plus `toast()`,
   the one builder for `sendNotifications` payloads: semantic id, title,

@@ -96,8 +96,11 @@ configuration is owned by [release_and_install.md](release_and_install.md).
   The app has no authentication, so every device that can reach the chosen
   address can read the run data and change the settings
   ([2026-08-14](../decision_log/2026/2026-08-14-the-listen-address-is-configurable-loopback-by-default.md)).
-- Every socket is bound by the app itself with `SO_EXCLUSIVEADDRUSE` and
-  handed to waitress bound but not listening. A port taken on either face
+- Every socket is bound by the app itself and handed to waitress bound but not
+  listening. The bind sets `SO_EXCLUSIVEADDRUSE` on Windows and `SO_REUSEADDR`
+  elsewhere, so the app can start again straight after it stops
+  ([2026-12-21](../decision_log/2026/2026-12-21-off-windows-the-app-reuses-its-address-so-a-restart-is-not-refused.md)).
+  A bind refused because the port is taken, on either face,
   exits 1 with "Startup error: port `<port>` is already in use -- most likely
   another copy of the dashboard is already running, or another program has
   taken the port (Steam uses 8080). The port must be free on both loopback
@@ -105,6 +108,15 @@ configuration is owned by [release_and_install.md](release_and_install.md).
   in `<path>`." (the "on `<host>`" form under a non-default host). IPv6
   genuinely absent serves IPv4 alone after one info line
   ([2026-07-19](../decision_log/2026/2026-07-19-the-app-binds-its-port-exclusively-and-exits-if-it-is-taken.md)).
+  On macOS one conflict is not detected: a specific address (loopback or LAN)
+  and a wildcard one (`0.0.0.0` or `::`) can be held on the same port by two
+  programs of the same user. The app then starts without an error, and clients
+  of the specific address reach whichever program holds it
+  ([2026-12-21](../decision_log/2026/2026-12-21-off-windows-the-app-reuses-its-address-so-a-restart-is-not-refused.md)).
+  On Linux, two copies that start at the same moment can both pass the bind.
+  One of them should then exit with a traceback and not with that message, when
+  waitress calls `listen()`. This was read in the kernel source, not measured
+  ([2026-12-21](../decision_log/2026/2026-12-21-off-windows-the-app-reuses-its-address-so-a-restart-is-not-refused.md)).
   A well-formed literal no local interface holds fails as a host error, not a
   port error
   ([2026-08-14](../decision_log/2026/2026-08-14-the-listen-address-is-configurable-loopback-by-default.md)).
@@ -198,6 +210,7 @@ configuration is owned by [release_and_install.md](release_and_install.md).
   value, `""` included, is never overridden; an unreadable vdf is skipped with
   a warning
   ([2026-08-02](../decision_log/2026/2026-08-02-restart-scoped-settings-are-pinned-at-boot-and-the-stats-folder-finds-itself.md)).
+  Off Windows there is no registry, so detection always misses.
   The bootstrap is the app's only silent writer and declines with a warning
   when the store is in the error or future state
   ([2026-08-11](../decision_log/2026/2026-08-11-durable-json-stores-carry-a-schema_version-stamp.md)).
@@ -214,6 +227,8 @@ configuration is owned by [release_and_install.md](release_and_install.md).
   status, or an unusable payload), and whether account discovery was complete.
   Personas never reach the log; nothing is written
   ([2026-08-03](../decision_log/2026/2026-08-03-settings-detection-suggests-and-identity-is-offered-only-once-verified.md)).
+  Off Windows no Steam root is ever found, so the Detect button is turned off
+  there.
 
 ## The Settings page
 
@@ -273,7 +288,8 @@ configuration is owned by [release_and_install.md](release_and_install.md).
   ([2026-09-14](../decision_log/2026/2026-09-14-app-copy-follows-one-set-of-rules-and-the-em-dash-is-gated-out.md)).
   Before any detection the button sits beside the hint "Checks the Steam
   accounts on this machine against KovaaK's.", which a detection's report
-  replaces.
+  replaces. Off Windows the button is disabled and the hint reads "This app can
+  find Steam accounts only on Windows. Type your username in yourself."
 - A yellow alert with a warning icon ([2026-08-30](../decision_log/2026/2026-08-30-one-severity-color-language-for-inline-notices.md))
   titled "Your saved settings aren't being used" carries the
   store's message in the error and future states and is re-derived after a
