@@ -100,7 +100,7 @@ configuration is owned by [release_and_install.md](release_and_install.md).
   listening. The bind sets `SO_EXCLUSIVEADDRUSE` on Windows and `SO_REUSEADDR`
   elsewhere, so the app can start again straight after it stops
   ([2026-12-21](../decision_log/2026/2026-12-21-off-windows-the-app-reuses-its-address-so-a-restart-is-not-refused.md)).
-  A port taken on either face
+  A bind refused because the port is taken, on either face,
   exits 1 with "Startup error: port `<port>` is already in use -- most likely
   another copy of the dashboard is already running, or another program has
   taken the port (Steam uses 8080). The port must be free on both loopback
@@ -112,6 +112,10 @@ configuration is owned by [release_and_install.md](release_and_install.md).
   and a wildcard one (`0.0.0.0` or `::`) can be held on the same port by two
   programs. The app then starts without an error, and clients of the specific
   address reach whichever program holds it
+  ([2026-12-21](../decision_log/2026/2026-12-21-off-windows-the-app-reuses-its-address-so-a-restart-is-not-refused.md)).
+  On Linux, two copies that start at the same moment can both pass the bind.
+  One of them should then exit with a traceback and not with that message, when
+  waitress calls `listen()`. This was read in the kernel source, not measured
   ([2026-12-21](../decision_log/2026/2026-12-21-off-windows-the-app-reuses-its-address-so-a-restart-is-not-refused.md)).
   A well-formed literal no local interface holds fails as a host error, not a
   port error
