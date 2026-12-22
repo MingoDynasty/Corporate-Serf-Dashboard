@@ -252,6 +252,18 @@ def test_a_machine_without_steam_registry_keys_has_no_roots(monkeypatch):
     assert detection._steam_roots() == []
 
 
+def test_every_registry_hive_is_one_winreg_knows():
+    """The hives are resolved by name at run time, and other tests fake the read.
+
+    A misspelled one would otherwise pass every gate and then stop a first start
+    on Windows. This looks the names up without reading the registry.
+    """
+    winreg = pytest.importorskip("winreg")
+
+    for hive, _subkey, _name in detection._STEAM_ROOT_REGISTRY_VALUES:
+        assert hasattr(winreg, hive), hive
+
+
 def test_a_platform_without_winreg_imports_and_has_no_roots(monkeypatch):
     """App startup imports this module, so off Windows it must load and miss.
 
