@@ -165,21 +165,26 @@ names the session, and says what isn't counted.**
 - **Alternative: no line at all.** Simplest, and the scenario's time in a
   session is then shown nowhere.
 
-### TD5. The label `Time in runs` is enough
+### TD5. On Run History's cards, the name and a hover are enough
 
-Status: open. The maintainer chose the label: "Time in runs", over "Time
-played". Whether the label is enough by itself is open.
+Status: open. The maintainer's lean: for. They chose "Time in runs" over "Time
+played", and asked whether the name and a hover are enough on these two cards,
+answered "Yes, that's enough".
 
 The material consequence: this narrows a ruling. D2 of
 [2026-10-04](../decision_log/2026/2026-10-04-skill-is-judged-by-the-typical-run-with-honest-uncertainty-in-verdicts-not-advice.md)
 says a figure that can only be a minimum "is labelled one wherever it's
 shown, such as time spent in runs". Ruled as recommended, D2 is superseded in
-part: the name and its hover carry the minimum.
+part: on these two cards the name and its hover are that label. D2 stands for
+every other figure.
 
-**Recommendation: the name says what is counted, and the hover says what
-isn't. No visible sentence is added. `at least` appears only when a counted
-run has no recorded length.**
+**Recommendation: on Scenario Stats and the latest-run card, the name says what
+is counted and the hover says what isn't. Neither card adds a visible
+sentence. `at least` appears only when a counted run has no recorded length.**
 
+- **Home decides for itself.** A lifetime total is where a player is most likely
+  to miss hours they remember, and that page has room for a sentence. Its own
+  proposal says whether it needs one.
 - **Why not "Time played".** Players would compare it with their Steam hours.
   From May to October the game was open for 75.6 hours, and 25.9 of them were
   in runs (measured in PR #473).
@@ -377,7 +382,7 @@ one's start. A break of more than 30 minutes ends a session.
 Each is superseded in part and gains a dated note:
 
 - [2026-10-04](../decision_log/2026/2026-10-04-skill-is-judged-by-the-typical-run-with-honest-uncertainty-in-verdicts-not-advice.md),
-  D2: how time in runs is labelled a minimum (TD5).
+  D2: how time in runs is labelled a minimum on Run History's cards (TD5).
 - [2026-10-11](../decision_log/2026/2026-10-11-a-session-ends-after-a-break-of-more-than-30-minutes.md):
   a run's length gains the half second, and a freeplay file has neither a
   start nor a length.
@@ -398,8 +403,8 @@ stand.
 
 ## Out of scope
 
-- **Home's figures,** including whether it shows time in sessions: Home's own
-  proposal, which follows TD2.
+- **Home's figures,** including whether it shows time in sessions and whether a
+  total there carries a visible note: Home's own proposal, which follows TD2.
 - **A break divider in the run list:** its own proposal.
 - **Counting restarts or freeplay.** Current game versions keep no record of
   restarts by default.
