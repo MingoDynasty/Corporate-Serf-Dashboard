@@ -70,10 +70,11 @@ uv run pytest tests --basetemp=ignore/pt --cov=source --cov=scripts --cov-report
 
 - This project is developed on Windows with PowerShell.
 - macOS is a development platform that CI does not cover, so a session working
-  on a Mac runs the standard local validation there and fixes the platform
-  assumptions it meets, apart from the problems
+  on a Mac runs the standard local validation there. It repairs a check (a
+  test, or a lint or type gate) that fails only because the check assumes
+  Windows. It does not go fixing how the app behaves on a Mac, which
   [the 2026-12-22 entry](docs/decision_log/2026/2026-12-22-macos-is-a-development-platform-and-ci-stays-on-windows.md)
-  accepts.
+  leaves alone.
 - Prefer `rg` for text/file search when available.
 - Use `uv` for Python commands. In this environment, set the local cache
   before running `uv`:
