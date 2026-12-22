@@ -10,7 +10,7 @@ one. This proposal defines two lengths: how long a run took to play, and how
 long a session lasted with its breaks. Both can be totalled, each under its
 own name, and time in runs is the one the app leads with. On Run History,
 Scenario Stats shows a scenario's time in runs in place of its run count, and
-the latest-run card stops showing a time.
+the latest-run card shows its time in runs for the session.
 
 ## Decisions needed
 
@@ -63,7 +63,7 @@ the second.**
 
 | Where | Which |
 |---|---|
-| A scenario's total | time in runs |
+| A scenario's total, lifetime or in one session | time in runs |
 | Most played scenarios | time in runs |
 | One session | session length |
 | A day, a week, a calendar | time in runs first, time in sessions as an optional second |
@@ -124,33 +124,46 @@ every run of the scenario. The hover opens with `188 runs`.**
   card alone, but Home and this card would then lead with different figures.
 - **Rejected: both on the line.** The card is 270 px wide.
 
-### TD4. The latest-run card shows the run's number and no time
+### TD4. The latest-run card shows the scenario's time in runs in the session
 
-Status: open. This is the author's recommendation. The maintainer has seen it
-and hasn't taken a position. On 2026-10-14 they leaned toward a time that
-counts only runs here.
+Status: open. The maintainer's lean: drop the run's number, keep the "session
+time for this scenario", and word it as below with the rest in a hover.
 
-The material consequence: no page shows how long this scenario took in this
-session. On a long scenario that is a real loss, such as 4 runs in 8 minutes.
+The material consequence: the run's number in its session leaves the card. The
+run list's `#` column and the chart's point tooltip still show it.
 
-**Recommendation: `Run 7 this session · 9 min on this scenario` becomes
-`Run 7 this session`.**
+**Recommendation: `Run 6 this session · 19 min on this scenario` becomes
+`Session: 11 min in runs`. The time covers the scenario's runs in the latest
+run's session, over every return to it. The hover gives the number of runs,
+names the session, and says what isn't counted.**
 
-- **Today's time counts breaks,** which no scenario figure should under TD2.
-  In 2026 it would have read 5 minutes or more over the runs in 14% of
+- **The number repeats the list.** The card sits directly above the run list.
+  On arrival the list's first session is open and the latest run is
+  highlighted, with its number beside it.
+- **The time is shown nowhere else.** Scenario Stats is lifetime, and a session
+  row counts every scenario and the breaks. The example above is real: 6 runs
+  of Air CELESTIAL No UFO Medium on 2026-12-10.
+- **It leaves out breaks,** as every scenario figure does under TD2. Today's
+  time would have read 5 minutes or more over the runs in 14% of 2026's 5,195
   readings. The worst was `1 hr 12 min` for 31 one-minute runs.
-- **A time in runs would mostly repeat the run number.** `Run 7 this session ·
-  7 min in runs` would show the same number twice in 93% of 2026's 5,195
-  readings, and differ by 2 or more in 4%.
-- **Alternative: the time in runs,** `Run 4 this session · 8 min in runs`. In
-  PR #473 [Sol](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/473#pullrequestreview-5807871454)
+- **One form for every session.** Today the line changes from "this session" to
+  "last session" 30 minutes after a run, and has a third form for older
+  sessions. The card's first line already gives the run's age. The word
+  "Session" stays, because Scenario Stats shows a lifetime time in runs on the
+  same row.
+- **The cost:** in 93% of those readings the minutes equal the run's number, so
+  the line says what the list says.
+- **Alternative: the number and the time,** `Run 6 this session · 11 min in
+  runs`. In PR #473
+  [Sol](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/473#pullrequestreview-5807871454)
   and [Astra](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/473#pullrequestreview-5806675577)
-  asked for this, because the number and the time differ on long scenarios.
+  asked for this. Their reason was that the time says something the number
+  doesn't, and this row keeps the time.
+- **Alternative: the number and no time,** which
   [Fable](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/473#pullrequestreview-5810320393)
-  endorsed dropping it. If the maintainer paces a visit by minutes, choose
-  this one.
-- **Alternative: the time in the line's hover.** It keeps the figure and adds
-  a hover to a line that has none.
+  endorsed there. It keeps the half the list already shows.
+- **Alternative: no line at all.** Simplest, and the scenario's time in a
+  session is then shown nowhere.
 
 ### TD5. The label `Time in runs` is enough
 
@@ -189,9 +202,9 @@ run has no recorded length.**
 | Latest-run card | `Run 7 this session · 9 min on this scenario` | each visit from its first run to its last, breaks included |
 | Scenario Stats | `Total runs: 147` | a count |
 
-Nothing adds up runs, and no rule says how to. The maintainer expects Home to
-show lifetime figures, such as total time spent training and the most played
-scenarios. Those need the rule first.
+Nothing adds up run lengths, and no rule says how to. The maintainer expects
+Home to show lifetime figures, such as total time spent training and the most
+played scenarios. Those need the rule first.
 
 ### What was measured
 
@@ -294,8 +307,11 @@ few seconds over, which is less than the run with no length adds.
 - Scenario Stats takes the time and the count from one snapshot of the
   scenario's runs. Its hover opens on hover and on keyboard focus, as the
   typical score's does.
-- `_session_line` in `source/components/latest_run_card.py` keeps the run's
-  words. The sum over visits and its unknown form go.
+- The latest-run card's session line calls the same two functions over the
+  scenario's runs in the session. The sum over visits, its unknown form and
+  `_which_session` in `source/components/latest_run_card.py` go. The line gains
+  a hover that opens on hover and on keyboard focus. The 30-second refresh
+  stays for the run's age.
 - Nothing is built for time in sessions until a page shows it. Nothing is
   stored, so nothing migrates.
 
@@ -310,14 +326,24 @@ Every string this adds or edits.
 | Scenario Stats, hover, second line | `This counts only the runs themselves. Pauses, restarts, freeplay and breaks between runs aren't included.` |
 | Scenario Stats, hover, added with `at least` | `Runs with no recorded length add no time, so this is a minimum.` |
 | Scenario Stats, hover, added with `unknown` when some runs have a length | `The runs with a recorded length come to under a minute.` |
-| Latest-run card, session line | `Run {n} this session`, `Run {n} last session` or `Run {n} ({session} session)` |
+| Latest-run card, session line | `Session: {duration} in runs`, `Session: at least {duration} in runs` or `Session: unknown time in runs` |
+| Latest-run card, session line's hover, first line | `{n} runs on this scenario · {session} session`; `1 run` for one |
+| Latest-run card, session line's hover, second line | `Pauses, restarts, freeplay and breaks between runs aren't included.` |
+| Latest-run card, session line's hover, added with `at least` | `Runs with no recorded length add no time, so this is a minimum.` |
+| Latest-run card, session line's hover, added with `unknown` | `The runs with a recorded length come to under a minute.`, or `None of these runs has a recorded length.` when none has |
 | Session row, the first row's length hover | `The length runs from the first run to the last run, including pauses and breaks between runs. It doesn't count the time since your last run.` |
 
-Retired: `Total runs: `, ` · {duration} on this scenario`, ` · Time on this
-scenario unknown`, and the session hover's first sentence as it reads today.
+Retired: `Total runs: `, the card's `Run {n} this session`, `Run {n} last
+session` and `Run {n} ({session} session)`, ` · {duration} on this scenario`,
+` · Time on this scenario unknown`, and the session row hover's first sentence
+as it reads today.
 
-Reserved for a later page: `{duration} in runs`, `{duration} in sessions` and
-the label `Time in sessions`.
+- `{session}` is the session's name as the run list writes it, such as `Dec 10,
+  4:59 PM`, with the year when it isn't this one.
+- `Session:` already labels a line of the chart's point tooltip, where its value
+  is the session's name. Here its value is a time.
+- Reserved for a later page: `{duration} in sessions` and the label `Time in
+  sessions`.
 
 ### Terms
 
@@ -331,7 +357,8 @@ added up: a scenario's, a day's, or all of them. It leaves out pauses,
 restarts, freeplay and the breaks between runs. A run with no length adds no
 time, so a total that holds one reads `at least`, or `unknown` when under a
 minute is recorded.
-- On screen: `Time in runs` in Scenario Stats.
+- On screen: `Time in runs: 3 hr 8 min` in Scenario Stats, and `Session: 11 min
+  in runs` in the latest-run card.
 - In code: `time_in_runs`.
 - Not time played, which the app can't see. Not a session length, which counts
   the breaks.
@@ -342,7 +369,7 @@ the breaks out."
 
 **Break** (new, after Session). The time between one run's end and the next
 one's start. A break of more than 30 minutes ends a session.
-- On screen: the hovers on the session row's length and on Time in runs.
+- On screen: the hovers on the session row's length and on a time in runs.
 - Not a pause, which is the game's own pause inside a run.
 
 ### Decisions this changes
@@ -357,7 +384,8 @@ Each is superseded in part and gains a dated note:
 - [2026-10-12](../decision_log/2026/2026-10-12-a-past-runs-check-is-judged-against-the-pb-it-was-chasing-under-its-own-version.md),
   [2026-10-18](../decision_log/2026/2026-10-18-the-latest-run-card-reports-the-selected-scenarios-latest-run.md)
   and [2026-10-25](../decision_log/2026/2026-10-25-the-latest-run-card-ends-with-the-runs-cm360-and-accuracy.md):
-  the card's time on the scenario goes. The run's words stay.
+  the card's session line loses the run's number and its session's words, and
+  its time becomes the scenario's time in runs in that session.
 - [2026-10-12](../decision_log/2026/2026-10-12-the-run-list-is-a-second-column-beside-the-chart.md):
   the session row's length hover is reworded.
 - [2026-10-13](../decision_log/2026/2026-10-13-a-measured-time-rounds-to-the-nearest-minute.md):
@@ -390,8 +418,8 @@ Stated intent, not a contract.
 
 [PR #479](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/479)
 is a draft build of PR #473's rules. Most of its Scenario Stats, freeplay and
-display-rule code fits this proposal. Its card line doesn't, it has no
-half-second correction, and it conflicts with `main`.
+display-rule code fits this proposal. Its card line keeps the run's number and
+has no hover, it has no half-second correction, and it conflicts with `main`.
 
 ## Testing
 
@@ -404,7 +432,10 @@ half-second correction, and it conflicts with `main`.
   all; 474 runs of 60 seconds read 7 hr 54 min.
 - **Scenario Stats:** no scenario, no runs, and each form of the line and its
   hover, singulars included. A run landing updates the line.
-- **Latest-run card:** the three session names, each with no time.
+- **Latest-run card:** each form of the line and its hover, singulars and an
+  older session's name included. A scenario played, left and played again in one
+  session counts all of its runs and none of the time between. The line doesn't
+  change when the session ends.
 - **Browser,** both themes: the longest line, `Time in runs: at least 123 hr 45
   min`, fits the 270 px card. PR #479's build measured it at 223 of 244 px. The
   hover opens on keyboard focus.
