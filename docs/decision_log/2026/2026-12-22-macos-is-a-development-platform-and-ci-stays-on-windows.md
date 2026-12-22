@@ -3,13 +3,14 @@
 Status: Accepted
 
 The app can be run from source on a Mac to develop it, but Windows is still
-the only system it is supported on for users. There is no Mac installer,
-shortcut, or updater, and none is planned. The automated checks still run on
-Windows only, so a contributor on a Mac has to run them there by hand. A few
-problems that take an unusual setup to reach on a Mac are known and accepted.
+the only system it is supported on for users. The automated checks still run
+on Windows only, so a contributor on a Mac has to run them there by hand. A
+few problems that take an unusual setup to reach on a Mac are known and
+accepted.
 
 Decision: macOS is supported for development from source, and not as a
-platform for users. The `test` job in `.github/workflows/ci.yml` keeps
+platform for users: there is no Mac installer, shortcut, or updater, and none
+is planned. The `test` job in `.github/workflows/ci.yml` keeps
 `windows-latest` as its only system. The Mac path assumes ordinary use.
 
 Why not for users (from an audit on a Mac, 2026-12-21):

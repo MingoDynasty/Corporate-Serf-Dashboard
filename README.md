@@ -156,10 +156,9 @@ uv run python source/app.py
 ```
 
 The app is installed and supported on Windows. Running it from source also works on macOS, for
-development. Off Windows there is no installer, shortcut, or updater, and
-`open_browser_on_launch` does nothing, because only the shortcut reads it. The app also can't
-find your stats folder there and **Detect my accounts** is turned off, so type your stats folder
-and username into Settings.
+development. The installer, shortcut, updater, `open_browser_on_launch`, stats folder detection,
+and **Detect my accounts** are Windows-only. [Configuration](docs/user_guide.md#configuration)
+in the user guide covers what to set yourself.
 
 ## Development
 
