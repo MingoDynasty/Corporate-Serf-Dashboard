@@ -38,12 +38,23 @@ Measured on macOS (Darwin 25.6, Python 3.15, 2026-12-21):
   binder's matters, so a program that bound the wildcard without it is not
   detected either.
 
-How far that trade-off reaches was read in Apple's published kernel source
-(`in_pcbbind`) and not measured. A LAN address beside a wildcard one should
-behave the same, because the check for wildcard holders goes by the binder's
-options and not by which address it asks for. Two programs of different users
-should still conflict, unless the second one runs as root, so a clash with a
-system service is still reported.
+How far that trade-off reaches was first read in Apple's published kernel
+source (`in_pcbbind`), then measured in part on the same machine on
+2026-12-22:
+
+- A LAN address beside a wildcard one behaves the same, in either order. The
+  check for wildcard holders goes by the binder's options and not by which
+  address it asks for.
+- A program of another user is still refused. A wildcard bind over a loopback
+  address that root holds failed with the option set. The opposite order, and
+  the exception for a second binder that runs as root, were read and not
+  measured.
+- So a clash with a system service is reported only when the service runs
+  under another account. AirPlay Receiver does not. It holds ports 5000 and
+  7000 on both wildcard addresses under the user's own account, and the app on
+  the default host now binds either port without an error. Run on port 5000,
+  the app answered `localhost` on both loopback addresses, and the LAN address
+  still reached AirPlay.
 
 Why the trade-off is acceptable: it takes a non-default `host`, or another
 program on the wildcard address. The result is also not the nondeterministic
