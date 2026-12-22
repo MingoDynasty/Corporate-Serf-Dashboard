@@ -155,6 +155,12 @@ Copy `example.toml` to `config.toml`, then start the app:
 uv run python source/app.py
 ```
 
+The app is installed and supported on Windows. Running it from source also works on macOS, for
+development. Off Windows there is no installer, shortcut, or updater, and
+`open_browser_on_launch` does nothing, because only the shortcut reads it. The app also can't
+find your stats folder there and **Detect my accounts** is turned off, so type your stats folder
+and username into Settings.
+
 ## Development
 
 The app is Python + [Dash](https://dash.plotly.com/) (Plotly, Dash Mantine Components). See the
