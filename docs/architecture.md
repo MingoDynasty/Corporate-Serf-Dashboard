@@ -855,7 +855,8 @@ flowchart LR
   result, so no second detection is spent. Both callbacks are
   `n_clicks`/`triggered_id`-guarded (DashProxy initial-call hazard), neither
   writes the store, and neither logs a persona. That status line ships holding
-  `DETECT_HINT` — what the button would check, said before it is pressed — and a
+  `DETECT_HINT` — what the button would check, said before it is pressed, or
+  `DETECT_UNAVAILABLE_HINT` beside a disabled button off Windows — and a
   detection's report replaces it; it keeps the conclusive no-match message for
   the one outcome that ruled everything out, while unchecked probes and
   unreadable account lists each say so in their own words.
@@ -1561,6 +1562,8 @@ flowchart LR
   never been set. An empty value is user intent and is never
   overridden; a miss writes nothing and is retried next start. The registry
   read is isolated in `_registry_value` so tests never touch the real registry.
+  Off Windows it always misses, and `CAN_FIND_STEAM` is false, which is what
+  turns the settings page's Detect button off.
 - `config/identity_detection.py` — verifies this machine's Steam accounts
   against KovaaK's profiles (`detect_identity_candidates`), for the settings
   page's Detect action. Reads every registry Steam root's

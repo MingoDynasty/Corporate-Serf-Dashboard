@@ -601,20 +601,42 @@ def test_opening_the_page_never_calls_kovaaks(monkeypatch):
     assert picker.className == settings_page.PICKER_HIDDEN_CLASS
 
 
-def test_detect_explains_itself_before_it_is_pressed():
+def test_detect_explains_itself_before_it_is_pressed(monkeypatch):
     """The status line ships holding the hint, not empty.
 
     A bare "Detect" beside three empty boxes named neither what it detects nor
     that pressing it is free, and the line that would have said so only earned
     its copy after the press.
     """
+    monkeypatch.setattr(settings_page, "CAN_FIND_STEAM", True)
     page = settings_page.layout()
 
     button = _component_by_id(page, DETECT_BUTTON_ID)
     status = _component_by_id(page, "app-settings-detect-status")
 
     assert button.children == "Detect my accounts"
+    assert not button.disabled
     assert status.children == settings_page.DETECT_HINT
+
+
+def test_detect_is_off_where_steam_cannot_be_found(monkeypatch):
+    """Off Windows a detection checks nobody, so it must not report a miss.
+
+    With no accounts to check, the engine's answer is the same one a machine
+    whose accounts were all ruled out gives, and the page would say that no
+    Steam account there has a KovaaK's profile.
+    """
+    monkeypatch.setattr(settings_page, "CAN_FIND_STEAM", False)
+    page = settings_page.layout()
+
+    button = _component_by_id(page, DETECT_BUTTON_ID)
+    status = _component_by_id(page, "app-settings-detect-status")
+
+    assert button.disabled
+    assert status.children == (
+        "This app can find Steam accounts only on Windows. Type your username "
+        "in yourself."
+    )
 
 
 def test_one_certain_account_fills_the_identity_fields(detect_clicked, detects):
