@@ -13,6 +13,7 @@ from dash import (
     Input,
     NoUpdate,
     Output,
+    Patch,
     State,
     callback,
     clientside_callback,
@@ -637,11 +638,11 @@ def route_to_scenario_run_history(
 )
 def load_playlist_scenario_rows(
     playlist_code: str | None,
-) -> tuple[list[PlaylistScenarioRow], str | list, str | None, bool]:
+) -> tuple[list[PlaylistScenarioRow], str | list, str | None, bool, Patch | NoUpdate]:
     """Paint cache-only rows, then register phase 2 just before returning."""
     unknown_code = f"No imported playlist has the code {playlist_code}."
     playlist = get_playlist_by_code(playlist_code) if playlist_code else None
-    if playlist is None or not playlist.scenarios:
+    if not playlist_code or playlist is None or not playlist.scenarios:
         if not playlist_code:
             reason = "Select a playlist from the Playlists page."
         elif playlist is None:

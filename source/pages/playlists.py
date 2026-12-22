@@ -502,7 +502,7 @@ def load_playlist_overview_rows(
     _rows_refresh: int,
     _warmup_tick: int,
     observed_generation: int,
-) -> tuple[list[OverviewRow], str | list, bool, str | NoUpdate, int]:
+) -> tuple[list[OverviewRow], str | list, bool, str | NoUpdate, int, Patch | NoUpdate]:
     """Snapshot warmup state, then build cache-only rows before disabling."""
     warmup_outputs = _playlist_overview_warmup_state(observed_generation)
     record_activity = ctx.triggered_id != "playlists-overview-warmup-interval"
