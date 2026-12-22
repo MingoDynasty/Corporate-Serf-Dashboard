@@ -160,7 +160,7 @@ def test_the_first_run_at_a_sensitivity_is_not_judged_by_score_or_by_pace(
     assert judge_run(902.0, None, True, pace_constant, 95) is Unjudged.FIRST_RUN
 
 
-@pytest.mark.parametrize("empty_percentage", [None, "", 0])
+@pytest.mark.parametrize("empty_percentage", [None, "", "-"])
 def test_an_empty_percentage_judges_no_run(empty_percentage):
     """A cleared field sends an empty string, and one never set sends nothing."""
     goal = normalize_score_threshold_percentage(empty_percentage)
@@ -170,7 +170,19 @@ def test_an_empty_percentage_judges_no_run(empty_percentage):
 
 
 @pytest.mark.parametrize(
-    ("typed", "goal"), [(95, 95.0), ("98.75", 98.75), (102.5, 102.5)]
+    ("typed", "goal"),
+    [
+        (95, 95.0),
+        ("98.75", 98.75),
+        (102.5, 102.5),
+        (1, 1.0),
+        (200, 200.0),
+        # Out of range, as the Run Viewer can be sent it.
+        (0, 1.0),
+        (-5, 1.0),
+        (9500, 200.0),
+        ("99999999999999999999", 200.0),
+    ],
 )
-def test_a_typed_percentage_is_the_goal(typed, goal):
+def test_a_typed_percentage_is_the_goal_held_to_its_range(typed, goal):
     assert normalize_score_threshold_percentage(typed) == goal
