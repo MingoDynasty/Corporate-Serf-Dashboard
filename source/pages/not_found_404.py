@@ -22,7 +22,7 @@ dash.register_page(
 )
 
 
-def layout(**_kwargs):
+def layout(**_kwargs: str | list[str]) -> dmc.Stack:
     """Build the page.
 
     ``**_kwargs`` takes the query parameters of the address that was not
