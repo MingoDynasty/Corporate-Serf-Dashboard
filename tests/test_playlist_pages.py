@@ -1956,6 +1956,21 @@ def test_an_empty_playlist_table_draws_the_apps_reason(page):
     assert "suppressOverlays" not in grid.dashGridOptions
 
 
+@pytest.mark.parametrize("page", ["overview", "scenarios"])
+def test_a_playlist_table_has_a_live_region_for_its_reason(page):
+    """A live region added with its text already in it is not read out."""
+    layout = (
+        playlists.layout()
+        if page == "overview"
+        else playlist_scenarios.layout("KovaaKsTestCode")
+    )
+    announcer, grid = layout.children[-2:]
+
+    assert announcer.id == f"{grid.id}-empty-reason"
+    assert announcer.role == "status"
+    assert getattr(announcer, "children", None) is None
+
+
 @pytest.mark.parametrize(
     ("page", "expected"),
     [

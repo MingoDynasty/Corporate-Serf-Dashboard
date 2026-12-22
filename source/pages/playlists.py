@@ -26,7 +26,9 @@ from source.components.columns_menu import (
 from source.components.control_name import control_name
 from source.components.empty_table_message import (
     EMPTY_TABLE_COMPONENT,
+    empty_table_announcer,
     empty_table_message,
+    register_empty_table_announcer,
 )
 from source.components.local_icon import local_icon
 from source.config.settings_service import get_kovaaks_username
@@ -1020,6 +1022,7 @@ clientside_callback(
 
 
 register_columns_menu(COLUMNS_MENU_ID, "playlists-overview-grid")
+register_empty_table_announcer("playlists-overview-grid")
 
 
 def layout(**kwargs):  # noqa: ARG001
@@ -1230,6 +1233,7 @@ def layout(**kwargs):  # noqa: ARG001
                     ],
                 ),
             ),
+            empty_table_announcer("playlists-overview-grid"),
             dag.AgGrid(
                 id="playlists-overview-grid",
                 className="ag-theme-quartz playlist-overview-grid",

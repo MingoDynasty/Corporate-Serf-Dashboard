@@ -29,7 +29,9 @@ from source.components.columns_menu import (
 )
 from source.components.empty_table_message import (
     EMPTY_TABLE_COMPONENT,
+    empty_table_announcer,
     empty_table_message,
+    register_empty_table_announcer,
 )
 from source.components.local_icon import local_icon
 from source.config.settings_service import get_kovaaks_username, get_steam_id
@@ -967,6 +969,7 @@ clientside_callback(
 
 
 register_columns_menu(COLUMNS_MENU_ID, "playlist-scenarios-grid")
+register_empty_table_announcer("playlist-scenarios-grid")
 
 
 # The Evxl link's tooltip and its accessible name: the link shows only a
@@ -1099,6 +1102,7 @@ def layout(
                 ],
                 justify="space-between",
             ),
+            empty_table_announcer("playlist-scenarios-grid"),
             dag.AgGrid(
                 id="playlist-scenarios-grid",
                 className="ag-theme-quartz columns-pending playlist-scenarios-grid",

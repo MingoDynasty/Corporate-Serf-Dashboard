@@ -20,7 +20,11 @@ import pytest
 playwright = pytest.importorskip("playwright.sync_api")
 ROOT = Path(__file__).resolve().parents[1]
 REASON = ".ag-overlay-no-rows-wrapper"
-ANNOUNCED = ".ag-aria-description-container"
+# The grid's own live region, and the app's beside each table.
+GRID_SAYS = ".ag-aria-description-container"
+OVERVIEW_SAYS = "#playlists-overview-grid-empty-reason"
+SCENARIOS_SAY = "#playlist-scenarios-grid-empty-reason"
+FILTER = "#playlists-overview-quick-filter"
 ALL_HIDDEN = "All playlists are hidden. Turn on the Show hidden switch to manage them."
 
 
@@ -102,6 +106,46 @@ def _expect(page, selector, text):
     playwright.expect(page.locator(selector)).to_have_text(text, timeout=15_000)
 
 
+def _grid_says_over_time(page):
+    """Return every text the grid's live region holds in a drawn frame.
+
+    The grid writes about 250 ms after the event it announces, so a single read
+    can come before the text it is meant to catch.
+    """
+    return page.evaluate(
+        """(selector) => new Promise((resolve) => {
+            const texts = new Set();
+            const end = performance.now() + 700;
+            const read = () => {
+                texts.add(document.querySelector(selector).textContent);
+                if (performance.now() < end) requestAnimationFrame(read);
+                else resolve([...texts]);
+            };
+            read();
+        })""",
+        GRID_SAYS,
+    )
+
+
+def _toggle_show_hidden(page):
+    page.locator("#playlists-overview-show-hidden").evaluate(
+        "element => element.click()"
+    )
+
+
+def _hide_every_row_under_a_filter(page, origin):
+    """Leave the overview empty just after its filter matched no playlist."""
+    page.goto(f"{origin}/playlists")
+    _expect(page, REASON, ALL_HIDDEN)
+    _toggle_show_hidden(page)
+    page.locator("#playlists-overview-grid .ag-row").first.wait_for()
+    _expect(page, OVERVIEW_SAYS, "")
+    page.locator(FILTER).fill("no such playlist")
+    _expect(page, GRID_SAYS, "No playlists match the filter.")
+    _toggle_show_hidden(page)
+    page.locator(REASON).wait_for()
+
+
 def test_the_reason_replaces_the_loading_announcement(tables_page, tables_origin):
     page = tables_page
     held = []
@@ -114,30 +158,87 @@ def test_the_reason_replaces_the_loading_announcement(tables_page, tables_origin
 
     page.route("**/_dash-update-component*", hold_the_rows)
     page.goto(f"{tables_origin}/playlists/NotACode")
-    _expect(page, ANNOUNCED, "Loading...")
+    _expect(page, GRID_SAYS, "Loading...")
+    _expect(page, SCENARIOS_SAY, "")
     playwright.expect(page.locator(REASON)).to_have_count(0)
 
     held.pop().fallback()
 
     _expect(page, REASON, "No imported playlist has the code NotACode.")
-    _expect(page, ANNOUNCED, "No imported playlist has the code NotACode.")
+    _expect(page, SCENARIOS_SAY, "No imported playlist has the code NotACode.")
+    _expect(page, GRID_SAYS, "")
+
+
+def test_a_loading_announcement_never_follows_the_reason(tables_page, tables_origin):
+    """Rows that come back at once beat the grid's own delayed "Loading..."."""
+    page = tables_page
+    page.goto(f"{tables_origin}/playlists")
+    page.locator(REASON).wait_for()
+
+    assert _grid_says_over_time(page) == [""]
+    _expect(page, OVERVIEW_SAYS, ALL_HIDDEN)
 
 
 def test_the_reason_replaces_the_filter_announcement(tables_page, tables_origin):
     page = tables_page
-    page.goto(f"{tables_origin}/playlists")
+    _hide_every_row_under_a_filter(page, tables_origin)
+
     _expect(page, REASON, ALL_HIDDEN)
     _expect(page, f"{REASON} b", "Show hidden")
-    _expect(page, ANNOUNCED, ALL_HIDDEN)
+    _expect(page, OVERVIEW_SAYS, ALL_HIDDEN)
+    _expect(page, GRID_SAYS, "")
 
-    show_hidden = page.locator("#playlists-overview-show-hidden")
-    show_hidden.evaluate("element => element.click()")
+
+def test_rows_that_return_at_once_leave_no_announcement(tables_page, tables_origin):
+    page = tables_page
+    _hide_every_row_under_a_filter(page, tables_origin)
+
+    page.locator(FILTER).fill("")
+    _toggle_show_hidden(page)
     page.locator("#playlists-overview-grid .ag-row").first.wait_for()
-    _expect(page, ANNOUNCED, "")
-    page.locator("#playlists-overview-quick-filter").fill("no such playlist")
-    _expect(page, ANNOUNCED, "No playlists match the filter.")
 
-    show_hidden.evaluate("element => element.click()")
+    assert _grid_says_over_time(page) == [""]
+    _expect(page, OVERVIEW_SAYS, "")
 
-    _expect(page, REASON, ALL_HIDDEN)
-    _expect(page, ANNOUNCED, ALL_HIDDEN)
+
+def test_a_rebuild_does_not_repeat_the_reason(tables_page, tables_origin):
+    """The overview rebuilds its rows each second while percentiles update."""
+    page = tables_page
+    page.goto(f"{tables_origin}/playlists")
+    _expect(page, OVERVIEW_SAYS, ALL_HIDDEN)
+    page.evaluate(
+        """(selector) => {
+            window.changes = 0;
+            new MutationObserver(() => { window.changes += 1; }).observe(
+                document.querySelector(selector),
+                {childList: true, characterData: true, subtree: true},
+            );
+        }""",
+        OVERVIEW_SAYS,
+    )
+
+    for refresh in (101, 102):
+        with page.expect_response(
+            lambda response: (
+                "playlists-overview-grid.rowData" in (response.request.post_data or "")
+            )
+        ):
+            page.evaluate(
+                "data => dash_clientside.set_props('playlists-rows-refresh', {data})",
+                refresh,
+            )
+    page.wait_for_timeout(300)
+
+    assert page.evaluate("window.changes") == 0
+
+
+def test_the_reason_leaves_the_grids_own_instructions(tables_page, tables_origin):
+    page = tables_page
+    _hide_every_row_under_a_filter(page, tables_origin)
+
+    page.locator('#playlists-overview-grid .ag-header-cell[col-id="name"]').focus()
+    page.keyboard.press("Enter")
+
+    playwright.expect(page.locator(GRID_SAYS)).to_contain_text("Press ENTER to sort")
+    assert "Press ENTER to sort" in _grid_says_over_time(page)[-1]
+    _expect(page, OVERVIEW_SAYS, ALL_HIDDEN)

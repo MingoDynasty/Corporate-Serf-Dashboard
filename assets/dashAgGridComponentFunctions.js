@@ -56,33 +56,34 @@ dagcomponentfuncs.DeleteAction = function (props) {
   });
 };
 
-// Announces a table's reason for having no rows to screen readers. AG Grid
-// writes the text of its own overlays to a live region at the table's root, and
-// writes nothing for a component of the app's, so the region would keep
-// "Loading..." or the filter's message under the reason. The grid waits 200 ms,
-// empties the region, and writes 50 ms later (read from the 35.3 bundle). Each
-// wait here is longer than the grid's, so text it still had pending never lands
-// last, however busy the page is. Returns the cleanup, which takes back only
-// this text.
-function announceEmptyTable(element, text) {
-  var region = null;
-  var timer = window.setTimeout(function () {
-    var root = element.closest(".ag-root-wrapper");
-    region =
-      root && root.parentElement.querySelector(".ag-aria-description-container");
-    if (!region) {
-      return;
-    }
-    region.textContent = "";
-    timer = window.setTimeout(function () {
-      region.textContent = text;
-    }, 100);
-  }, 250);
-  return function () {
-    window.clearTimeout(timer);
-    if (region && region.textContent === text) {
+// Takes a grid's "Loading..." and filter messages out of its live region while
+// the app's reason for having no rows is up. AG Grid announces its own overlays
+// there and never takes one back, so a screen reader would find the old message
+// beside the reason. It also writes about 250 ms late, so the message can land
+// after the reason is drawn: the observer clears it before the browser exposes
+// it. Any other text there is the grid's own, such as a header's instructions,
+// and stays. Returns the cleanup.
+function retireOverlayAnnouncements(api) {
+  var root = document.querySelector('[grid-id="' + api.getGridId() + '"]');
+  var region =
+    root && root.parentElement.querySelector(".ag-aria-description-container");
+  if (!region) {
+    return undefined;
+  }
+  var overlays = api.getGridOption("overlayComponentParams") || {};
+  // The first is AG Grid's own English text, which the app doesn't change.
+  var outdated = ["Loading...", (overlays.noMatchingRows || {}).overlayText];
+  function retire() {
+    // The grid ends a message it repeats with a zero-width space.
+    if (outdated.includes(region.textContent.replace("\u200B", ""))) {
       region.textContent = "";
     }
+  }
+  retire();
+  var observer = new MutationObserver(retire);
+  observer.observe(region, { childList: true });
+  return function () {
+    observer.disconnect();
   };
 }
 
@@ -90,26 +91,17 @@ function announceEmptyTable(element, text) {
 // the list empty_table_message() builds in Python: strings, and a control's
 // name as an html.B. Dash turns components into elements only in the props it
 // knows hold them, so inside a grid option the html.B arrives as plain JSON.
+// The page's own live region says the reason, see empty_table_announcer().
 dagcomponentfuncs.EmptyTableMessage = function (props) {
-  var element = React.useRef(null);
-  var message = props.message || [];
-  var text = message
-    .map(function (part) {
-      return typeof part === "string" ? part : part.props.children;
-    })
-    .join("");
-  React.useEffect(
-    function () {
-      return announceEmptyTable(element.current, text);
-    },
-    [text]
-  );
-  var parts = message.map(function (part) {
+  React.useEffect(function () {
+    return retireOverlayAnnouncements(props.api);
+  }, []);
+  var parts = (props.message || []).map(function (part) {
     return typeof part === "string"
       ? part
       : React.createElement("b", null, part.props.children);
   });
-  return React.createElement.apply(null, ["span", { ref: element }].concat(parts));
+  return React.createElement.apply(null, ["span", null].concat(parts));
 };
 
 // Shared ref binder wiring the hybrid click behavior on the navigation anchors
