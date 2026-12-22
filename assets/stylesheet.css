@@ -1013,8 +1013,8 @@ a.run-toast-link {
 
 /* In the page for a screen reader and for nothing else: the run list's
    heading line, the name of its marks column, the reason a run has no check,
-   the line that says a row was opened or closed, and an old typical value's
-   Not recent. */
+   the line that says a row was opened or closed, an old typical value's
+   Not recent, and why a playlist table is empty. */
 .visually-hidden {
     clip-path: inset(50%);
     height: 1px;

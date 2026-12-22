@@ -276,12 +276,14 @@ flowchart LR
         PlaylistScenarios["playlist_scenarios.py"]
         Journey["aim_training_journey.py"]
         SettingsPage["settings.py"]
+        NotFound["not_found_404.py"]
     end
 
     subgraph SharedUI["Shared UI"]
         LocalIcon["components/<br/>local_icon.py"]
         ControlName["components/<br/>control_name.py"]
         ColumnsMenu["components/<br/>columns_menu.py"]
+        EmptyTableMessage["components/<br/>empty_table_message.py"]
         ChartOptions["components/<br/>chart_options.py"]
         ScenarioSelection["components/<br/>scenario_selection.py"]
         QueuedNotices["components/<br/>queued_notices.py"]
@@ -417,6 +419,8 @@ flowchart LR
     SettingsPage --> ControlName
     Playlists --> ColumnsMenu
     PlaylistScenarios --> ColumnsMenu
+    Playlists --> EmptyTableMessage
+    PlaylistScenarios --> EmptyTableMessage
     ColumnsMenu --> LocalIcon
     Playlists --> OverviewService
     Playlists --> WarmupService
@@ -742,8 +746,9 @@ flowchart LR
   caches and never triggers KovaaK's API calls. With no KovaaK's username
   configured every percentile cell reads N/A, so the status line states that
   condition in place and links Settings, the same in-place treatment
-  `playlist_scenarios.py` gives positions; the empty-grid messages outrank it,
-  since it only applies when rows exist. While the warmup worker is
+  `playlist_scenarios.py` gives positions. It only applies when rows exist: a
+  table with none draws its reason itself, through
+  `components/empty_table_message.py`. While the warmup worker is
   busy, a one-second interval rebuilds those rows with activity recording
   suppressed, shows remaining/ETA or paused/fatal state, and disables after a
   final idle rebuild. One callback snapshots worker state, rebuilds rows, then
@@ -822,6 +827,10 @@ flowchart LR
   the current tab
   ([decision log](decision_log/2026/2026-10-12-on-both-playlist-tables-only-the-name-navigates-and-cell-text-can-be-selected.md)).
 - `aim_training_journey.py` (`/aim-training-journey`) — cumulative playtime/progress plot.
+- `not_found_404.py` (`/404`, and every address no other page claims) — the
+  page Dash Pages draws, with its title, for an address that matches no page:
+  a heading, one sentence, and a link to Home. Dash finds it by its module
+  name, so the file name is the contract.
 - `settings.py` (`/settings`) — the settings store's only runtime writer: the
   stats directory, KovaaK's username, and Steam ID, with one all-or-nothing
   Save. The form is built per visit from the stored view (never the pinned
@@ -893,6 +902,13 @@ flowchart LR
   names one; chart annotations write `<b>…</b>` into the string instead. The
   copy rules it serves are in AGENTS.md's styling conventions and the
   [2026-09-14 app copy entry](decision_log/2026/2026-09-14-app-copy-follows-one-set-of-rules-and-the-em-dash-is-gated-out.md).
+- `components/empty_table_message.py` — `empty_table_message()`, the grid
+  options update that sets why a playlist table has no rows. The table draws
+  it where the rows would be, through `EmptyTableMessage` in
+  `assets/dashAgGridComponentFunctions.js`. `empty_table_announcer()` is the
+  page's live region that says the reason to screen readers, filled by
+  `register_empty_table_announcer()`: AG Grid announces only its own overlays,
+  on timers the app can't reach.
 - `components/columns_menu.py` — the Columns menu both playlist tables and
   the Run History page's run list share.
   `columns_menu()` builds the button and a popover of one persisted checkbox
@@ -1577,8 +1593,8 @@ flowchart LR
   while a new one is on trial. Feeds the
   startup log line, `/health`, and the settings page's version section — plus,
   when `show_version_in_title` is on, a `<release label> - ` prefix on every
-  browser tab title (`pages/page_title.py` wraps all five `register_page`
-  titles as callables, so the flag is read per request rather than at import
+  browser tab title (`pages/page_title.py` wraps every `register_page`
+  title as a callable, so the flag is read per request rather than at import
   time, when the config is not yet loaded).
 - `utilities/` — `notifications` (`NOTIFICATION_CONTAINER_ID` plus `toast()`,
   the one builder for `sendNotifications` payloads: semantic id, title,
