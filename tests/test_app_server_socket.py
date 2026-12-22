@@ -1,4 +1,4 @@
-"""The app claims both loopback faces exclusively, on the one port."""
+"""The app claims both loopback faces, on the one port."""
 
 import os
 import subprocess

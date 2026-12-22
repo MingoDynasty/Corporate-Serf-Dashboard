@@ -157,7 +157,7 @@ register_health_endpoint(app.server)
 
 
 def _bind_face(family: int, address: str, port: int) -> socket.socket:
-    """Bind one address exclusively, returned bound but not listening."""
+    """Bind one address, returned bound but not listening."""
     sock = socket.socket(family, socket.SOCK_STREAM)
     if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
