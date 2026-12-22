@@ -716,6 +716,11 @@ def test_expanded_offscreen_run_keeps_its_target_without_highlighting_its_header
     page.get_by_text("All scenarios", exact=True).click()
     page.wait_for_function("window.runHistoryList.view === 'all'")
     page.get_by_role("button", name="Expand all", exact=True).click()
+    # The click returns before the rows open. A visit still closed away has no
+    # row index, so scrolling to it does nothing and the grid never draws it.
+    playwright.expect(
+        page.get_by_role("button", name="Collapse all", exact=True)
+    ).to_be_visible()
     row = next(row for row in reversed(run_rows(page)) if row.get("sel"))
     page.evaluate(
         """id => {
