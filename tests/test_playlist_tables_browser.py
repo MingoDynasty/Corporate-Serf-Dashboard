@@ -106,16 +106,58 @@ def _expect(page, selector, text):
     playwright.expect(page.locator(selector)).to_have_text(text, timeout=15_000)
 
 
-def _grid_says_over_time(page):
+def _hold_the_grids_announcements(page):
+    """Hold each grid announcement for 2 seconds, and record what it writes.
+
+    AG Grid queues an announcement for 200 ms. At that length, whether one is
+    still queued when a table empties depends on how fast the machine is. The
+    observer is older than the app's, so it reads each text before the app can
+    change it.
+    """
+    page.add_init_script(
+        """
+        const realSetTimeout = window.setTimeout;
+        window.setTimeout = (callback, delay, ...rest) =>
+            realSetTimeout(callback, delay === 200 ? 2000 : delay, ...rest);
+        window.writtenUnderReason = [];
+        new MutationObserver((records) => {
+            for (const {target} of records) {
+                if (
+                    target.matches?.("GRID_SAYS") &&
+                    document.querySelector("REASON")
+                ) {
+                    window.writtenUnderReason.push(target.textContent);
+                }
+            }
+        }).observe(document, {childList: true, subtree: true});
+        """.replace("GRID_SAYS", GRID_SAYS).replace("REASON", REASON)
+    )
+
+
+def _hold_the_rows(page, grid_id):
+    """Collect the requests for a table's rows, unanswered."""
+    held = []
+
+    def hold(route):
+        if f"{grid_id}.rowData" in (route.request.post_data or ""):
+            held.append(route)
+        else:
+            route.fallback()
+
+    page.route("**/_dash-update-component*", hold)
+    return held
+
+
+def _grid_says_over_time(page, milliseconds=700):
     """Return every text the grid's live region holds in a drawn frame.
 
     The grid writes about 250 ms after the event it announces, so a single read
     can come before the text it is meant to catch.
     """
     return page.evaluate(
-        """(selector) => new Promise((resolve) => {
+        """([selector, milliseconds]) => new Promise((resolve) => {
             const texts = new Set();
-            const end = performance.now() + 700;
+            const end = performance.now() + milliseconds;
             const read = () => {
                 texts.add(document.querySelector(selector).textContent);
                 if (performance.now() < end) requestAnimationFrame(read);
@@ -123,7 +165,7 @@ def _grid_says_over_time(page):
             };
             read();
         })""",
-        GRID_SAYS,
+        [GRID_SAYS, milliseconds],
     )
 
 
@@ -148,15 +190,7 @@ def _hide_every_row_under_a_filter(page, origin):
 
 def test_the_reason_replaces_the_loading_announcement(tables_page, tables_origin):
     page = tables_page
-    held = []
-
-    def hold_the_rows(route):
-        if "playlist-scenarios-grid.rowData" in (route.request.post_data or ""):
-            held.append(route)
-        else:
-            route.fallback()
-
-    page.route("**/_dash-update-component*", hold_the_rows)
+    held = _hold_the_rows(page, "playlist-scenarios-grid")
     page.goto(f"{tables_origin}/playlists/NotACode")
     _expect(page, GRID_SAYS, "Loading...")
     _expect(page, SCENARIOS_SAY, "")
@@ -172,10 +206,15 @@ def test_the_reason_replaces_the_loading_announcement(tables_page, tables_origin
 def test_a_loading_announcement_never_follows_the_reason(tables_page, tables_origin):
     """Rows that come back at once beat the grid's own delayed "Loading..."."""
     page = tables_page
+    _hold_the_grids_announcements(page)
+    held = _hold_the_rows(page, "playlists-overview-grid")
     page.goto(f"{tables_origin}/playlists")
+    page.locator(".ag-overlay-loading-wrapper").wait_for()
+    held.pop().fallback()
     page.locator(REASON).wait_for()
 
-    assert _grid_says_over_time(page) == [""]
+    assert _grid_says_over_time(page, 2500) == [""]
+    assert "Loading..." in page.evaluate("window.writtenUnderReason")
     _expect(page, OVERVIEW_SAYS, ALL_HIDDEN)
 
 
@@ -241,4 +280,29 @@ def test_the_reason_leaves_the_grids_own_instructions(tables_page, tables_origin
 
     playwright.expect(page.locator(GRID_SAYS)).to_contain_text("Press ENTER to sort")
     assert "Press ENTER to sort" in _grid_says_over_time(page)[-1]
+    _expect(page, OVERVIEW_SAYS, ALL_HIDDEN)
+
+
+def test_an_outdated_message_leaves_a_joined_announcement(tables_page, tables_origin):
+    """The grid joins everything it has queued into one announcement."""
+    page = tables_page
+    _hold_the_grids_announcements(page)
+    page.goto(f"{tables_origin}/playlists")
+    page.locator(REASON).wait_for()
+    _toggle_show_hidden(page)
+    page.locator("#playlists-overview-grid .ag-row").first.wait_for()
+    page.locator(FILTER).fill("no such playlist")
+    page.locator(".ag-overlay-no-matching-rows-wrapper").wait_for()
+    _toggle_show_hidden(page)
+    page.locator(REASON).wait_for()
+
+    page.locator('#playlists-overview-grid .ag-header-cell[col-id="name"]').focus()
+    page.keyboard.press("Enter")
+
+    drawn = _grid_says_over_time(page, 2500)
+    assert "No playlists match the filter.. Press ENTER to sort" in page.evaluate(
+        "window.writtenUnderReason"
+    )
+    assert drawn[-1] == "Press ENTER to sort"
+    assert not any("No playlists match" in said for said in drawn)
     _expect(page, OVERVIEW_SAYS, ALL_HIDDEN)

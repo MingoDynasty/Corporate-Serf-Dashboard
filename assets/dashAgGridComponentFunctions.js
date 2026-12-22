@@ -74,9 +74,15 @@ function retireOverlayAnnouncements(api) {
   // The first is AG Grid's own English text, which the app doesn't change.
   var outdated = ["Loading...", (overlays.noMatchingRows || {}).overlayText];
   function retire() {
-    // The grid ends a message it repeats with a zero-width space.
-    if (outdated.includes(region.textContent.replace("\u200B", ""))) {
-      region.textContent = "";
+    // The grid joins the messages it has queued with ". ", so an old one can
+    // share the text with a new one. It ends a text it repeats with a
+    // zero-width space.
+    var said = region.textContent.split(". ");
+    var current = said.filter(function (message) {
+      return !outdated.includes(message.replace("\u200B", ""));
+    });
+    if (current.length < said.length) {
+      region.textContent = current.join(". ");
     }
   }
   retire();
