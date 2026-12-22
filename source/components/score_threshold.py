@@ -8,20 +8,36 @@ from source.kovaaks.data_service import get_personal_best_run
 from source.kovaaks.pace import pace_goal_met, pace_percent, pace_threshold_score
 from source.kovaaks.time_scored_service import eligible_pace_constant, get_pace_basis
 
+SCORE_THRESHOLD_PERCENTAGE_MIN = 1
+# Twice the PB leaves room for any goal past it, while a slip such as 9500
+# can't draw the line far above the runs and squeeze them into the foot of the
+# chart.
+SCORE_THRESHOLD_PERCENTAGE_MAX = 200
+
 
 def normalize_score_threshold_percentage(
     score_threshold_percentage: float | str | None,
 ) -> float | None:
-    """Return a usable threshold percentage, or None while the input is empty."""
-    if not score_threshold_percentage:
+    """Return the threshold percentage in its range, or None while the input is empty.
+
+    The field corrects itself to the same range, but a callback that reads it
+    as ``State`` can be sent the number typed before the field has done so, as
+    the Run Viewer is when a run is clicked with the field still focused. Held
+    here as well, that run is judged as the chart, the list and the card judge
+    it.
+    """
+    if score_threshold_percentage is None or score_threshold_percentage == "":
         return None
 
     try:
-        return float(score_threshold_percentage)
+        percentage = float(score_threshold_percentage)
     except TypeError:
         return None
     except ValueError:
         return None
+    return min(
+        max(percentage, SCORE_THRESHOLD_PERCENTAGE_MIN), SCORE_THRESHOLD_PERCENTAGE_MAX
+    )
 
 
 class ThresholdVerdict(NamedTuple):

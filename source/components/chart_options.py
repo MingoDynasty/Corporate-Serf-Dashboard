@@ -25,6 +25,10 @@ from dash import (
 
 from source.components.control_name import control_name
 from source.components.local_icon import local_icon
+from source.components.score_threshold import (
+    SCORE_THRESHOLD_PERCENTAGE_MAX,
+    SCORE_THRESHOLD_PERCENTAGE_MIN,
+)
 from source.plot.plot_service import (
     LATEST_RUN_TRACE_NAME,
     POINT_SIZE_DEFAULT,
@@ -113,7 +117,6 @@ CHART_OPTIONS_PANEL_HIDDEN_CLASS = "chart-options-panel-hidden"
 # move: changing a persisted control's layout default silently discards every
 # value the browser already stored under its id.
 CHART_OPTIONS_FIELD_CLASS = "chart-options-field"
-SCORE_THRESHOLD_PERCENTAGE_MAX = 200
 POINT_COLOR_DEFAULT = ""
 # The empty field previews the generated point color. Mantine paints the
 # preview of an empty ColorInput white, so the stylesheet repaints it from
@@ -497,14 +500,11 @@ def chart_options_panel(ids: ChartOptionsIds) -> dmc.Paper:
                             "Score threshold percentage",
                             SETTINGS_HELP_TEXT["score-threshold-percentage"],
                         ),
-                        min=1,
-                        # Twice the PB leaves room for any goal past it,
-                        # while a slip such as 9500 can't draw the line far
-                        # above the runs and squeeze them into the foot of
-                        # the chart. Mantine holds only the text to the range,
-                        # so ``register_chart_options`` holds the value. A
-                        # strict clamp would refuse the digits instead, and
-                        # never show the player what the limit is.
+                        # Mantine holds only the text to this range, so
+                        # ``register_chart_options`` holds the value. A strict
+                        # clamp would refuse the digits instead, and never
+                        # show the player what the limit is.
+                        min=SCORE_THRESHOLD_PERCENTAGE_MIN,
                         max=SCORE_THRESHOLD_PERCENTAGE_MAX,
                         persistence=True,
                         placeholder="Percentage",
@@ -598,12 +598,14 @@ def register_chart_options(ids: ChartOptionsIds, *, latest_run: str) -> None:
     )(toggle_chart_options)
 
     # Mantine's clamp on blur corrects what the field shows and still sends
-    # the number typed, and on Enter it does not run at all. Dash holds every
-    # callback that takes the value until this one has answered, so none of
-    # them sees a number out of range, whether typed or stored by a browser
-    # before the maximum existed. A value in range is returned and not
-    # ``no_update``, which would cancel the first call of a callback whose
-    # only input is the value. An empty field stays empty.
+    # the number typed, and on Enter it does not run at all. This corrects the
+    # value too, whether typed or stored by a browser before the maximum
+    # existed. Dash holds the callbacks that take the value as an ``Input``
+    # until it has answered, but not one that reads it as ``State``, so
+    # ``normalize_score_threshold_percentage`` holds the same range. A value in
+    # range is returned and not ``no_update``, which would cancel the first
+    # call of a callback whose only input is the value. An empty field stays
+    # empty.
     clientside_callback(
         """
         (value, min, max) => {

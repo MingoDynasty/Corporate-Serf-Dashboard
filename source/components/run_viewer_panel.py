@@ -1209,7 +1209,9 @@ def register_run_viewer(
     Call once per page, at import. ``scenario_dropdown`` is the selected
     scenario's control: a change of it closes the run. The score threshold's
     percentage judges the run's badge; its control is in the chart's column,
-    hidden while a run is open, so it is read and not listened to.
+    hidden while a run is open, so it is read and not listened to. The click
+    that opens a run can also be what leaves the field, and the percentage then
+    arrives as it was typed, before the field has corrected it.
     """
 
     @callback(

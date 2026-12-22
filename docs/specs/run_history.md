@@ -1632,9 +1632,10 @@ it.
   The percentage's maximum is 200, twice the PB. The field takes any number
   while it is being typed. On Enter or on losing focus, one above 200 becomes
   200 and one below 1 becomes 1, in the field and in everything judged by it,
-  so typing 9500 shows the player what the limit is. A number out of range is
-  never sent, and one a browser stored before the maximum becomes 200 when the
-  page loads. An empty field stays empty.
+  so typing 9500 shows the player what the limit is. A run opened straight
+  from the field, by a click before Enter, is judged by the corrected number
+  too. A number above 200 that a browser stored before the maximum becomes 200
+  when the page loads. An empty field stays empty.
   Overlays ends with the typical score's three switches, after "PB score":
   "Typical score", "Middle 50%" and "Middle 80%", all on
   ([TS7][typical-switches]).

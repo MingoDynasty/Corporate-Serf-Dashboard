@@ -343,6 +343,7 @@ flowchart LR
     ChartOptions --> LocalIcon
     ChartOptions --> ControlName
     ChartOptions --> PlotService
+    ChartOptions --> ScoreThreshold
     ScenarioSelection --> DataService
     QueuedNotices --> LocalIcon
     QueuedNotices --> DataService
@@ -955,7 +956,9 @@ flowchart LR
   on Enter or on losing focus. `register_chart_options` also registers a
   clientside callback that writes the field's own value back held to its
   `min` and `max`, because Mantine's clamp corrects only the text shown. Dash
-  runs it before every callback that takes the value. Importing the module
+  runs it before every callback that takes the value as an `Input`. The Run
+  Viewer reads it as `State` and can be sent the number as typed, which
+  `normalize_score_threshold_percentage()` corrects. Importing the module
   registers the Mantine figure templates (`dmc.add_figure_templates()`), which
   `plot_service.apply_light_dark_mode` and `generated_point_color` look up
   by name.
@@ -1019,7 +1022,8 @@ flowchart LR
   `shown_percentage()` is the figure to print for that verdict. `score_threshold_line()` is the score the chart's
   threshold line is drawn at, from the current personal best.
   `normalize_score_threshold_percentage()` reads the percentage input, which
-  is empty while the user is clearing it.
+  is empty while the user is clearing it, and holds it to the field's range,
+  `SCORE_THRESHOLD_PERCENTAGE_MIN` to `SCORE_THRESHOLD_PERCENTAGE_MAX`.
 - `components/scenario_stats.py` — the Scenario Stats card: the typical-score
   lead and its recency readout, Category and Total runs, or "No scenario
   selected" with nothing selected. A page

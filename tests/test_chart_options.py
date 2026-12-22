@@ -165,8 +165,7 @@ def test_the_score_threshold_percentage_is_capped_at_twice_the_pb(monkeypatch):
     """
     field = _layout_components(monkeypatch)[IDS.score_threshold_percentage]
 
-    assert field.min == 1
-    assert field.max == chart_options.SCORE_THRESHOLD_PERCENTAGE_MAX == 200
+    assert (field.min, field.max) == (1, 200)
     # Strict would refuse the digits, and never show what the limit is.
     assert getattr(field, "clampBehavior", "blur") == "blur"
     value = {"id": IDS.score_threshold_percentage, "property": "value"}

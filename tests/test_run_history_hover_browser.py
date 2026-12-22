@@ -422,6 +422,13 @@ def test_four_line_tooltip_fits_the_narrow_chart_with_options_open(hover_page):
 
 
 THRESHOLD_FIELD = "#run-history-score-threshold-percentage"
+# What a change of the percentage builds again: the chart, the run list and the
+# latest-run card, each named by one of its callback's outputs.
+THRESHOLD_BUILDS = {
+    "run-history-cached-plot.data",
+    "run-history-list-model.data",
+    "run-history-card-body.children",
+}
 
 
 def _open_chart_options(page):
@@ -430,7 +437,7 @@ def _open_chart_options(page):
 
 
 def _record_sent_thresholds(page):
-    """Collect every value of the percentage field the server is sent."""
+    """Collect what the server is sent of the percentage, by the callback sent it."""
     sent = []
 
     def record(request):
@@ -438,8 +445,14 @@ def _record_sent_thresholds(page):
             return
         body = request.post_data_json
         sent.extend(
-            prop.get("value")
-            for prop in [*body["inputs"], *body.get("state", [])]
+            (
+                next(
+                    (name for name in THRESHOLD_BUILDS if name in body["output"]),
+                    body["output"],
+                ),
+                prop.get("value"),
+            )
+            for prop in body["inputs"]
             if isinstance(prop, dict) and f"#{prop['id']}" == THRESHOLD_FIELD
         )
 
@@ -484,12 +497,37 @@ def test_the_threshold_percentage_is_held_to_its_range(
     box.press(leave)
 
     _expect_threshold(page, field, line)
+    wait_for_history(page)
+    value = int(field) if field else ""
+    assert sorted(sent) == sorted((build, value) for build in THRESHOLD_BUILDS)
+
+    sent.clear()
     page.reload()
     wait_for_history(page)
     _open_chart_options(page)
     _expect_threshold(page, field, line)
+    assert set(sent) == {(build, value) for build in THRESHOLD_BUILDS}
 
-    assert set(sent) == {int(field) if field else ""}
+
+def test_a_run_opened_from_the_threshold_field_is_judged_in_its_range(hover_page):
+    """The Run Viewer reads the field as State, which no callback holds back.
+
+    A click on a run while the field has focus sends the viewer what was typed.
+    A 0 used to read as an empty field there, and drew no badge.
+    """
+    page = hover_page
+    _open_chart_options(page)
+    # A new PB shows its own badge whatever the threshold is.
+    row = next(row for row in run_rows(page) if row["displayed"] and not row["new_pb"])
+    box = page.locator(THRESHOLD_FIELD)
+    box.press("Control+a")
+    box.press_sequentially("0")
+    page.locator(f"{GRID} [row-id='{row['id']}'] [col-id='time']").click()
+
+    viewer = page.locator("#run-history-run-viewer-body")
+    playwright.expect(
+        viewer.get_by_text("Threshold passed", exact=True)
+    ).to_be_visible()
 
 
 def test_a_threshold_percentage_stored_before_the_maximum_is_capped(hover_page):
@@ -505,7 +543,7 @@ def test_a_threshold_percentage_stored_before_the_maximum_is_capped(hover_page):
     _open_chart_options(page)
 
     _expect_threshold(page, "200", "362.00")
-    assert set(sent) == {200}
+    assert set(sent) == {(build, 200) for build in THRESHOLD_BUILDS}
 
 
 def test_collapsed_run_highlights_its_pinned_session_without_opening_it(hover_page):
