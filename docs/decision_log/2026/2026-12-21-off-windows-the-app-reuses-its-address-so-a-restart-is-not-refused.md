@@ -3,7 +3,7 @@
 Status: Accepted
 
 On a Mac, the app can now be started again the moment it stops. Before, a
-restart was refused for about half a minute whenever a browser had been
+restart was refused for half a minute to a minute whenever a browser had been
 connected, with a message blaming another program for holding the port. The
 cost is that a Mac no longer notices one uncommon conflict, where one program
 serves a single address and another serves every address on the same port.
@@ -27,8 +27,13 @@ Measured on macOS (Darwin 25.6, Python 3.15, 2026-12-21):
   about 34. The old connection's `TIME_WAIT` held the port. waitress sets
   `SO_REUSEADDR` before a bind only on sockets it creates, and the app hands
   it sockets that are already bound.
+- With a browser attached (2026-12-22), the same stop was refused for 31, 61
+  and 66 seconds in three tries. A connection the browser has not closed yet
+  waits in `FIN_WAIT_2` first. In the 61-second try, the only long one traced,
+  one waited there about 30 seconds before its 30 in `TIME_WAIT` began.
 - With the option set, that rebind succeeds at once, on `127.0.0.1` and on
-  `::1`.
+  `::1`. It also succeeds over connections still in `FIN_WAIT_2`
+  (2026-12-22).
 - A second bind of the same address is still refused, whichever of the two
   sockets sets the option. A second copy on the default host therefore still
   exits 1.
@@ -74,10 +79,10 @@ both pass the bind there. Only one should then serve: the kernel source checks
 the port again in `listen()`, which waitress calls, so the other copy would
 exit with a traceback and not with the port message.
 
-Alternatives rejected: retrying the bind until `TIME_WAIT` ends (a start that
-hangs for half a minute, and a real conflict reported that much later), and
-connecting to the port first to look for a listener (racy, for the reason the
-2026-07-19 entry gives against probing `/health`).
+Alternatives rejected: retrying the bind until the old connections clear (a
+start that hangs for half a minute or longer, and a real conflict reported
+that much later), and connecting to the port first to look for a listener
+(racy, for the reason the 2026-07-19 entry gives against probing `/health`).
 
 CI runs on `windows-latest` only, where the rebind succeeds with or without
 this change. The regression test in `tests/test_app_server_socket.py`

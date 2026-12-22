@@ -163,9 +163,10 @@ def _bind_face(family: int, address: str, port: int) -> socket.socket:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
     else:
         # Without this, POSIX refuses the port while connections from the last
-        # run linger in TIME_WAIT (about 30 seconds on macOS, measured
-        # 2026-12-21), so a restart fails. Never set it on Windows: there it
-        # lets two live servers share the port.
+        # run linger: in FIN_WAIT_2 until the browser closes its side, then in
+        # TIME_WAIT (30 to 66 seconds in all on macOS with a browser attached,
+        # measured 2026-12-22), so a restart fails. Never set it on Windows:
+        # there it lets two live servers share the port.
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     # Close before re-raising so a failed bind doesn't leak the socket; the
     # caller classifies the OSError (see bind_server_socket for the buckets).
