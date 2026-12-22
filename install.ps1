@@ -65,6 +65,14 @@ function Get-HttpStatusCode($ErrorRecord) {
     try { return [int]$ErrorRecord.Exception.Response.StatusCode } catch { return 0 }
 }
 
+function Get-DownloadFailureReason($ErrorRecord) {
+    # The record's own text is no reason: for an HTTP error it is the response
+    # body, and for a zip that will not open it is a .NET constructor call.
+    $status = Get-HttpStatusCode $ErrorRecord
+    if ($status) { return "HTTP $status" }
+    return $ErrorRecord.Exception.GetBaseException().Message.TrimEnd('.')
+}
+
 function Write-FileAtomic([string]$Path, [string]$Content) {
     $temp = "$Path.new"
     [System.IO.File]::WriteAllText($temp, $Content, $Utf8NoBom)
@@ -129,20 +137,31 @@ function Install-ReleaseVersion($Release, [byte[]]$ReleaseBytes, [string]$UvExe)
 
     Write-Host "Downloading $releaseTag ..."
     $zipPath = Join-Path $tempDir "$releaseTag.zip"
-    try {
-        Invoke-WebRequest -UseBasicParsing -TimeoutSec 600 `
-            -Uri "$DownloadBase/$Repo/releases/download/$releaseTag/$($Release.source_asset)" -OutFile $zipPath
-    } catch {
-        if ((Get-HttpStatusCode $_) -ne 404) { throw }
-        # Named asset missing: fall back to the tag's source archive. Same
-        # member set, different top-level directory name -- discovered below.
-        Invoke-WebRequest -UseBasicParsing -TimeoutSec 600 `
-            -Uri "$DownloadBase/$Repo/archive/refs/tags/$releaseTag.zip" -OutFile $zipPath
-    }
-
     $extractDir = Join-Path $tempDir "extract-$releaseTag"
     if (Test-Path -LiteralPath $extractDir) { Remove-Item -LiteralPath $extractDir -Recurse -Force }
-    Expand-Archive -LiteralPath $zipPath -DestinationPath $extractDir
+    try {
+        try {
+            Invoke-WebRequest -UseBasicParsing -TimeoutSec 600 `
+                -Uri "$DownloadBase/$Repo/releases/download/$releaseTag/$($Release.source_asset)" -OutFile $zipPath
+        } catch {
+            if ((Get-HttpStatusCode $_) -ne 404) { throw }
+            # Named asset missing: fall back to the tag's source archive. Same
+            # member set, different top-level directory name -- discovered below.
+            Invoke-WebRequest -UseBasicParsing -TimeoutSec 600 `
+                -Uri "$DownloadBase/$Repo/archive/refs/tags/$releaseTag.zip" -OutFile $zipPath
+        }
+        # Out-Null: Archive 1.2.6 writes an assembly to the output before it
+        # throws on a bad zip, and Stop-Fatal's exit would print it after the
+        # ERROR line.
+        Expand-Archive -LiteralPath $zipPath -DestinationPath $extractDir | Out-Null
+    } catch {
+        # Invoke-WebRequest -OutFile keeps what a dropped transfer delivered
+        # and reports no error, so a cut-off zip fails only here, at
+        # extraction. Whichever step failed, the zip on disk is unusable.
+        Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
+        Stop-Fatal "download incomplete or failed ($(Get-DownloadFailureReason $_))."
+    }
+
     $top = @(Get-ChildItem -LiteralPath $extractDir)
     if ($top.Count -ne 1 -or -not $top[0].PSIsContainer) {
         Stop-Fatal "expected exactly one top-level directory in the $releaseTag zip, found $($top.Count) entries"
@@ -234,7 +253,7 @@ if ($Tag) {
         if ((Get-HttpStatusCode $_) -eq 404) {
             Stop-Fatal 'no release is published yet -- try again shortly.'
         }
-        throw
+        Stop-Fatal "download incomplete or failed ($(Get-DownloadFailureReason $_))."
     }
 }
 
@@ -315,14 +334,22 @@ if (-not (Test-Path -LiteralPath $bootstrapTemplate)) {
 }
 Write-FileAtomic -Path (Join-Path $InstallRoot 'launch.ps1') -Content ([System.IO.File]::ReadAllText($bootstrapTemplate))
 
-# Desktop shortcut.
-$shortcutPath = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Corporate Serf Dashboard.lnk'
-$shell = New-Object -ComObject WScript.Shell
-$shortcut = $shell.CreateShortcut($shortcutPath)
-$shortcut.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-$shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -File ""$(Join-Path $InstallRoot 'launch.ps1')"""
-$shortcut.WorkingDirectory = $InstallRoot
-$shortcut.Save()
+# Desktop shortcut. It is how the user starts the app, so an install that
+# cannot write it fails. The Desktop folder can be missing (a
+# OneDrive-redirected Desktop before its first sync, a deleted folder):
+# GetFolderPath then returns '', which Join-Path rejects with an error that
+# never mentions the Desktop, and Save() into a folder that is gone throws.
+try {
+    $shortcutPath = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Corporate Serf Dashboard.lnk'
+    $shell = New-Object -ComObject WScript.Shell
+    $shortcut = $shell.CreateShortcut($shortcutPath)
+    $shortcut.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+    $shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -File ""$(Join-Path $InstallRoot 'launch.ps1')"""
+    $shortcut.WorkingDirectory = $InstallRoot
+    $shortcut.Save()
+} catch {
+    Stop-Fatal "could not create the desktop shortcut ($($_.Exception.Message.TrimEnd('.'))). Make sure your Desktop folder exists, then run the installer again."
+}
 
 Remove-Item -LiteralPath (Join-Path $InstallRoot 'tmp') -Recurse -Force -ErrorAction SilentlyContinue
 
