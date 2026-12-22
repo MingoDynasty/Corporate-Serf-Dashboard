@@ -271,10 +271,10 @@ def bind_server_socket(port: int, host: str = DEFAULT_HOST) -> list[socket.socke
 
     Elsewhere ``SO_REUSEADDR`` is set, so that a restart is not refused while
     the last run's connections linger. A second bind of an address another
-    process is serving is still refused, but on macOS a loopback address and
+    process is serving is still refused, but on macOS a specific address and
     a wildcard one (``0.0.0.0`` or ``::``) can then be held on one port by
-    two processes, and neither is told. The loopback holder gets every
-    loopback client.
+    two processes, and neither is told. The holder of the specific address
+    gets every client of that address.
 
     A machine without IPv6 is served on IPv4 alone: there ``localhost``
     resolves to IPv4 anyway, so the ambiguity disappears with the interface.

@@ -6,7 +6,7 @@ On a Mac, the app can now be started again the moment it stops. Before, a
 restart was refused for about half a minute whenever a browser had been
 connected, with a message blaming another program for holding the port. The
 cost is that a Mac no longer notices one uncommon conflict, where one program
-serves this machine only and another serves the whole network on the same port.
+serves a single address and another serves every address on the same port.
 Nothing changes on Windows.
 
 Decision: `_bind_face` in `source/app.py` sets `SO_REUSEADDR` before `bind()`
@@ -37,13 +37,19 @@ Measured on macOS (Darwin 25.6, Python 3.15, 2026-12-21):
   bind refuses the second. Only the second binder's option matters, so a
   program that bound the wildcard without it is not detected either.
 
+A LAN address beside a wildcard one was not measured. It should behave the
+same: `in_pcbbind` in Apple's published kernel source looks for wildcard
+holders by the binder's options, not by which address it asks for.
+
 Why the trade-off is acceptable: it takes a non-default `host`, or another
 program on the wildcard address. The result is also not the nondeterministic
 split the 2026-07-19 entry describes. The more specific bind wins, so the
-loopback holder gets every loopback client and the wildcard holder gets the
-rest. An app on the default host therefore still answers `localhost`. The
-confusing case is an app on `0.0.0.0` beside another program on `127.0.0.1`:
-it starts without an error, and `localhost` reaches the other program.
+holder of the specific address gets every client of that address and the
+wildcard holder gets the rest. An app on the default host therefore still
+answers `localhost`. The confusing case is an app on `0.0.0.0` beside another
+program on `127.0.0.1`: it starts without an error, and `localhost` reaches
+the other program. If that program holds the LAN address instead, other
+devices reach it and not the app.
 
 Not measured: Linux. Its socket(7) manual page says `SO_REUSEADDR` does not
 allow a bind over an active listening socket, wildcard included, so the

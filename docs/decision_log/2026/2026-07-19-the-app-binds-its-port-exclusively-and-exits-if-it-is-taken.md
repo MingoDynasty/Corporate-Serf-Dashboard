@@ -57,7 +57,7 @@ the old behavior without weakening the Windows guarantee.
 **Superseded in part (2026-12-21).** The app now also runs on macOS, so
 [the refused restart is no longer accepted](2026-12-21-off-windows-the-app-reuses-its-address-so-a-restart-is-not-refused.md)
 and the fix this footnote names is in place. The footnote's last claim holds
-for one address bound twice, but not for a loopback address and a wildcard
+for one address bound twice, but not for a specific address and a wildcard
 one, which macOS then lets two servers hold on the same port. The exclusive
 Windows bind, the exit when the port is taken, and both loopback faces stand.
 
