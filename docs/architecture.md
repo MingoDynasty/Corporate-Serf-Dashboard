@@ -1545,6 +1545,8 @@ flowchart LR
   never been set. An empty value is user intent and is never
   overridden; a miss writes nothing and is retried next start. The registry
   read is isolated in `_registry_value` so tests never touch the real registry.
+  Off Windows it always misses, and `CAN_FIND_STEAM` is false, which is what
+  turns the settings page's Detect button off.
 - `config/identity_detection.py` — verifies this machine's Steam accounts
   against KovaaK's profiles (`detect_identity_candidates`), for the settings
   page's Detect action. Reads every registry Steam root's

@@ -215,6 +215,8 @@ configuration is owned by [release_and_install.md](release_and_install.md).
   status, or an unusable payload), and whether account discovery was complete.
   Personas never reach the log; nothing is written
   ([2026-08-03](../decision_log/2026/2026-08-03-settings-detection-suggests-and-identity-is-offered-only-once-verified.md)).
+  Off Windows no Steam root is ever found, so the Detect button is turned off
+  there.
 
 ## The Settings page
 
@@ -274,7 +276,8 @@ configuration is owned by [release_and_install.md](release_and_install.md).
   ([2026-09-14](../decision_log/2026/2026-09-14-app-copy-follows-one-set-of-rules-and-the-em-dash-is-gated-out.md)).
   Before any detection the button sits beside the hint "Checks the Steam
   accounts on this machine against KovaaK's.", which a detection's report
-  replaces.
+  replaces. Off Windows the button is disabled and the hint reads "This app can
+  find Steam accounts only on Windows. Type your username in yourself."
 - A yellow alert with a warning icon ([2026-08-30](../decision_log/2026/2026-08-30-one-severity-color-language-for-inline-notices.md))
   titled "Your saved settings aren't being used" carries the
   store's message in the error and future states and is re-derived after a

@@ -57,6 +57,10 @@ _STEAM_ROOT_REGISTRY_VALUES = (
     ("HKEY_LOCAL_MACHINE", r"SOFTWARE\Valve\Steam", "InstallPath"),
 )
 
+# Whether this app can look for Steam here at all. Where it can't, an empty
+# result means nobody looked, not that Steam or its accounts are absent.
+CAN_FIND_STEAM = sys.platform == "win32"
+
 _LIBRARY_VDF_SUBPATH = Path("steamapps/libraryfolders.vdf")
 _STATS_SUBPATH = Path("steamapps/common/FPSAimTrainer/FPSAimTrainer/stats")
 

@@ -268,6 +268,7 @@ def test_a_platform_without_winreg_imports_and_has_no_roots(monkeypatch):
     spec.loader.exec_module(module)
 
     assert module._steam_roots() == []
+    assert not module.CAN_FIND_STEAM
 
 
 @pytest.fixture
