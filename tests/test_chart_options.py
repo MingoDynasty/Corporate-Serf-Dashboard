@@ -156,17 +156,28 @@ def test_chart_options_controls_have_help_tooltips(monkeypatch):
     assert score_threshold_percentage.min == 1
 
 
-def test_the_score_threshold_percentage_stops_at_twice_the_pb(monkeypatch):
+def test_the_score_threshold_percentage_is_capped_at_twice_the_pb(monkeypatch):
     """A slip such as 9500 drew the line at 95 times the PB, above every run.
 
-    Strict, not Mantine's default clamp on blur: the field also sends on
-    Enter, before any blur, so a value over the maximum reached the chart.
+    Mantine's clamp corrects only the text, so a callback on the field's own
+    value has to hold what the chart is sent. The browser tests check that the
+    two agree.
     """
     field = _layout_components(monkeypatch)[IDS.score_threshold_percentage]
 
     assert field.min == 1
     assert field.max == chart_options.SCORE_THRESHOLD_PERCENTAGE_MAX == 200
-    assert field.clampBehavior == "strict"
+    # Strict would refuse the digits, and never show what the limit is.
+    assert getattr(field, "clampBehavior", "blur") == "blur"
+    value = {"id": IDS.score_threshold_percentage, "property": "value"}
+    [cap] = [
+        registered
+        for registered in GLOBAL_CALLBACK_LIST
+        if registered["output"] == f"{IDS.score_threshold_percentage}.value"
+    ]
+    assert cap["clientside_function"]
+    assert cap["inputs"] == [value]
+    assert cap["state"] == [{**value, "property": name} for name in ("min", "max")]
 
 
 def test_bundled_number_input_keeps_its_steppers_out_of_the_accessibility_tree():
@@ -406,10 +417,11 @@ def restored_callbacks():
 
 
 def test_the_page_registers_the_block_for_its_own_ids():
-    """Registration is a call the page makes; without it all three go quiet."""
+    """Registration is a call the page makes; without it they all go quiet."""
     assert {
         f"{IDS.graph}.figure",
         f"{IDS.point_color}.value",
+        f"{IDS.score_threshold_percentage}.value",
         f"..{IDS.panel}.className...{IDS.toggle}.aria-expanded..",
     } <= set(GLOBAL_CALLBACK_MAP)
 
@@ -455,6 +467,7 @@ def test_a_second_registration_adds_callbacks_for_its_own_ids_only(
     assert set(added) == {
         "second-graph.figure",
         "second-point_color.value",
+        "second-score_threshold_percentage.value",
         "..second-panel.className...second-toggle.aria-expanded..",
     }
     # The theme switch belongs to the shell, so both pages read the same one.
@@ -471,6 +484,7 @@ def test_a_second_registration_adds_callbacks_for_its_own_ids_only(
         "second-point_color_default",
         "second-toggle",
         "second-panel",
+        "second-score_threshold_percentage",
         "second-latest",
     }
     assert all(GLOBAL_CALLBACK_MAP[key] is spec for key, spec in before.items())

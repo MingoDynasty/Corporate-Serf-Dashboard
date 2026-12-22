@@ -952,8 +952,11 @@ flowchart LR
   `settings_help_label()`, the label with a help icon, which the hosting
   page also uses for the Follow switch outside the panel. The Score
   threshold percentage field is built with `debounce`, so it sends its value
-  on Enter or on losing focus. Importing it registers the Mantine
-  figure templates (`dmc.add_figure_templates()`), which
+  on Enter or on losing focus. `register_chart_options` also registers a
+  clientside callback that writes the field's own value back held to its
+  `min` and `max`, because Mantine's clamp corrects only the text shown. Dash
+  runs it before every callback that takes the value. Importing the module
+  registers the Mantine figure templates (`dmc.add_figure_templates()`), which
   `plot_service.apply_light_dark_mode` and `generated_point_color` look up
   by name.
   It lives outside `source/pages/` so that it is imported once. Dash Pages

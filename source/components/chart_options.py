@@ -11,7 +11,17 @@ from typing import NamedTuple
 
 import dash_mantine_components as dmc
 import plotly.graph_objects as go
-from dash import Input, NoUpdate, Output, Patch, State, callback, ctx, no_update
+from dash import (
+    Input,
+    NoUpdate,
+    Output,
+    Patch,
+    State,
+    callback,
+    clientside_callback,
+    ctx,
+    no_update,
+)
 
 from source.components.control_name import control_name
 from source.components.local_icon import local_icon
@@ -491,10 +501,11 @@ def chart_options_panel(ids: ChartOptionsIds) -> dmc.Paper:
                         # Twice the PB leaves room for any goal past it,
                         # while a slip such as 9500 can't draw the line far
                         # above the runs and squeeze them into the foot of
-                        # the chart. Strict, because the field also sends on
-                        # Enter, and the default clamp acts only on blur.
+                        # the chart. Mantine holds only the text to the range,
+                        # so ``register_chart_options`` holds the value. A
+                        # strict clamp would refuse the digits instead, and
+                        # never show the player what the limit is.
                         max=SCORE_THRESHOLD_PERCENTAGE_MAX,
-                        clampBehavior="strict",
                         persistence=True,
                         placeholder="Percentage",
                         radius="sm",
@@ -585,6 +596,26 @@ def register_chart_options(ids: ChartOptionsIds, *, latest_run: str) -> None:
         State(ids.panel, "className"),
         prevent_initial_call=True,
     )(toggle_chart_options)
+
+    # Mantine's clamp on blur corrects what the field shows and still sends
+    # the number typed, and on Enter it does not run at all. Dash holds every
+    # callback that takes the value until this one has answered, so none of
+    # them sees a number out of range, whether typed or stored by a browser
+    # before the maximum existed. A value in range is returned and not
+    # ``no_update``, which would cancel the first call of a callback whose
+    # only input is the value. An empty field stays empty.
+    clientside_callback(
+        """
+        (value, min, max) => {
+            const number = parseFloat(value);
+            return isNaN(number) ? value : Math.min(Math.max(number, min), max);
+        }
+        """,
+        Output(ids.score_threshold_percentage, "value"),
+        Input(ids.score_threshold_percentage, "value"),
+        State(ids.score_threshold_percentage, "min"),
+        State(ids.score_threshold_percentage, "max"),
+    )
 
 
 # Add Dash Mantine Component figure templates to Plotly's templates.

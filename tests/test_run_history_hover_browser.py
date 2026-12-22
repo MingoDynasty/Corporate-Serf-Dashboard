@@ -1,4 +1,4 @@
-"""Exercise list marks and linked hover against the real Run History page.
+"""Exercise the list, its linked hover and the threshold on the real page.
 
 Install the screenshots dependency group to run these browser regressions.
 """
@@ -419,6 +419,93 @@ def test_four_line_tooltip_fits_the_narrow_chart_with_options_open(hover_page):
     assert tip["right"] <= graph["right"] + 1, boxes
     assert tip["top"] >= graph["top"] - 1, boxes
     assert tip["bottom"] <= graph["bottom"] + 1, boxes
+
+
+THRESHOLD_FIELD = "#run-history-score-threshold-percentage"
+
+
+def _open_chart_options(page):
+    page.get_by_role("button", name="Chart options", exact=True).click()
+    page.locator(THRESHOLD_FIELD).wait_for()
+
+
+def _record_sent_thresholds(page):
+    """Collect every value of the percentage field the server is sent."""
+    sent = []
+
+    def record(request):
+        if "_dash-update-component" not in request.url:
+            return
+        body = request.post_data_json
+        sent.extend(
+            prop.get("value")
+            for prop in [*body["inputs"], *body.get("state", [])]
+            if isinstance(prop, dict) and f"#{prop['id']}" == THRESHOLD_FIELD
+        )
+
+    page.on("request", record)
+    return sent
+
+
+def _expect_threshold(page, field, line):
+    """Check the field's text and the score the chart's line is drawn at."""
+    playwright.expect(page.locator(THRESHOLD_FIELD)).to_have_value(field)
+    label = page.locator("#run-history-graph .annotation-text", has_text="threshold")
+    if line is None:
+        playwright.expect(label).to_have_count(0)
+    else:
+        playwright.expect(label).to_have_text(f"Score threshold ({line})")
+
+
+@pytest.mark.parametrize(
+    ("typed", "leave", "field", "line"),
+    [
+        # The sample's PB is 181.
+        ("9500", "Enter", "200", "362.00"),
+        ("9500", "Tab", "200", "362.00"),
+        # Mantine sends a number this long as text.
+        ("99999999999999999999", "Enter", "200", "362.00"),
+        ("0", "Enter", "1", "1.81"),
+        ("90", "Tab", "90", "162.90"),
+        ("", "Tab", "", None),
+    ],
+)
+def test_the_threshold_percentage_is_held_to_its_range(
+    hover_page, typed, leave, field, line
+):
+    """The field, the chart and the server agree, and still do after a reload."""
+    page = hover_page
+    _open_chart_options(page)
+    sent = _record_sent_thresholds(page)
+    box = page.locator(THRESHOLD_FIELD)
+    box.press("Control+a")
+    box.press("Delete")
+    box.press_sequentially(typed)
+    box.press(leave)
+
+    _expect_threshold(page, field, line)
+    page.reload()
+    wait_for_history(page)
+    _open_chart_options(page)
+    _expect_threshold(page, field, line)
+
+    assert set(sent) == {int(field) if field else ""}
+
+
+def test_a_threshold_percentage_stored_before_the_maximum_is_capped(hover_page):
+    page = hover_page
+    page.evaluate(
+        "id => localStorage.setItem("
+        "`_dash_persistence.${id}.value.true`, JSON.stringify([9500, 95]))",
+        THRESHOLD_FIELD[1:],
+    )
+    sent = _record_sent_thresholds(page)
+    page.reload()
+    wait_for_history(page)
+    _open_chart_options(page)
+
+    _expect_threshold(page, "200", "362.00")
+    assert set(sent) == {200}
 
 
 def test_collapsed_run_highlights_its_pinned_session_without_opening_it(hover_page):
