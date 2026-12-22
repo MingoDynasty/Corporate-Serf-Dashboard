@@ -4,21 +4,21 @@ Status: Accepted
 
 Every function and method in the application code now declares the types of
 its parameters and its return value, and the type check fails on one that
-does not. Most of the definitions the sweep annotated are Dash callbacks and
-page layouts, typed as the values Dash actually passes them. Nothing the app
-does has changed. A contributor notices only that a new function without
+does not. Declared types make the code easier to read, above all in the Dash
+callbacks and page layouts, which were most of the gap. Nothing the app does
+has changed. A contributor notices only that a new function without
 annotations fails the type check.
 
 **What changed.** `[tool.mypy]` in `pyproject.toml` sets
 `disallow_untyped_defs = true` beside `check_untyped_defs = true`, so the
 merge bar's mypy check, locally and in CI, fails on a definition under
-`source/` with an unannotated parameter or return. At `0fdde2af` the flag
-reported 79 diagnostics across 75 definitions in 20 files: the 17 ordinary
-functions the 2026-09-08 count named, 45 Dash callbacks, 7 layouts (the
-shell's and six pages'), and 6 helpers that take the values a callback was
-given. All 75 are annotated, and the flag reports none. `tests/` and
-`scripts/` are outside mypy's `files`, so the requirement does not reach
-them.
+`source/` with an unannotated parameter or return. On 2026-12-22, before the
+sweep landed, the flag reported 80 diagnostics across 76 definitions in 21
+files: the 17 ordinary functions the 2026-09-08 count named, 45 Dash
+callbacks, 8 layouts (the shell's and seven pages'), and 6 helpers that take
+the values a callback was given. All 76 are annotated, and the flag reports
+none. `tests/` and `scripts/` are outside mypy's `files`, so the requirement
+does not reach them.
 
 **How a Dash value is typed.** As Dash delivers it for that prop as the
 layout draws it, not as the widest thing the prop could hold:
@@ -49,12 +49,27 @@ called holds its value, and an observer scheduled on a `str` path reports
 checkpoint field, whose NumberInput value goes on unconverted to a parameter
 typed `int`.
 
-**Why annotations are inert at runtime here.** Nothing reads them. The app's
-`DashProxy` has no transforms, so dash-extensions' serialization transforms,
-which load a callback's arguments by their annotations, never run, and Dash's
-MCP server, which also reads them, is off. Adding such a transform would make
-every callback's annotations load-bearing, and would evaluate the names a
-module imports only for type checking.
+**Why annotate at all.** The maintainer finds annotated code easier to read,
+and that is the reason for the sweep. It is not a record of bugs caught:
+`check_untyped_defs` already checked the body of every one of these
+definitions, and Dash, not the app's code, calls the callbacks, so mypy cannot
+check a callback's parameter types against what the browser sends.
+
+**The annotations convert nothing at runtime.** No callback's or layout's
+annotations are read as the app is configured, so a wrong one misleads a reader
+and changes no value. Two settings would change that, and either one calls for
+an audit of the callback annotations first, because both read them and both
+would evaluate the names a module imports only for type checking:
+
+- A dash-extensions serialization transform, which loads a callback's arguments
+  by their annotations. The app's `DashProxy` has no transforms.
+- Dash's MCP server, which describes callbacks by their annotations. It is off
+  by default, and `DASH_MCP_ENABLED` in the environment turns it on.
+
+One function outside the callbacks does have its annotations read. Pydantic
+inspects the signature of the `ignore_null_playlist_items` validator when it
+builds `PlaylistAPIResponse`. The validator is typed `object` to `object`, and
+it runs before validation, so its types convert nothing either.
 
 **Why a gate and not prose.** The
 [2026-09-04 conventions entry](2026-09-04-comment-and-docstring-conventions.md)
