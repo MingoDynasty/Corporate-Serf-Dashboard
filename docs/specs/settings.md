@@ -110,8 +110,8 @@ configuration is owned by [release_and_install.md](release_and_install.md).
   ([2026-07-19](../decision_log/2026/2026-07-19-the-app-binds-its-port-exclusively-and-exits-if-it-is-taken.md)).
   On macOS one conflict is not detected: a specific address (loopback or LAN)
   and a wildcard one (`0.0.0.0` or `::`) can be held on the same port by two
-  programs. The app then starts without an error, and clients of the specific
-  address reach whichever program holds it
+  programs of the same user. The app then starts without an error, and clients
+  of the specific address reach whichever program holds it
   ([2026-12-21](../decision_log/2026/2026-12-21-off-windows-the-app-reuses-its-address-so-a-restart-is-not-refused.md)).
   On Linux, two copies that start at the same moment can both pass the bind.
   One of them should then exit with a traceback and not with that message, when

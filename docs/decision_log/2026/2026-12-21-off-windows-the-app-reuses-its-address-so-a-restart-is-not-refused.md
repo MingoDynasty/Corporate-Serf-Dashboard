@@ -34,12 +34,16 @@ Measured on macOS (Darwin 25.6, Python 3.15, 2026-12-21):
   exits 1.
 - **The trade-off.** A loopback address and a wildcard one (`0.0.0.0` or `::`)
   can now be held on one port by two processes, in either order, where a plain
-  bind refuses the second. Only the second binder's option matters, so a
-  program that bound the wildcard without it is not detected either.
+  bind refuses the second. Of the two sockets' options, only the second
+  binder's matters, so a program that bound the wildcard without it is not
+  detected either.
 
-A LAN address beside a wildcard one was not measured. It should behave the
-same: `in_pcbbind` in Apple's published kernel source looks for wildcard
-holders by the binder's options, not by which address it asks for.
+How far that trade-off reaches was read in Apple's published kernel source
+(`in_pcbbind`) and not measured. A LAN address beside a wildcard one should
+behave the same, because the check for wildcard holders goes by the binder's
+options and not by which address it asks for. Two programs of different users
+should still conflict, unless the second one runs as root, so a clash with a
+system service is still reported.
 
 Why the trade-off is acceptable: it takes a non-default `host`, or another
 program on the wildcard address. The result is also not the nondeterministic

@@ -273,8 +273,8 @@ def bind_server_socket(port: int, host: str = DEFAULT_HOST) -> list[socket.socke
     the last run's connections linger. A second bind of an address another
     process is serving is still refused, but on macOS a specific address and
     a wildcard one (``0.0.0.0`` or ``::``) can then be held on one port by
-    two processes, and neither is told. The holder of the specific address
-    gets every client of that address.
+    two processes of the same user, and neither is told. The holder of the
+    specific address gets every client of that address.
 
     A machine without IPv6 is served on IPv4 alone: there ``localhost``
     resolves to IPv4 anyway, so the ambiguity disappears with the interface.
