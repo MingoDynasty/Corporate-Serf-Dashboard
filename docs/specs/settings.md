@@ -194,11 +194,11 @@ configuration is owned by [release_and_install.md](release_and_install.md).
   (flat regex, `\\` unescaped), probes
   `steamapps/common/FPSAimTrainer/FPSAimTrainer/stats` once per normalized
   library in that order, and saves the first existing directory merged with
-  whatever is stored. Off Windows there is no registry, so detection always
-  misses. A miss writes nothing and retries next start; a present
+  whatever is stored. A miss writes nothing and retries next start; a present
   value, `""` included, is never overridden; an unreadable vdf is skipped with
   a warning
   ([2026-08-02](../decision_log/2026/2026-08-02-restart-scoped-settings-are-pinned-at-boot-and-the-stats-folder-finds-itself.md)).
+  Off Windows there is no registry, so detection always misses.
   The bootstrap is the app's only silent writer and declines with a warning
   when the store is in the error or future state
   ([2026-08-11](../decision_log/2026/2026-08-11-durable-json-stores-carry-a-schema_version-stamp.md)).

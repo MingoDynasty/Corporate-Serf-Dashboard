@@ -846,7 +846,8 @@ flowchart LR
   result, so no second detection is spent. Both callbacks are
   `n_clicks`/`triggered_id`-guarded (DashProxy initial-call hazard), neither
   writes the store, and neither logs a persona. That status line ships holding
-  `DETECT_HINT` — what the button would check, said before it is pressed — and a
+  `DETECT_HINT` — what the button would check, said before it is pressed, or
+  `DETECT_UNAVAILABLE_HINT` beside a disabled button off Windows — and a
   detection's report replaces it; it keeps the conclusive no-match message for
   the one outcome that ruled everything out, while unchecked probes and
   unreadable account lists each say so in their own words.
