@@ -11,7 +11,9 @@ import dash_ag_grid as dag
 import dash_mantine_components as dmc
 from dash import (
     Input,
+    NoUpdate,
     Output,
+    Patch,
     State,
     callback,
     clientside_callback,
@@ -27,6 +29,12 @@ from source.components.columns_menu import (
     columns_menu_sink,
     register_columns_menu,
 )
+from source.components.empty_table_message import (
+    EMPTY_TABLE_COMPONENT,
+    empty_table_announcer,
+    empty_table_message,
+    register_empty_table_announcer,
+)
 from source.components.local_icon import local_icon
 from source.config.settings_service import get_kovaaks_username, get_steam_id
 from source.kovaaks.data_service import (
@@ -38,6 +46,7 @@ from source.kovaaks.data_service import (
 from source.kovaaks.evxl_links import evxl_benchmark_url
 from source.kovaaks.playlist_scenarios_service import (
     PlaylistScenarioFillDrain,
+    PlaylistScenarioRow,
     build_playlist_scenario_rank_rows,
     drain_playlist_scenario_fill,
     scenario_run_history_href,
@@ -48,7 +57,7 @@ from source.kovaaks.typical_score import NOT_RECENT_TEXT
 from source.pages.page_title import page_title
 
 
-def _page_title(playlist_code=None, **_kwargs):
+def _page_title(playlist_code: str | None = None, **_kwargs: str) -> str:
     """Carry the playlist name into the browser tab title.
 
     Dash Pages calls this per request with the route's path variables, after
@@ -605,7 +614,9 @@ def _menu_columns(
     State("playlist-scenarios-code", "data"),
     prevent_initial_call=True,
 )
-def route_to_scenario_run_history(cell_clicked, current_playlist_code):
+def route_to_scenario_run_history(
+    cell_clicked: dict[str, Any] | None, current_playlist_code: str | None
+) -> str | NoUpdate:
     """Open a clicked scenario cell's scenario on Run History."""
     if (
         not isinstance(cell_clicked, dict)
@@ -622,22 +633,33 @@ def route_to_scenario_run_history(cell_clicked, current_playlist_code):
     Output("playlist-scenarios-status", "children"),
     Output("playlist-scenarios-generation", "data"),
     Output("playlist-scenarios-fill-interval", "disabled"),
+    Output("playlist-scenarios-grid", "dashGridOptions"),
     Input("playlist-scenarios-code", "data"),
 )
-def load_playlist_scenario_rows(playlist_code):
+def load_playlist_scenario_rows(
+    playlist_code: str | None,
+) -> tuple[list[PlaylistScenarioRow], str | list, str | None, bool, Patch | NoUpdate]:
     """Paint cache-only rows, then register phase 2 just before returning."""
-    if not playlist_code:
-        return [], "Select a playlist from the Playlists page.", None, True
-
-    playlist = get_playlist_by_code(playlist_code)
-    if playlist is None:
-        return [], f"No imported playlist has the code {playlist_code}.", None, True
+    unknown_code = f"No imported playlist has the code {playlist_code}."
+    playlist = get_playlist_by_code(playlist_code) if playlist_code else None
+    if not playlist_code or playlist is None or not playlist.scenarios:
+        if not playlist_code:
+            reason = "Select a playlist from the Playlists page."
+        elif playlist is None:
+            reason = unknown_code
+        else:
+            reason = "This playlist has no scenarios."
+        return [], "", None, True, empty_table_message(reason)
 
     generation_token = uuid4().hex
     typical = take_typical_snapshot(scenario.name for scenario in playlist.scenarios)
     rows = build_playlist_scenario_rank_rows(
         playlist_code, generation_token, typical=typical
     )
+    if not rows:
+        # The build looks the playlist up again, and a delete from another tab
+        # can land between the two lookups.
+        return [], "", None, True, empty_table_message(unknown_code)
     if not get_kovaaks_username():
         # Without a username every per-scenario lookup short-circuits offline
         # to UNKNOWN, so phase 2 would fetch nothing and settle every position
@@ -646,7 +668,7 @@ def load_playlist_scenario_rows(playlist_code):
         # can contradict the line -- the service's no-username guard fires
         # before any cache read, so every position cell renders N/A.
         _clear_pending_flags(rows)
-        return rows, _username_unset_status(), None, True
+        return rows, _username_unset_status(), None, True, no_update
     # Registration deliberately happens only after the phase-1 rows exist. A
     # spurious/fast interval tick must never drain updates into an empty grid.
     if not start_playlist_scenario_fill(
@@ -656,9 +678,9 @@ def load_playlist_scenario_rows(playlist_code):
         # registration. With no fill to settle the rows, clear every pending
         # flag here so the disabled interval cannot strand animation forever.
         _clear_pending_flags(rows)
-        return rows, "Update interrupted", None, True
+        return rows, "Update interrupted", None, True, no_update
     status = _live_fill_status(0, len(rows))
-    return rows, status, generation_token, False
+    return rows, status, generation_token, False, no_update
 
 
 def _clear_pending_flags(rows: list[dict]) -> None:
@@ -710,7 +732,9 @@ def _settled_fill_status(fill: PlaylistScenarioFillDrain) -> str:
     State("playlist-scenarios-generation", "data"),
     prevent_initial_call=True,
 )
-def drain_playlist_scenario_rows(_n_intervals, generation_token):
+def drain_playlist_scenario_rows(
+    _n_intervals: int, generation_token: str | None
+) -> tuple[dict[str, list[PlaylistScenarioRow]] | NoUpdate, str | NoUpdate]:
     """Apply streamed rows and settle the status when the fill ends."""
     # DashProxy can phantom-fire allow_duplicate callbacks on initial load.
     if not generation_token:
@@ -954,6 +978,7 @@ clientside_callback(
 
 
 register_columns_menu(COLUMNS_MENU_ID, "playlist-scenarios-grid")
+register_empty_table_announcer("playlist-scenarios-grid")
 
 
 # The Evxl link's tooltip and its accessible name: the link shows only a
@@ -1009,8 +1034,8 @@ def _page_header(playlist_code: str, *, benchmark: bool) -> dmc.Group:
 def layout(
     playlist_code: str | None = None,
     sort: str | list[str] | None = None,
-    **kwargs,  # noqa: ARG001
-):
+    **kwargs: str | list[str],  # noqa: ARG001
+) -> dmc.Stack:
     """Build the per-playlist scenario table page.
 
     ``sort`` is the raw ``?sort=`` query value, which Dash Pages passes as a
@@ -1057,9 +1082,8 @@ def layout(
                 n_intervals=0,
                 disabled=True,
             ),
-            # No playlist selected: skip the header and let the status line
-            # in the filter row below prompt the user to pick one from the
-            # Playlists page.
+            # No playlist selected: skip the header and let the empty table
+            # prompt the user to pick one from the Playlists page.
             *(
                 [_page_header(playlist_code, benchmark=benchmark)]
                 if playlist_code is not None
@@ -1087,6 +1111,7 @@ def layout(
                 ],
                 justify="space-between",
             ),
+            empty_table_announcer("playlist-scenarios-grid"),
             dag.AgGrid(
                 id="playlist-scenarios-grid",
                 className="ag-theme-quartz columns-pending playlist-scenarios-grid",
@@ -1116,6 +1141,12 @@ def layout(
                     # choice and rows are ready, whichever arrives last.
                     "loading": True,
                     "animateRows": False,
+                    "noRowsOverlayComponent": EMPTY_TABLE_COMPONENT,
+                    "overlayComponentParams": {
+                        "noMatchingRows": {
+                            "overlayText": "No scenarios match the filter."
+                        }
+                    },
                     "tooltipShowDelay": 0,
                     # Every row is drawn, in view or not. The browser's own
                     # text search finds only what is in the page, and the

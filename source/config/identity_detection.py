@@ -21,10 +21,12 @@ used client holds the freshest persona.
 Nothing here is fatal and nothing here writes. No Steam, no file, or no
 accounts is an ordinary zero-candidate answer; a file that exists and cannot be
 used marks discovery incomplete, which is a different fact from reading cleanly
-and finding nobody. Probe failures and unusable payloads are counted rather
-than raised, so schema drift degrades exactly like an outage. The caller (the
-settings page's Detect button) is the only thing that decides what to do with
-the result -- these are pure functions, never called at import or startup.
+and finding nobody. Off Windows no Steam root is ever found, so an empty answer
+there rules nobody out, and the settings page turns the Detect button off.
+Probe failures and unusable payloads are counted rather than raised, so schema
+drift degrades exactly like an outage. The caller (the settings page's Detect
+button) is the only thing that decides what to do with the result -- these are
+pure functions, never called at import or startup.
 
 The persona names probed here belong to accounts the user may never save,
 including other people's on a shared machine, so they must not reach

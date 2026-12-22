@@ -1,6 +1,8 @@
 # 2026-07-19: The App Binds Its Port Exclusively And Exits If It Is Taken
 
-Status: Accepted
+Status: Superseded in part, 2026-12-21, by
+[Off Windows the app reuses its address](2026-12-21-off-windows-the-app-reuses-its-address-so-a-restart-is-not-refused.md),
+for the POSIX footnote only.
 
 Decision: `source/app.py` creates and binds the listening socket itself
 (`bind_server_socket`), sets `SO_EXCLUSIVEADDRUSE` where the platform has it,
@@ -51,6 +53,13 @@ runs `windows-latest` only. If that ever changes, set `SO_REUSEADDR` before
 `bind()` on non-Windows platforms — on POSIX it permits the `TIME_WAIT`
 rebind without letting a second live server share the port, so it restores
 the old behavior without weakening the Windows guarantee.
+
+**Superseded in part (2026-12-21).** The app now also runs on macOS, so
+[the refused restart is no longer accepted](2026-12-21-off-windows-the-app-reuses-its-address-so-a-restart-is-not-refused.md)
+and the fix this footnote names is in place. The footnote's last claim holds
+for one address bound twice, but not for a specific address and a wildcard
+one, which macOS then lets two servers hold on the same port. The exclusive
+Windows bind, the exit when the port is taken, and both loopback faces stand.
 
 Addendum, 2026-07-20: both loopback faces are bound, not just IPv4.
 `bind_server_socket` now returns a list — `127.0.0.1` and `::1`, same port,

@@ -241,11 +241,14 @@ a.run-toast-link {
     );
 }
 
-/* The row above the chart, in the same two columns as the chart and the run
-   list under it, with the same gap. Both columns are as tall as the row, and
-   so is every card in it. Spaced off the chart with a margin and not a gap on
-   the page, because the page's column also holds the setup card's container,
-   which is empty on a configured install and would still be given a gap. */
+/* The row above the chart, in two columns with the same gap as the chart and
+   the run list under it. The second is the latest-run card's width, which is
+   the list's minimum, so the row's columns are the chart's and the list's
+   only while the list is at that minimum, as it is with its default columns.
+   Both columns are as tall as the row, and so is every card in it. Spaced off
+   the chart with a margin and not a gap on the page, because the page's
+   column also holds the setup card's container, which is empty on a
+   configured install and would still be given a gap. */
 .run-history-top-row {
     --run-history-score-card-top: 12px;
 
@@ -339,6 +342,15 @@ a.run-toast-link {
 .run-history-playlist-table-link {
     grid-column: 2;
     grid-row: 1;
+}
+
+/* The link's icon, then its words, centered on one line. A flex box because
+   inline the 18px icon sits on local_icon's -0.125em baseline nudge, above
+   the words' middle, and makes the link's line taller than the words'. */
+.run-history-playlist-table-link a {
+    align-items: center;
+    display: flex;
+    gap: 4px;
 }
 
 /* The Follow switch under the scenario dropdown, on one 16px line: the
@@ -551,6 +563,15 @@ a.run-toast-link {
     color: var(--mantine-color-dimmed);
     font-size: 12px;
     line-height: 18px;
+}
+
+/* Open run, at the first line's end. Floated, as the line is not a flex box.
+   The button is 22px and the line 18px: pulled 2px into the room above and
+   below, it keeps the line 18px, so the card's lines stay level with the
+   other score cards'. */
+.pb-card-open-run {
+    float: right;
+    margin: -2px 0;
 }
 
 /* The rank the PB has reached: the page's text on a tint of the rank's color,
@@ -1001,8 +1022,8 @@ a.run-toast-link {
 
 /* In the page for a screen reader and for nothing else: the run list's
    heading line, the name of its marks column, the reason a run has no check,
-   the line that says a row was opened or closed, and an old typical value's
-   Not recent. */
+   the line that says a row was opened or closed, an old typical value's
+   Not recent, and why a playlist table is empty. */
 .visually-hidden {
     clip-path: inset(50%);
     height: 1px;
@@ -1916,7 +1937,7 @@ a.run-toast-link {
    heavier leading border, and an icon beside the title, or beside the sentence
    in a notice without one. Blue is the informational default and the caution
    modifier swaps in the yellow tokens. Mantine defines the -light tokens per
-   color scheme, so dark mode needs no separate rules. */
+   color scheme, so the tints need no separate rules in dark mode. */
 .alert-panel {
     background-color: var(--mantine-color-blue-light);
     /* Mantine's own light-variant foreground: contrast-tuned against the tint
@@ -1929,6 +1950,13 @@ a.run-toast-link {
 .alert-panel-caution {
     background-color: var(--mantine-color-yellow-light);
     border-color: var(--mantine-color-yellow-light-color);
+}
+
+/* Mantine 9's dark yellow is a solid orange-brown, where the shared dark link
+   color (blue 4) misses 4.5:1, and blue 3 falls just short of it too. The dark
+   blue tint needs no such rule: blue 4 clears it. */
+[data-mantine-color-scheme="dark"] .alert-panel-caution {
+    --mantine-color-anchor: var(--mantine-color-blue-2);
 }
 
 /* local_icon paints its mask with currentColor, so the panel's severity
@@ -1961,8 +1989,11 @@ a.run-toast-link {
 /* A title-less panel's icon sits beside a sentence that may wrap, so its group
    aligns to the top rather than the center, which pins the ``1em`` icon to the
    top of a taller line box, visibly above the first line's middle. Half the
-   leading drops it onto that middle; the icon inherits the sentence's line
-   height, so ``1lh`` is the sentence's line box. */
+   leading drops it onto that middle. The icon inherits the page's font size
+   and line height, while the sentence, a Mantine ``Text``, sets its own from
+   its ``size``. Both resolve to Mantine's ``md`` values, so the icon's ``1lh``
+   equals the sentence's line box; a sentence given another ``size`` needs the
+   icon's font size and line height set to match. */
 .stats-dir-hint .alert-panel-icon,
 .app-settings-restart-notice .alert-panel-icon {
     margin-top: calc((1lh - 1em) / 2);

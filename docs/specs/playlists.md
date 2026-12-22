@@ -91,8 +91,9 @@ and [product.md](../product.md). Leaderboard placement is worded
 - The table load is driven by the mounted layout's `playlist-scenarios-code`
   store, never by the URL change
   ([2026-04-29](../decision_log/2026/2026-04-29-drive-playlist-table-loads-from-mounted-route-state.md)).
-  An unknown code renders "No imported playlist has the code {code}."; no
-  code renders "Select a playlist from the Playlists page."
+  Inside the empty table, an unknown code reads "No imported playlist has the
+  code {code}."; no code reads "Select a playlist from the Playlists page.";
+  a playlist with no scenarios reads "This playlist has no scenarios."
 
 ## The overview
 
@@ -180,10 +181,20 @@ and [product.md](../product.md). Leaderboard placement is worded
   Set your KovaaK's username in Settings." with Settings linked, as the rank
   spec states
   ([2026-08-11](../decision_log/2026/2026-08-11-a-fresh-install-is-asked-once-on-a-card-keyed-to-key-absence.md)).
-  On an empty grid it reads "No playlists are loaded." or "All playlists are
-  hidden. Turn on the **Show hidden** switch to manage them." instead, the
-  control name rendered bold
+  With no rows it is empty, and the table itself reads "No playlists are
+  loaded." or "All playlists are hidden. Turn on the **Show hidden** switch to
+  manage them.", the control name rendered bold
   ([2026-09-14](../decision_log/2026/2026-09-14-app-copy-follows-one-set-of-rules-and-the-em-dash-is-gated-out.md)).
+- In both tables, the reason for having no rows is written in the table,
+  where the rows would be, in place of AG Grid's "No Rows To Show". The status
+  line beside the filter is for data the rows are missing or still loading,
+  so it is empty when there are none; the overview's warmup status is separate
+  and still shows. A live region of the page's own beside each table tells
+  screen readers the reason, says it once however often the rows are rebuilt,
+  and is emptied when rows return. While the reason is up, the grid's own live
+  region doesn't keep "Loading..." or the filter's message; anything else the
+  grid announces there stays. A filter that matches no row reads "No playlists
+  match the filter." or "No scenarios match the filter." in the same place.
 - Both grids feed their quick filter into AG Grid's built-in one client-side.
   Both log AG Grid's `columnSizeOptions` warning on every mount
   ([2026-07-18](../decision_log/2026/2026-07-18-accept-dash-ag-grids-columnsizeoptions-console-warning.md)).
@@ -522,7 +533,7 @@ and [product.md](../product.md). Leaderboard placement is worded
   ([2026-07-16](../decision_log/2026/2026-07-16-keep-pre-hydration-states-honest.md)).
   The scenario table keeps its header and body hidden and its loading overlay
   visible until its initial Columns choice and row data have both applied.
-  An empty result then shows the grid's normal empty state.
+  An empty result then shows its reason in the table.
 - Both grids draw every row, in view or not, so the browser's own text
   search (Ctrl+F) finds any row and scrolls the grid to it, with the header
   still in view. After a sort, a search steps through its matches in the

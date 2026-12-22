@@ -14,6 +14,7 @@ from dataclasses import asdict
 from logging.handlers import RotatingFileHandler
 from typing import NoReturn
 
+import dash
 from dash_extensions.enrich import DashProxy
 from pydantic import ValidationError
 from waitress import serve
@@ -145,6 +146,11 @@ def app_name() -> str:
 
 
 APP_NAME = app_name()
+# dash-mantine-components 3 draws nothing under React 18, which Dash 4.5 still
+# serves by default; Dash ships React 19 but marks it experimental. Dash reads
+# this when it builds the page's script list, so it must be set before the
+# first page is served. Every way the app starts goes through this module.
+dash._dash_renderer._set_react_version("19.2.4")
 app = DashProxy(
     title=APP_NAME,
     update_title=None,
@@ -157,10 +163,17 @@ register_health_endpoint(app.server)
 
 
 def _bind_face(family: int, address: str, port: int) -> socket.socket:
-    """Bind one address exclusively, returned bound but not listening."""
+    """Bind one address, returned bound but not listening."""
     sock = socket.socket(family, socket.SOCK_STREAM)
     if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+    else:
+        # Without this, POSIX refuses the port while connections from the last
+        # run linger: in FIN_WAIT_2 until the browser closes its side, then in
+        # TIME_WAIT (30 to 66 seconds in all on macOS with a browser attached,
+        # measured 2026-12-22), so a restart fails. Never set it on Windows:
+        # there it lets two live servers share the port.
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     # Close before re-raising so a failed bind doesn't leak the socket; the
     # caller classifies the OSError (see bind_server_socket for the buckets).
     try:
@@ -261,8 +274,14 @@ def bind_server_socket(port: int, host: str = DEFAULT_HOST) -> list[socket.socke
     the two instances -- a second copy of the dashboard then answers some
     requests with its own state. ``SO_EXCLUSIVEADDRUSE`` (Windows only)
     makes the second bind fail instead, so the duplicate exits immediately
-    rather than quietly stealing traffic. Elsewhere a plain bind already
-    refuses the second binder.
+    rather than quietly stealing traffic.
+
+    Elsewhere ``SO_REUSEADDR`` is set, so that a restart is not refused while
+    the last run's connections linger. A second bind of an address another
+    process is serving is still refused, but on macOS a specific address and
+    a wildcard one (``0.0.0.0`` or ``::``) can then be held on one port by
+    two processes of the same user, and neither is told. The holder of the
+    specific address gets every client of that address.
 
     A machine without IPv6 is served on IPv4 alone: there ``localhost``
     resolves to IPv4 anyway, so the ambiguity disappears with the interface.
@@ -275,10 +294,10 @@ def bind_server_socket(port: int, host: str = DEFAULT_HOST) -> list[socket.socke
     # Two buckets, keyed on errno. EADDRNOTAVAIL means the literal is well
     # formed but no interface here holds it -- a mistyped LAN address, or one this machine
     # has since lost via DHCP -- which changing the port cannot fix. Everything
-    # else is treated as "port taken": socket creation and the
-    # SO_EXCLUSIVEADDRUSE setsockopt essentially cannot fail on a fresh socket,
-    # so folding them in rather than splitting hairs keeps the taxonomy to the
-    # cases that actually happen.
+    # else is treated as "port taken": socket creation and the address-use
+    # setsockopt essentially cannot fail on a fresh socket, so folding them in
+    # rather than splitting hairs keeps the taxonomy to the cases that actually
+    # happen.
     try:
         primary = _bind_face(family, host, port)
     except OSError as error:

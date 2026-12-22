@@ -43,6 +43,7 @@ from source.pages import run_history  # noqa: E402
 
 IDS = run_history.CHART_OPTIONS_IDS
 STYLESHEET = Path(__file__).resolve().parents[1] / "assets" / "stylesheet.css"
+DMC_BUNDLE = Path(dmc.__file__).parent / "dash_mantine_components.js"
 
 
 def _context(runs):
@@ -153,6 +154,47 @@ def test_chart_options_controls_have_help_tooltips(monkeypatch):
 
     score_threshold_percentage = components[IDS.score_threshold_percentage]
     assert score_threshold_percentage.min == 1
+
+
+def test_the_score_threshold_percentage_is_capped_at_twice_the_pb(monkeypatch):
+    """A slip such as 9500 drew the line at 95 times the PB, above every run.
+
+    Mantine's clamp corrects only the text, so a callback on the field's own
+    value has to hold what the chart is sent. The browser tests check that the
+    two agree.
+    """
+    field = _layout_components(monkeypatch)[IDS.score_threshold_percentage]
+
+    assert (field.min, field.max) == (1, 200)
+    # Strict would refuse the digits, and never show what the limit is.
+    assert getattr(field, "clampBehavior", "blur") == "blur"
+    value = {"id": IDS.score_threshold_percentage, "property": "value"}
+    [cap] = [
+        registered
+        for registered in GLOBAL_CALLBACK_LIST
+        if registered["output"] == f"{IDS.score_threshold_percentage}.value"
+    ]
+    assert cap["clientside_function"]
+    assert cap["inputs"] == [value]
+    assert cap["state"] == [{**value, "property": name} for name in ("min", "max")]
+
+
+def test_bundled_number_input_keeps_its_steppers_out_of_the_accessibility_tree():
+    """Pin why the field's two stepper buttons need no accessible name.
+
+    The bundled Mantine draws them ``aria-hidden`` and out of the tab order, and
+    the field itself steps with the arrow keys, so assistive technology never
+    meets an unnamed button. No prop reaches the buttons to name them. A
+    failure here means an upgrade exposed them: name them or hide them again.
+    """
+    bundle = DMC_BUNDLE.read_text(encoding="utf-8")
+
+    for direction in ("up", "down"):
+        stepper = (
+            r'tabIndex:-1,"aria-hidden":!0,disabled:[^}]*?'
+            rf'mod:\{{direction:"{direction}"\}}'
+        )
+        assert len(re.findall(stepper, bundle)) == 1
 
 
 def test_help_texts_state_the_ratified_copy_with_control_names_in_bold(monkeypatch):
@@ -374,10 +416,11 @@ def restored_callbacks():
 
 
 def test_the_page_registers_the_block_for_its_own_ids():
-    """Registration is a call the page makes; without it all three go quiet."""
+    """Registration is a call the page makes; without it they all go quiet."""
     assert {
         f"{IDS.graph}.figure",
         f"{IDS.point_color}.value",
+        f"{IDS.score_threshold_percentage}.value",
         f"..{IDS.panel}.className...{IDS.toggle}.aria-expanded..",
     } <= set(GLOBAL_CALLBACK_MAP)
 
@@ -423,6 +466,7 @@ def test_a_second_registration_adds_callbacks_for_its_own_ids_only(
     assert set(added) == {
         "second-graph.figure",
         "second-point_color.value",
+        "second-score_threshold_percentage.value",
         "..second-panel.className...second-toggle.aria-expanded..",
     }
     # The theme switch belongs to the shell, so both pages read the same one.
@@ -439,6 +483,7 @@ def test_a_second_registration_adds_callbacks_for_its_own_ids_only(
         "second-point_color_default",
         "second-toggle",
         "second-panel",
+        "second-score_threshold_percentage",
         "second-latest",
     }
     assert all(GLOBAL_CALLBACK_MAP[key] is spec for key, spec in before.items())

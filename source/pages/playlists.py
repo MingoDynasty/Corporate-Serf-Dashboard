@@ -1,13 +1,16 @@
 """Playlist-level overview page at the playlists landing route."""
 
 import logging
+from typing import Any
 
 import dash
 import dash_ag_grid as dag
 import dash_mantine_components as dmc
 from dash import (
     Input,
+    NoUpdate,
     Output,
+    Patch,
     State,
     callback,
     clientside_callback,
@@ -24,6 +27,12 @@ from source.components.columns_menu import (
     register_columns_menu,
 )
 from source.components.control_name import control_name
+from source.components.empty_table_message import (
+    EMPTY_TABLE_COMPONENT,
+    empty_table_announcer,
+    empty_table_message,
+    register_empty_table_announcer,
+)
 from source.components.local_icon import local_icon
 from source.config.settings_service import get_kovaaks_username
 from source.kovaaks.data_service import (
@@ -39,7 +48,10 @@ from source.kovaaks.percentile_warmup_service import (
     enqueue_playlist_percentile_warmup,
     get_percentile_warmup_state,
 )
-from source.kovaaks.playlist_overview_service import build_playlist_overview_rows
+from source.kovaaks.playlist_overview_service import (
+    OverviewRow,
+    build_playlist_overview_rows,
+)
 from source.kovaaks.playlist_visibility_service import (
     get_visibility_store_message,
     hide_playlist,
@@ -396,7 +408,7 @@ MENU_COLUMNS = [
     Input("playlists-overview-grid", "cellClicked"),
     prevent_initial_call=True,
 )
-def route_to_clicked_playlist(cell_clicked):
+def route_to_clicked_playlist(cell_clicked: dict[str, Any] | None) -> str | NoUpdate:
     """Navigate to a playlist's scenario table from a click in its name cell.
 
     No other cell navigates, so a click or a double-click there can select
@@ -422,7 +434,16 @@ def route_to_clicked_playlist(cell_clicked):
     State(TOAST_CHANNEL_REGISTRY_STORE_ID, "data"),
     prevent_initial_call=True,
 )
-def update_playlist_visibility(cell_clicked, rows_refresh, toast_channels):
+def update_playlist_visibility(
+    cell_clicked: dict[str, Any] | None,
+    rows_refresh: int,
+    toast_channels: dict[str, str | None],
+) -> tuple[
+    list[dict[str, Any]] | NoUpdate,
+    list[str] | NoUpdate,
+    Patch | NoUpdate,
+    int | NoUpdate,
+]:
     """Toggle one visibility cell and wake warmup work after an unhide.
 
     A refusal (the visibility file belongs to a newer build) reports through a
@@ -468,6 +489,7 @@ def update_playlist_visibility(cell_clicked, rows_refresh, toast_channels):
     Output("playlists-overview-warmup-interval", "disabled"),
     Output("playlists-overview-warmup-status", "children"),
     Output("playlists-overview-warmup-generation", "data"),
+    Output("playlists-overview-grid", "dashGridOptions"),
     Input("playlists-overview-mounted", "data"),
     Input("playlists-overview-show-hidden", "checked"),
     Input("playlists-rows-refresh", "data"),
@@ -475,12 +497,12 @@ def update_playlist_visibility(cell_clicked, rows_refresh, toast_channels):
     State("playlists-overview-warmup-generation", "data"),
 )
 def load_playlist_overview_rows(
-    _mounted,
-    show_hidden,
-    _rows_refresh,
-    _warmup_tick,
-    observed_generation,
-):
+    _mounted: bool,
+    show_hidden: bool,
+    _rows_refresh: int,
+    _warmup_tick: int,
+    observed_generation: int,
+) -> tuple[list[OverviewRow], str | list, bool, str | NoUpdate, int, Patch | NoUpdate]:
     """Snapshot warmup state, then build cache-only rows before disabling."""
     warmup_outputs = _playlist_overview_warmup_state(observed_generation)
     record_activity = ctx.triggered_id != "playlists-overview-warmup-interval"
@@ -493,22 +515,20 @@ def load_playlist_overview_rows(
             include_hidden=True,
             record_activity=record_activity,
         ):
-            return (
-                [],
-                [
-                    "All playlists are hidden. Turn on the ",
-                    control_name("Show hidden"),
-                    " switch to manage them.",
-                ],
-                *warmup_outputs,
+            reason = empty_table_message(
+                "All playlists are hidden. Turn on the ",
+                control_name("Show hidden"),
+                " switch to manage them.",
             )
-        return [], "No playlists are loaded.", *warmup_outputs
-    # Rows exist, so the empty-grid messages above have nothing to say and the
-    # slot is free for the one condition that silently empties both percentile
+        else:
+            reason = empty_table_message("No playlists are loaded.")
+        return [], "", *warmup_outputs, reason
+    # With no rows there are no percentiles to be missing, so only a table
+    # with rows states the one condition that silently empties both percentile
     # columns.
     if not get_kovaaks_username():
-        return rows, _username_unset_status(), *warmup_outputs
-    return rows, "", *warmup_outputs
+        return rows, _username_unset_status(), *warmup_outputs, no_update
+    return rows, "", *warmup_outputs, no_update
 
 
 def _username_unset_status() -> list:
@@ -552,7 +572,9 @@ def _format_warmup_status(snapshot: PercentileWarmupSnapshot) -> str:
     return status
 
 
-def _playlist_overview_warmup_state(observed_generation):
+def _playlist_overview_warmup_state(
+    observed_generation: int,
+) -> tuple[bool, str | NoUpdate, int]:
     """Compute interval outputs before the caller's sequenced row rebuild."""
     snapshot = get_percentile_warmup_state()
     observed_generation = (
@@ -587,7 +609,7 @@ def _playlist_overview_warmup_state(observed_generation):
     State("playlists-import-modal", "opened"),
     prevent_initial_call=True,
 )
-def toggle_import_modal(_, opened):
+def toggle_import_modal(_: int | None, opened: bool | None) -> bool:
     """Open or close the share-code import modal."""
     return not opened
 
@@ -611,7 +633,20 @@ def toggle_import_modal(_, opened):
     running=[(Output("playlists-import-button", "loading"), True, False)],
     prevent_initial_call=True,
 )
-def import_playlist(n_clicks, playlist_to_import, rows_refresh, toast_channels):
+def import_playlist(
+    n_clicks: int | None,
+    playlist_to_import: str | None,
+    rows_refresh: int,
+    toast_channels: dict[str, str | None],
+) -> tuple[
+    list[dict[str, Any]] | NoUpdate,
+    list[str] | NoUpdate,
+    Patch | NoUpdate,
+    int | NoUpdate,
+    bool | NoUpdate,
+    str | NoUpdate,
+    str | None | NoUpdate,
+]:
     """Import a playlist code and surface the result on this page.
 
     Reuses the shared import service path. On success the playlist is marked
@@ -747,7 +782,9 @@ def import_playlist(n_clicks, playlist_to_import, rows_refresh, toast_channels):
     Input("playlists-delete-cancel-button", "n_clicks"),
     prevent_initial_call=True,
 )
-def manage_delete_modal(cell_clicked, _cancel):
+def manage_delete_modal(
+    cell_clicked: dict[str, Any] | None, _cancel: int | None
+) -> tuple[bool | NoUpdate, str | NoUpdate, str | NoUpdate]:
     """Open the delete confirmation modal for a clicked delete cell, or cancel.
 
     A click on the delete action cell opens the modal naming the target
@@ -790,7 +827,18 @@ def manage_delete_modal(cell_clicked, _cancel):
     State(TOAST_CHANNEL_REGISTRY_STORE_ID, "data"),
     prevent_initial_call=True,
 )
-def confirm_delete_playlist(n_clicks, target_code, rows_refresh, toast_channels):
+def confirm_delete_playlist(
+    n_clicks: int | None,
+    target_code: str | None,
+    rows_refresh: int,
+    toast_channels: dict[str, str | None],
+) -> tuple[
+    list[dict[str, Any]] | NoUpdate,
+    list[str] | NoUpdate,
+    Patch | NoUpdate,
+    int | NoUpdate,
+    bool | NoUpdate,
+]:
     """Delete the confirmed user playlist, then rebuild the grid.
 
     On failure the red notification carries the service's message and the grid
@@ -854,7 +902,7 @@ def confirm_delete_playlist(n_clicks, target_code, rows_refresh, toast_channels)
     Input("playlists-overview-mounted", "data"),
     Input("playlists-rows-refresh", "data"),
 )
-def render_visibility_alert(_mounted, _rows_refresh):
+def render_visibility_alert(_mounted: bool, _rows_refresh: int) -> tuple[str, str]:
     """Say when the visibility file is not the one driving these rows.
 
     An unusable visibility store falls back to the first-run seed, which looks
@@ -875,7 +923,7 @@ def render_visibility_alert(_mounted, _rows_refresh):
     Input("playlists-overview-mounted", "data"),
     Input("playlists-rows-refresh", "data"),
 )
-def render_superseded_alert(_mounted, _rows_refresh):
+def render_superseded_alert(_mounted: bool, _rows_refresh: int) -> tuple[str, str]:
     """Show the cleanup alert only while superseded user files remain.
 
     The recorded list is refreshed on each ``load_playlists()`` run and pruned
@@ -902,7 +950,9 @@ def render_superseded_alert(_mounted, _rows_refresh):
     Input("playlists-superseded-cancel-button", "n_clicks"),
     prevent_initial_call=True,
 )
-def manage_superseded_modal(_delete, _cancel):
+def manage_superseded_modal(
+    _delete: int | None, _cancel: int | None
+) -> tuple[bool | NoUpdate, str | NoUpdate]:
     """Open the confirm modal for the superseded-file cleanup, or cancel it.
 
     Keyed off ``ctx.triggered_id`` (not a bare else) so an initial-load fire —
@@ -935,7 +985,17 @@ def manage_superseded_modal(_delete, _cancel):
     State(TOAST_CHANNEL_REGISTRY_STORE_ID, "data"),
     prevent_initial_call=True,
 )
-def confirm_delete_superseded(n_clicks, rows_refresh, toast_channels):
+def confirm_delete_superseded(
+    n_clicks: int | None,
+    rows_refresh: int,
+    toast_channels: dict[str, str | None],
+) -> tuple[
+    list[dict[str, Any]] | NoUpdate,
+    list[str] | NoUpdate,
+    Patch | NoUpdate,
+    int | NoUpdate,
+    bool | NoUpdate,
+]:
     """Delete the superseded user files, then refresh the alert.
 
     ``delete_superseded_user_playlist_files`` prunes every file it removes even
@@ -1017,9 +1077,10 @@ clientside_callback(
 
 
 register_columns_menu(COLUMNS_MENU_ID, "playlists-overview-grid")
+register_empty_table_announcer("playlists-overview-grid")
 
 
-def layout(**kwargs):  # noqa: ARG001
+def layout(**kwargs: str | list[str]) -> dmc.Stack:  # noqa: ARG001
     """Build the playlist-level overview page."""
     return dmc.Stack(
         children=[
@@ -1227,6 +1288,7 @@ def layout(**kwargs):  # noqa: ARG001
                     ],
                 ),
             ),
+            empty_table_announcer("playlists-overview-grid"),
             dag.AgGrid(
                 id="playlists-overview-grid",
                 className="ag-theme-quartz playlist-overview-grid",
@@ -1246,6 +1308,12 @@ def layout(**kwargs):  # noqa: ARG001
                 dashGridOptions={
                     **COLUMNS_MENU_GRID_OPTIONS,
                     "animateRows": False,
+                    "noRowsOverlayComponent": EMPTY_TABLE_COMPONENT,
+                    "overlayComponentParams": {
+                        "noMatchingRows": {
+                            "overlayText": "No playlists match the filter."
+                        }
+                    },
                     "tooltipShowDelay": 0,
                     # Every row is drawn, in view or not. The browser's own
                     # text search finds only what is in the page, and the

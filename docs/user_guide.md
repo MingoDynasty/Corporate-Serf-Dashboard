@@ -48,6 +48,10 @@ Steam accounts on this machine against KovaaK's and fills in the one it can
 prove is yours — or lists what it found, for you to choose from, when it
 cannot be sure of exactly one. Nothing detected is kept until you press Save.
 
+All of that detection is Windows-only. If you run the dashboard from source on
+macOS or Linux, it fills in and suggests nothing, and **Detect my accounts** is
+turned off. Type your stats folder and your username into the page yourself.
+
 The page writes `data/settings.json`, the app-owned file beside `config.toml`
 (installed: `%LOCALAPPDATA%\CorporateSerfDashboard\data\settings.json`). You
 can write it by hand instead:
@@ -101,9 +105,12 @@ the leaderboard standing and the PB run's cm/360 and hit accuracy. The next
 rank's figures are the benchmark table's own. Hover or focus the PB score
 for its improvement over the previous best, the age for the exact time,
 and the percentile for the position and when it was updated. **Refresh**
-updates only the leaderboard standing. A scenario with no local runs reads
-"No local PB yet" and has no leaderboard lookup, even if KovaaK's holds a
-record from another computer.
+updates only the leaderboard standing. **Open run**, at the end of the first
+line, opens the PB run where the chart is, and opens its session in the run
+list with its row in view. If the list hasn't loaded that session, which is
+likelier under **All scenarios**, only the run opens. A scenario with no local
+runs reads "No local PB yet" and has no leaderboard lookup, even if KovaaK's
+holds a record from another computer.
 
 The latest-run card reports the selected scenario's latest run, so with
 **Follow newly played scenario** on it shows each run as you play it, and
@@ -136,9 +143,10 @@ columns you turn on.
 
 Click a run in the run list, or a run's point or gold star on the chart, to
 open it where the chart was. Enter or Space on a focused run row opens it
-too. The list stays beside it, so a click on another run switches to that
-one. **Close**, or Esc, brings the chart back as you left it, with its zoom
-and hidden traces, and puts focus back on the row you opened. Esc is left
+too, and the PB card's **Open run** opens the PB run. The list stays beside
+it, so a click on another run switches to that one. **Close**, or Esc,
+brings the chart back as you left it, with its zoom and hidden traces, and
+puts focus back on the row or the button you opened it from. Esc is left
 alone while you type in a field or a menu or dialog is open. Choosing another
 scenario closes the run, the browser's Back leaves the page, and a reload
 shows the chart.
@@ -437,16 +445,17 @@ one; Steam uses 8080. Close that program, or set a different `port` in `config.t
 [Configuration](#configuration)) and launch again.
 
 **Home and the Run History page show no runs, and a card says "No KovaaK's stats folder was found".**
-Steam detection missed — KovaaK's installed somewhere unusual, or not yet. Open Settings: the
-stats folder box suggests each Steam library it found, and the folder is normally
-`<Steam library>\steamapps\common\FPSAimTrainer\FPSAimTrainer\stats`. Save, and restart the
-dashboard when the page says so.
+On Windows, Steam detection missed — KovaaK's installed somewhere unusual, or not yet. On macOS
+and Linux the dashboard never looks, so expect this card until you set the folder yourself. Open
+Settings: on Windows the stats folder box suggests each Steam library it found, and the folder is
+normally `<Steam library>\steamapps\common\FPSAimTrainer\FPSAimTrainer\stats`. Save, and
+restart the dashboard when the page says so.
 
 **Position shows "set your KovaaK's username in Settings" instead of a number.** Leaderboard
 features are off until the dashboard knows who you are. On the Settings page, **Detect my
 accounts** fills in the account it can prove is yours, or lists what it found for you to pick
-from; then press Save. Leaving the username empty is a supported choice — the dashboard then
-runs fully offline.
+from; on macOS and Linux it is turned off, so type your username in. Then press Save. Leaving
+the username empty is a supported choice — the dashboard then runs fully offline.
 
 **The console keeps printing "Still starting Corporate Serf Dashboard ... N seconds elapsed."**
 The first start reads every run file in your stats folder before the page can open, and a large
@@ -559,19 +568,35 @@ automatic updates, run the [install one-liner](../README.md#install) again.
 Releases published before the installer existed cannot be rolled back to;
 `v2026.07.19.4` is the earliest that can.
 
+Your settings set a later floor. Once `data/settings.json` has a
+`"schema_version"` line, which every release from `v2026.08.11.5` on writes,
+`v2026.08.11.5` is the earliest release that can read it. Releases from
+`v2026.08.02.4` through `v2026.08.11.4` treat the file as empty and run without
+your KovaaK's username and Steam ID. From `v2026.08.03` on, once a start
+detects your stats folder, they also rewrite the file to hold only that
+folder, and the username and Steam ID are lost. Until then the file is left as
+it is. Releases before `v2026.08.02.4` never open
+`settings.json` and leave it as it is; they read their settings from
+`config.toml` instead.
+
 Rolling back has a config floor too. Because `config.toml` is written once at
-first install and never rewritten, an install first set up by a release that
-omits `polling_interval` and `sens_round_decimal_places` cannot roll back to
-an older release that still requires them — the install stops with a "cannot
-load config.toml" error. Add these two lines to `config.toml`, or delete it so
-the older installer regenerates its own, then re-run:
+first install and never rewritten, a release that requires a line yours lacks
+stops the install with a "cannot load config.toml" error. Installers from
+`v2026.08.02.5` on write only `port`. Rolling back to `v2026.08.02.4` or older
+also needs `stats_dir`, and rolling back to `v2026.07.20` or `v2026.07.19.4`
+needs `polling_interval` and `sens_round_decimal_places` as well. Add the lines
+your target needs, or delete `config.toml` so the older installer writes its
+own, then re-run:
 
 ```toml
+stats_dir = "C:/Program Files (x86)/Steam/steamapps/common/FPSAimTrainer/FPSAimTrainer/stats"
 polling_interval = 1000
 sens_round_decimal_places = 1
 ```
 
-Current releases no longer read the second line and log a warning about it,
-so remove it once you update again.
+Use your own stats folder, the one the Settings page shows, with forward
+slashes. Current releases no longer read `stats_dir` or
+`sens_round_decimal_places` and log a warning about them, so remove those
+lines once you update again.
 
 </details>

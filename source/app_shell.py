@@ -8,7 +8,9 @@ import dash
 import dash_mantine_components as dmc
 from dash import (
     Input,
+    NoUpdate,
     Output,
+    Patch,
     State,
     callback,
     clientside_callback,
@@ -353,12 +355,17 @@ def _next_animation_sequence(
     prevent_initial_call=True,
 )
 def publish_run_events(
-    _n_intervals,
-    previous_batch,
-    toast_channels,
-    celebration_style,
-    run_notifications,
-):
+    _n_intervals: int,
+    previous_batch: RunEventBatch | None,
+    toast_channels: dict[str, str | None],
+    celebration_style: str,
+    run_notifications: str,
+) -> tuple[
+    RunEventBatch | NoUpdate,
+    list[dict[str, Any]] | NoUpdate,
+    list[str] | NoUpdate,
+    Patch | NoUpdate,
+]:
     """Drain the run-event queue and publish one batch for the whole app.
 
     The single consumer of ``message_queue``, and the one sender of both run
@@ -428,6 +435,16 @@ clientside_callback(
 )
 
 
+# Each header link's tooltip and its accessible name. A link shows only a
+# logo, which ``local_icon`` hides from assistive technology, and a tooltip is
+# no accessible name, so without the ``aria-label`` a screen reader announces
+# the bare address.
+DISCORD_LINK_LABEL = "Contact me via Discord: MingoDynasty"
+# Plain again: the build identity is the settings page's to show, not a thing
+# to be found by hovering a repo link.
+GITHUB_LINK_LABEL = "View this app on GitHub"
+
+
 discord_component = dmc.Tooltip(
     dmc.Anchor(
         local_icon(
@@ -435,8 +452,9 @@ discord_component = dmc.Tooltip(
             width=40,
         ),
         href="https://discordapp.com/users/222910150636339211",
+        **{"aria-label": DISCORD_LINK_LABEL},
     ),
-    label="Contact me via Discord: MingoDynasty",
+    label=DISCORD_LINK_LABEL,
 )
 
 
@@ -444,10 +462,9 @@ github_component = dmc.Tooltip(
     dmc.Anchor(
         local_icon("ion:logo-github", width=40),
         href="https://github.com/MingoDynasty/Corporate-Serf-Dashboard",
+        **{"aria-label": GITHUB_LINK_LABEL},
     ),
-    # Plain again: the build identity is the settings page's to show, not a
-    # thing to be found by hovering a repo link.
-    label="View this app on GitHub",
+    label=GITHUB_LINK_LABEL,
 )
 
 
@@ -505,16 +522,30 @@ def nav_link(link_id: str, label: str, href: str, icon: str) -> dmc.NavLink:
 
 
 # Per Dash documentation, we should include **kwargs in case the layout receives unexpected query strings.
-def layout(**kwargs):  # noqa: ARG001
+def layout(**kwargs: str | list[str]) -> dmc.MantineProvider:  # noqa: ARG001
     """Build the shared application shell around the active Dash page."""
     return dmc.MantineProvider(
         id="mantine-provider",
         defaultColorScheme="light",
-        theme={"components": {"Anchor": {"defaultProps": {"underline": "always"}}}},
+        theme={
+            # Mantine 9's default is "md" (8 px). 4 px is a deliberate choice,
+            # not a leftover from the move off Mantine 8.
+            "defaultRadius": "sm",
+            "components": {"Anchor": {"defaultProps": {"underline": "always"}}},
+        },
         children=[
             dmc.AppShell(
                 children=[
-                    dmc.NotificationContainer(id=NOTIFICATION_CONTAINER_ID),
+                    dmc.NotificationContainer(
+                        id=NOTIFICATION_CONTAINER_ID,
+                        # Mantine 9 turned these on: a sideways drag or scroll
+                        # dismisses a toast, and hovering one pauses them all.
+                        # Off, as on Mantine 8, so a toast meant to stay until
+                        # closed can't vanish on a stray trackpad scroll.
+                        allowDragDismiss=False,
+                        allowScrollDismiss=False,
+                        pauseResetOnHover="notification",
+                    ),
                     dcc.Location(id=NAVBAR_LOCATION_ID, refresh=False),
                     # Beside the container on purpose: a toast outlives the
                     # page that emitted it, so the registry that knows which
