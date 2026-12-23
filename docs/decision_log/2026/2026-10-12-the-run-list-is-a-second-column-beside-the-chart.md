@@ -22,6 +22,9 @@ continues to show every session's length.
 Superseded in part again, 2026-10-29, by
 [Shots Fired starts hidden](2026-10-29-the-run-lists-shots-fired-column-starts-hidden.md):
 Shots Fired starts hidden, so a run row has six columns by default.
+Superseded in part again, 2026-12-22, by
+[how sessions start](2026-12-22-expand-all-and-collapse-all-set-how-the-run-lists-sessions-start.md):
+Expand all and Collapse all also set how the view's sessions start.
 
 Run History lists the selected scenario's runs in a column of its own, to the
 right of the chart and always shown. The chart is narrower than the old
@@ -52,6 +55,14 @@ shown columns need, up to a 480px floor for the chart. A run row has seven
 columns by default and up to ten, and the menu also shows or hides Reloads,
 FOV and Avg FPS, each off to start. The list's place beside the chart, its
 narrow-window rules, and every rule of what it shows stand.
+
+**Superseded in part (2026-12-22).** [How sessions start](2026-12-22-expand-all-and-collapse-all-set-how-the-run-lists-sessions-start.md)
+adds to "**Expand all** opens every loaded session": its last press, and
+**Collapse all**'s, also set how the sessions listed after it start, and the
+browser remembers that. So "On arrival the first row is open and the rest are
+closed" holds until **Expand all** is pressed, and again after **Collapse
+all**. Which rows are open is still not remembered, a row the player closed is
+still not reopened by a later change of scenario, and the rest stands.
 
 **Rulings.** By the maintainer, 2026-10-12, on
 [PR #356](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/356):

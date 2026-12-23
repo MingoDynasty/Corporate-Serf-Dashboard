@@ -1691,15 +1691,18 @@ flowchart LR
   AG Grid, which is given rows as data and no `rowData` prop. It registers
   the grid's option functions and its two renderers in the same two
   registries the playlist tables' scripts use, and holds what never leaves
-  the browser: for each view, the set of open rows and a mark, the newest
-  run whose rows the view has opened. A session row and a scenario row are
+  the browser: for each view, the set of open rows, the sessions it has
+  listed, and a mark, the newest run whose rows the view has opened. A press
+  of Expand all or Collapse all also sets how a session starts when a view
+  first lists it, one choice for each view, in a store the browser remembers
+  and no server callback takes. A session row and a scenario row are
   full-width rows, opening one is an external filter over the view's set,
   and the current session is a pinned top row, so the pinned row and the
   body rows go in together through `updateGridOptions`. When a view's rows
   arrive it opens the rows of every run newer than its mark, walking the
-  tree's run rows down to it. It writes three stores from the browser: a
-  view's count of loaded sessions, a session count's jump, and a scenario's
-  name pressed in the tree; what to open, where to scroll, and where focus
+  tree's run rows down to it. It writes three more stores, which the server
+  reads: a view's count of loaded sessions, a session count's jump, and a
+  scenario's name pressed in the tree; what to open, where to scroll, and where focus
   goes after a jump stay here. After new rows are applied it puts focus back
   on the same button of the same row id, since the grid holds focus by
   position. A row opened or closed from the keyboard, and a press of Expand

@@ -1127,15 +1127,27 @@ The card's lines, local-record scope and leaderboard presentation follow
   ([2026-10-18][figure-columns]). On arrival the first session is open, and under All
   scenarios so is the scenario row of the last run played, unless the tree
   first arrives for a session's count, when only what its jump opens is
-  open ([2026-10-14][count-link]). Each view keeps its own open rows, and
+  open ([2026-10-14][count-link]). The other sessions arrive as the view's
+  "Expand all" button last left them, and closed if it was never pressed
+  ([2026-12-22][sessions-start]). Each view keeps its own open rows, and
   which rows are open is never remembered. A scenario
   row keeps its state while its session is closed
-  ([2026-10-14][all-scenarios]).
+  ([2026-10-14][all-scenarios]). A session row opened or closed on its own
+  stays so under every scenario that lists its session, until the button's
+  next press ([2026-10-12][column], [2026-12-22][sessions-start]).
 - "Expand all" opens every loaded session of the view on screen, down to its
   scenario rows under All scenarios, and reads "Collapse all" once they are
   all open. It opens no runs, and "Collapse all" leaves the scenario rows'
   own state alone. Both buttons read what a press would do, following every
   way a row can open or close.
+- A press also sets how the view's sessions start. After "Expand all", the
+  sessions that a change of scenario or "Show older sessions" adds to the list
+  arrive open, and after "Collapse all" they arrive closed. The press opens or
+  closes the sessions the view listed under other scenarios too. Each view has
+  its own choice, and the browser remembers it. Only the button changes it:
+  opening every session one at a time doesn't. After "Collapse all" the first
+  session still opens when the page is drawn again, and a run that lands still
+  opens its rows ([2026-12-22][sessions-start]).
 - The PB card's **Open run** opens the rows the PB run's row is under in the
   view on screen: its session row, and under All scenarios its scenario row
   too. Then it scrolls the row into view, as little as it takes, and leaves
@@ -2018,6 +2030,8 @@ it.
 [rv-open]: ../decision_log/2026/2026-10-30-a-run-opens-in-the-charts-place-and-close-or-esc-closes-it.md
 
 [open-run]: ../decision_log/2026/2026-11-05-the-pb-cards-open-run-opens-the-pb-run-where-the-chart-is.md
+
+[sessions-start]: ../decision_log/2026/2026-12-22-expand-all-and-collapse-all-set-how-the-run-lists-sessions-start.md
 
 [rv-typical]: ../decision_log/2026/2026-10-30-the-run-viewer-measures-a-run-against-its-typical-runs.md
 

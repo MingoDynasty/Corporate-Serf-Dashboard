@@ -1,6 +1,8 @@
 # 2026-10-14: A Session's Count Jumps To It In The Tree, And An Open Session Row Has Show All Runs
 
-Status: Accepted
+Status: Superseded in part, 2026-12-22, by
+[how sessions start](2026-12-22-expand-all-and-collapse-all-set-how-the-run-lists-sessions-start.md):
+after Expand all under All scenarios, a jump finds every session open.
 
 Under This scenario, a session row's count, such as `7 of 47 runs`, is now a
 link that switches the run list to All scenarios and opens that session there,
@@ -9,6 +11,12 @@ session row has a Show all runs button that opens every scenario of that
 session down to its runs. The count says how many runs went somewhere else,
 and the link shows where they went. A jump moves the list's switch, so a
 reload afterwards opens on All scenarios.
+
+**Superseded in part (2026-12-22).** [How sessions start](2026-12-22-expand-all-and-collapse-all-set-how-the-run-lists-sessions-start.md):
+the tree's first arrival for a jump opens nothing of its own until **Expand
+all** is pressed under All scenarios. From then on every session arrives open,
+and the scenario rows as this entry says. The jump still opens its session and
+puts it at the top, and the rest stands.
 
 **Rulings.** By the maintainer, 2026-10-14, on
 [PR #375](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/375):
