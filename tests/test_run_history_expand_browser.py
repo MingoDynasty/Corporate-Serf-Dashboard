@@ -1,4 +1,4 @@
-"""Carry Expand all and Collapse all between scenarios on the real Run History page.
+"""Change scenario on the real Run History page: what the run list opens and shows.
 
 Install the screenshots dependency group to run these browser regressions.
 They take the browser channel the linked-hover regressions take, from
@@ -24,10 +24,19 @@ FIRST = "First sample"
 SECOND = "Second sample"
 # One more session than the list loads at a time, and none of the others'.
 LONG = "Long sample"
+# Played in the sessions of the long one, so its list is as long.
+LONG_TOO = "Second long sample"
 # How many days ago each scenario was played, one session a day. The two short
 # ones share the newest session and day 3, and no other.
-DAYS_AGO = {FIRST: (1, 3, 5), SECOND: (1, 2, 3, 4), LONG: tuple(range(10, 41))}
+DAYS_AGO = {
+    FIRST: (1, 3, 5),
+    SECOND: (1, 2, 3, 4),
+    LONG: tuple(range(10, 41)),
+    LONG_TOO: tuple(range(10, 41)),
+}
 SCENARIO_DROPDOWN = "#run-history-scenario"
+EXPAND_BUTTON = "#run-history-list-expand-all"
+LIST_BODY = "#run-history-list-grid .ag-body-viewport"
 
 
 @pytest.fixture(scope="module")
@@ -117,6 +126,7 @@ def expand_page(expand_browser, expand_server):
         ),
     )
     page = context.new_page()
+    page.set_default_timeout(15_000)
     page.on("pageerror", lambda error: print("BROWSER ERROR:", error))
     page.goto(f"{expand_server}/run-history?scenario={FIRST.replace(' ', '%20')}")
     wait_for_list(page, FIRST)
@@ -146,8 +156,15 @@ def select(page, scenario):
     wait_for_list(page, scenario)
 
 
-def press(page, label):
-    page.get_by_role("button", name=label, exact=True).click()
+def expand_all(page):
+    """Press Expand all and wait for the rows, which open after the click returns."""
+    page.get_by_role("button", name="Expand all", exact=True).click()
+    playwright.expect(page.locator(EXPAND_BUTTON)).to_have_text("Collapse all")
+
+
+def collapse_all(page):
+    page.get_by_role("button", name="Collapse all", exact=True).click()
+    playwright.expect(page.locator(EXPAND_BUTTON)).to_have_text("Expand all")
 
 
 def show_view(page, label, view):
@@ -175,7 +192,7 @@ def session_rows(page):
 
 def expect_sessions(page, opened, button):
     """Expect the sessions open or closed as listed, and what the button offers."""
-    playwright.expect(page.locator("#run-history-list-expand-all")).to_have_text(button)
+    playwright.expect(page.locator(EXPAND_BUTTON)).to_have_text(button)
     assert session_rows(page) == opened
 
 
@@ -186,17 +203,53 @@ def click_session(page, number):
     ).click()
 
 
+def scroll_list(page, top):
+    page.locator(LIST_BODY).evaluate("(body, top) => { body.scrollTop = top; }", top)
+    page.wait_for_function(
+        "([body, top]) => document.querySelector(body).scrollTop === top",
+        arg=[LIST_BODY, top],
+    )
+
+
+def press_in_place(button):
+    """Press a button where it is: Playwright's own click can scroll the list."""
+    button.evaluate("button => button.click()")
+
+
+def scrolled(page):
+    return page.locator(LIST_BODY).evaluate("body => body.scrollTop")
+
+
+def show_older_sessions(page):
+    """Load the next sessions, and return how far down the list was at the press.
+
+    The end is reached twice: the grid estimates a row's height until it draws
+    the row, so the first time it is short of, or past, where the list ends.
+    """
+    button = page.get_by_role("button", name="Show older sessions", exact=True)
+    for _ in range(2):
+        page.evaluate("""() => {
+            const api = window.runHistoryList.api;
+            api.ensureIndexVisible(api.getDisplayedRowCount() - 1, 'bottom');
+        }""")
+        playwright.expect(button).to_be_in_viewport()
+    at = scrolled(page)
+    press_in_place(button)
+    page.wait_for_function("() => window.runHistoryList.sessionLimit === 60")
+    return at
+
+
 def test_expand_all_and_collapse_all_carry_to_the_next_scenario(expand_page):
     page = expand_page
     expect_sessions(page, [True, False, False], "Expand all")
 
-    press(page, "Expand all")
+    expand_all(page)
     expect_sessions(page, [True] * 3, "Collapse all")
     select(page, SECOND)
     expect_sessions(page, [True] * 4, "Collapse all")
 
     # Every session the button opened closes, the first scenario's own too.
-    press(page, "Collapse all")
+    collapse_all(page)
     expect_sessions(page, [False] * 4, "Expand all")
     select(page, FIRST)
     expect_sessions(page, [False] * 3, "Expand all")
@@ -206,7 +259,6 @@ def test_a_list_all_open_on_arrival_does_not_expand_the_next_one(expand_page):
     """Only the button sets how sessions start, never the rows that are open."""
     page = expand_page
     click_session(page, 2)
-    # The rows of the session just opened push the next one down.
     click_session(page, 3)
     expect_sessions(page, [True] * 3, "Collapse all")
 
@@ -218,14 +270,14 @@ def test_a_list_all_open_on_arrival_does_not_expand_the_next_one(expand_page):
 
 def test_a_row_closed_by_hand_stays_closed_until_the_next_press(expand_page):
     page = expand_page
-    press(page, "Expand all")
+    expand_all(page)
     click_session(page, 2)
     expect_sessions(page, [True, False, True], "Expand all")
 
     select(page, SECOND)
     expect_sessions(page, [True, True, False, True], "Expand all")
 
-    press(page, "Expand all")
+    expand_all(page)
     select(page, FIRST)
     expect_sessions(page, [True] * 3, "Collapse all")
 
@@ -233,22 +285,17 @@ def test_a_row_closed_by_hand_stays_closed_until_the_next_press(expand_page):
 def test_older_sessions_load_as_the_button_left_the_list(expand_page):
     page = expand_page
     select(page, LONG)
-    press(page, "Expand all")
+    expand_all(page)
     expect_sessions(page, [True] * 30, "Collapse all")
 
-    page.evaluate("""() => {
-        const api = window.runHistoryList.api;
-        api.ensureIndexVisible(api.getDisplayedRowCount() - 1, 'bottom');
-    }""")
-    press(page, "Show older sessions")
-    page.wait_for_function("() => window.runHistoryList.sessionLimit === 60")
+    show_older_sessions(page)
 
     expect_sessions(page, [True] * 32, "Collapse all")
 
 
 def test_the_browser_remembers_each_views_choice(expand_page):
     page = expand_page
-    press(page, "Expand all")
+    expand_all(page)
 
     # A page drawn again inside the app, as a playlist table's link draws it.
     page.get_by_role("link", name="Home", exact=True).click()
@@ -263,15 +310,57 @@ def test_the_browser_remembers_each_views_choice(expand_page):
 
     # All scenarios was never pressed, so it arrives as it always has.
     show_view(page, "All scenarios", "all")
-    playwright.expect(page.locator("#run-history-list-expand-all")).to_have_text(
-        "Expand all"
-    )
+    playwright.expect(page.locator(EXPAND_BUTTON)).to_have_text("Expand all")
     assert session_rows(page)[:2] == [True, False]
     show_view(page, "This scenario", "scenario")
 
     # After Collapse all, a page drawn again opens its first session, as one
     # whose button was never pressed does.
-    press(page, "Collapse all")
+    collapse_all(page)
     page.reload()
     wait_for_list(page, FIRST)
     expect_sessions(page, [True, False, False], "Expand all")
+
+
+def test_a_newly_selected_scenarios_list_starts_at_its_top(expand_page):
+    page = expand_page
+    select(page, LONG)
+    expand_all(page)
+    scroll_list(page, 600)
+
+    select(page, LONG_TOO)
+
+    expect_sessions(page, [True] * 30, "Collapse all")
+    assert scrolled(page) == 0
+
+
+def test_the_list_keeps_its_place_while_the_scenario_stays(expand_page):
+    page = expand_page
+    select(page, LONG)
+    expand_all(page)
+    kept = show_older_sessions(page)
+    expect_sessions(page, [True] * 32, "Collapse all")
+    assert kept > 0
+    assert scrolled(page) == kept
+
+    # All scenarios lists the same rows whatever is selected, so a name pressed
+    # there leaves the reader on it.
+    show_view(page, "All scenarios", "all")
+    expand_all(page)
+    scroll_list(page, 300)
+    press_in_place(
+        page.get_by_role("button", name=f"Show {LONG_TOO}", exact=True).first
+    )
+    playwright.expect(page.locator(SCENARIO_DROPDOWN)).to_have_value(LONG_TOO)
+    page.wait_for_function(
+        """name => {
+        let marked = 0;
+        window.runHistoryList.api.forEachNode(node => {
+            if (node.data.kind === 'scenario' && node.data.sel
+                && node.data.name === name) marked += 1;
+        });
+        return marked > 0;
+    }""",
+        arg=LONG_TOO,
+    )
+    assert scrolled(page) == 300

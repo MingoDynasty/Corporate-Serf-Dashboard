@@ -175,7 +175,9 @@ class RunListModel(TypedDict):
     """Everything the browser is sent to draw the list in one view.
 
     ``rows`` is in the order the list shows them, the first row first, and
-    ``view`` is the view they are for. ``newest_run`` is the id of the newest
+    ``view`` is the view they are for. ``scenario`` is the scenario whose runs
+    they are, and ``None`` in the other view, whose rows are the same whatever
+    is selected, or with nothing to list. ``newest_run`` is the id of the newest
     run in the whole run store, named even when there is nothing to list,
     and ``forced_open`` the ids of the rows that run opens in this view. Each
     view keeps a mark in the script, the newest run whose rows it has
@@ -190,6 +192,7 @@ class RunListModel(TypedDict):
 
     rows: list[dict[str, Any]]
     view: str
+    scenario: str | None
     newest_run: str | None
     forced_open: list[str]
     session_limit: int
@@ -214,6 +217,7 @@ def empty_run_list(
     return {
         "rows": [],
         "view": view,
+        "scenario": None,
         "newest_run": newest_run,
         "forced_open": [],
         "session_limit": SESSIONS_PER_LOAD,
@@ -521,6 +525,7 @@ def build_run_list(
     return {
         "rows": rows,
         "view": VIEW_SCENARIO,
+        "scenario": scenario,
         "newest_run": newest_run,
         "forced_open": [rows[0]["id"]],
         "session_limit": session_limit,
@@ -691,6 +696,7 @@ def build_session_tree(
     return {
         "rows": rows,
         "view": VIEW_ALL,
+        "scenario": None,
         "newest_run": newest_run,
         "forced_open": forced_open,
         "session_limit": session_limit,

@@ -1000,7 +1000,10 @@ def test_the_tree_walks_its_run_rows_down_to_the_views_mark():
 def test_with_follow_on_a_run_that_lands_scrolls_the_list_to_the_top():
     script = LIST_SCRIPT.read_text(encoding="utf-8")
 
-    assert "if (landed && follow && api.getDisplayedRowCount() > 0) {" in script
+    assert (
+        "if ((changedScenario || (landed && follow)) && "
+        "api.getDisplayedRowCount() > 0) {"
+    ) in script
     assert 'api.ensureIndexVisible(0, "top");' in script
 
 

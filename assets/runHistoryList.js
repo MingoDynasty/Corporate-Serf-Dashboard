@@ -93,8 +93,10 @@
     // next arrive, and a row the player closed, whose run is at or below the
     // mark, is not opened again.
     views: {},
-    // The view whose rows the grid holds.
+    // The view whose rows the grid holds, and the scenario they are of: null
+    // under All scenarios, whose rows no selection changes.
     view: undefined,
+    scenario: null,
     // The run the visit's first model named, where every view's mark starts.
     started: false,
     firstRun: undefined,
@@ -852,7 +854,9 @@
       state.newestRun = model.newest_run;
     }
     var changedView = model.view !== state.view;
+    var changedScenario = model.scenario !== state.scenario;
     state.view = model.view;
+    state.scenario = model.scenario;
     var view = viewState(model.view);
     // A model with nothing to list is not the view's rows arriving.
     if (rows.length && model.newest_run != null) {
@@ -915,7 +919,9 @@
       }
     } else {
       restoreFocus(api, gridElement, focus);
-      if (landed && follow && api.getDisplayedRowCount() > 0) {
+      // The grid keeps its scroll offset over new rows, which on another
+      // scenario's list is an arbitrary session with the newest out of sight.
+      if ((changedScenario || (landed && follow)) && api.getDisplayedRowCount() > 0) {
         api.ensureIndexVisible(0, "top");
       }
     }
