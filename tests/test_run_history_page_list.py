@@ -1297,9 +1297,7 @@ def test_expand_all_is_said_through_the_live_region_too():
     script = LIST_SCRIPT.read_text(encoding="utf-8")
     toggling = script[script.index("state.toggleAll = function (") :]
 
-    assert (
-        "setOpen(api, Array.from(viewState(view).listed), opening, view);" in toggling
-    )
+    assert "setOpen(api, Array.from(target.listed), opening, view);" in toggling
     assert (
         "announce(context, opening ? labels.expanded : labels.collapsed);" in toggling
     )

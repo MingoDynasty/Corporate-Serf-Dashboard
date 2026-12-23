@@ -1069,7 +1069,15 @@
       state.early = { api: api, sessionsOpen: stored };
     } else {
       state.sessionsOpen = Object.assign({}, state.sessionsOpen, choice);
-      setOpen(api, Array.from(viewState(view).listed), opening, view);
+      var target = viewState(view);
+      if (!opening) {
+        // Rows still on their way arrive closed too: what a view opens as its
+        // rows arrive would undo the press. Only a run newer than it opens
+        // its own.
+        target.arrived = true;
+        target.mark = state.newestRun;
+      }
+      setOpen(api, Array.from(target.listed), opening, view);
     }
     announce(context, opening ? labels.expanded : labels.collapsed);
   };

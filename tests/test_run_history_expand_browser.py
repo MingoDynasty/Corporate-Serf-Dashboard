@@ -215,14 +215,14 @@ def reload_with_the_rows_held(page):
     page.reload()
 
 
-def press_ahead_of_the_rows(page):
-    """Press Expand all, and wait until the list's script has heard it."""
+def press_ahead_of_the_rows(page, name="Expand all"):
+    """Press the button, and wait until the list's script has heard it."""
     page.evaluate("""() => {
         const list = window.runHistoryList;
         const toggleAll = list.toggleAll;
         list.toggleAll = (...args) => { toggleAll(...args); window.pressed = true; };
     }""")
-    page.get_by_role("button", name="Expand all", exact=True).click()
+    page.get_by_role("button", name=name, exact=True).click()
     page.wait_for_function("() => window.pressed")
 
 
@@ -433,6 +433,25 @@ def test_a_press_just_after_a_change_of_view_is_for_the_new_view(expand_page):
     assert all(session_rows(page))
     show_view(page, "This scenario", "scenario")
     expect_sessions(page, [True, False, False], "Expand all")
+
+
+def test_collapse_all_just_after_a_change_of_view_closes_the_first_session_too(
+    expand_page,
+):
+    """The new view's first arrival opens nothing over a press made ahead of it."""
+    page = expand_page
+    expand_all(page)
+    page.evaluate(HOLD_THE_ROWS)
+    page.get_by_text("All scenarios", exact=True).click()
+
+    press_ahead_of_the_rows(page, "Collapse all")
+    page.evaluate("() => window.releaseTheRows()")
+
+    page.wait_for_function("() => window.runHistoryList.view === 'all'")
+    playwright.expect(page.locator(EXPAND_BUTTON)).to_have_text("Expand all")
+    assert not any(session_rows(page))
+    show_view(page, "This scenario", "scenario")
+    expect_sessions(page, [True] * 3, "Collapse all")
 
 
 def test_a_newly_selected_scenarios_list_starts_at_its_top(expand_page):
