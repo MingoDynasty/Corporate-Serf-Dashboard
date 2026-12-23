@@ -1148,6 +1148,9 @@ The card's lines, local-record scope and leaderboard presentation follow
   opening every session one at a time doesn't. After "Collapse all" the first
   session still opens when the page is drawn again, and a run that lands still
   opens its rows ([2026-12-22][sessions-start]).
+- Under This scenario, selecting another scenario shows its list from the
+  top, whatever selected it ([2026-12-22][list-top]). Under All scenarios a
+  selection doesn't move the list.
 - The PB card's **Open run** opens the rows the PB run's row is under in the
   view on screen: its session row, and under All scenarios its scenario row
   too. Then it scrolls the row into view, as little as it takes, and leaves
@@ -2032,6 +2035,8 @@ it.
 [open-run]: ../decision_log/2026/2026-11-05-the-pb-cards-open-run-opens-the-pb-run-where-the-chart-is.md
 
 [sessions-start]: ../decision_log/2026/2026-12-22-expand-all-and-collapse-all-set-how-the-run-lists-sessions-start.md
+
+[list-top]: ../decision_log/2026/2026-12-22-a-newly-selected-scenarios-run-list-starts-at-its-top.md
 
 [rv-typical]: ../decision_log/2026/2026-10-30-the-run-viewer-measures-a-run-against-its-typical-runs.md
 
