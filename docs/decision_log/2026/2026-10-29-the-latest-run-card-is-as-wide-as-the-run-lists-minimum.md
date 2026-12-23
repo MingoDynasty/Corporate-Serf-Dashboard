@@ -7,6 +7,12 @@ The latest-run card is now 480px wide, the run list's minimum, instead of
 up on the default page. A list that shows more columns still widens under the
 PB card and leaves the card where it is.
 
+**Superseded in part (2026-12-22).** [The session line gives the scenario's time in runs](2026-12-22-the-latest-run-card-shows-the-scenarios-time-in-runs-in-its-session.md):
+the card no longer shows the line this entry measured as its widest, and the
+new one fits one line at the card's 380 px minimum, so the narrow floor is
+159 px, where this entry left it at 177. The 480px width, the 135px wide
+floor and the ruling that the comparison's two halves share a line stand.
+
 **Maintainer direction, 2026-10-29.** "The only option that seems reasonable
 so far is basically just option B, but only shrinking the Latest Run so that
 it lines up with the Run History panel's minimum width." The layout built on

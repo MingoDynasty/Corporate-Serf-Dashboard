@@ -8,6 +8,13 @@ to count only the whole minutes gone by, so a single 60-second run read as
 under a minute. The app measures such a run at just under 60 seconds, because
 a run's start is recorded more finely than its end.
 
+**Superseded in part (2026-12-22).** [A total of runs](2026-12-22-a-total-of-runs-gains-half-a-second-a-run-when-every-run-has-a-length.md)
+is a third measured time, and the latest-run card's time is now one of those
+where it was the time spent on a scenario. A total whose runs all have a length
+rounds as this entry says. With a run of no length it counts whole minutes gone
+by, as `at least 56 min`, and it shows what is recorded where the card used to
+show no number. The rounding, its form and `<1 min` stand.
+
 **Ruling.** By the maintainer, 2026-10-13, after a lone 60-second run read
 `<1 min` in their look at
 [PR #372](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/372):

@@ -215,6 +215,15 @@ def test_a_session_of_one_short_run_rounds_to_the_nearest_minute(seconds, length
     assert _tree([run])["rows"][0]["length"] == length
 
 
+def test_the_newest_sessions_length_begins_at_the_end_of_a_first_run_with_no_start():
+    """It leaves out only that run's own time, and reads as a complete length."""
+    runs = [_run(A, EVENING, length=None), *_minutes(4, 10)]
+
+    row = _tree(runs)["rows"][0]
+
+    assert (row["name"], row["length"]) == ("Oct 4, 9:45 PM", "10 min")
+
+
 # --- A session row's counts, and its runs --------------------------------------
 
 
@@ -837,10 +846,10 @@ def test_the_grid_is_named_for_the_scenario():
     assert _build(_minutes(0))["grid_name"] == "Runs of Scenario A, by session"
 
 
-def test_the_lengths_hover_says_why_the_figure_stands_still_between_runs():
+def test_the_lengths_hover_says_it_holds_the_breaks_and_stands_still_between_runs():
     assert SESSION_LENGTH_HELP == (
-        "The length runs from the first run to the last run. It doesn't count "
-        "the time since your last run."
+        "The length runs from the first run to the last run, including pauses and "
+        "breaks between runs. It doesn't count the time since your last run."
     )
 
 

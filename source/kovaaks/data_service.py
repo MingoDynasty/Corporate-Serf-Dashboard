@@ -552,6 +552,19 @@ def _run_file_datetime(path: Path) -> datetime:
     return datetime.strptime(stamp, "%Y.%m.%d-%H.%M.%S")
 
 
+def _is_challenge_file(path: Path) -> bool:
+    """Return whether a stats filename says its run was a challenge.
+
+    KovaaK's names a challenge's file ``<scenario> - Challenge - <end>
+    Stats.csv`` and freeplay's ``<scenario> - <end> Stats.csv``. Only the
+    words directly before the end count, because a scenario can have
+    `` - Challenge - `` inside its own name. Freeplay on a scenario whose
+    name ends in `` - Challenge`` can't be told from a challenge.
+    """
+    before_end = path.stem.split(" Stats")[0].rpartition(" - ")[0]
+    return before_end.endswith(" - Challenge")
+
+
 def is_run_file_loaded(csv_file: str) -> bool:
     """Return whether this run filename is already represented in the stores."""
     path = Path(csv_file)
@@ -936,6 +949,12 @@ def extract_data_from_file(full_file_path: str) -> RunData | None:  # noqa: PLR0
         # 4.75 Overwatch into 4.8.
         horizontal_sens = round(horizontal_sens, CM360_DECIMAL_PLACES)
 
+    if not _is_challenge_file(Path(full_file_path)):
+        # The game writes freeplay's file too with Statistics Export on
+        # Always, and its ``Challenge Start:`` is left over from the last
+        # challenge. In range, it would give the run a length it didn't have
+        # and could hold a session together across a break that ends it.
+        raw_challenge_start = None
     run_start, run_length = _run_start_and_length(
         datetime_object, raw_challenge_start, raw_pause_duration
     )

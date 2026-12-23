@@ -130,7 +130,8 @@ consume the batch in three steps: `forward_run_events` writes the summary,
 `reach_scenario` moves the two dropdowns from it, and `generate_graph`
 rebuilds once both have settled. Its run list and its latest-run card are
 rebuilt for every batch, on whatever scenario, since a run on another one
-can change a session row's counts and which session the card's run is in:
+can change a session row's counts, and one that lands late can join the
+card's session to another:
 the same answer of
 `forward_run_events` also writes the id of the batch's newest run, which
 `build_run_list_rows` and `show_latest_run` take as an `Input`.
@@ -550,9 +551,9 @@ flowchart LR
   The first column (`_top_row`, `_dropdown_column`) is a
   wrapping row of the dropdowns' column, the scenario note card, and a
   `run-history-score-pair` wrapper holding Scenario Stats then the PB card.
-  The wrapper carries `margin-left: auto`, so spare room sits before both
-  scores and they wrap together to the column's right end, beside the
-  latest-run card. At a page area of 900px or less both wrappers become
+  The note card takes the line's spare room, and the wrapper carries
+  `margin-left: auto`, so the scores wrap together to the column's right end,
+  beside the latest-run card. At a page area of 900px or less both wrappers become
   `display: contents`, leaving one wrapping row in DOM order. Each dropdown's
   field is a grid in which the Select's own box lays out nothing, so the
   stylesheet places the Select's siblings, never in its label: the link on the playlist filter label's line,
@@ -640,8 +641,8 @@ flowchart LR
   size alone to the New PB stars and the latest run's ring. Before it,
   `apply_graph_appearance` recolors the typical score's line and bands for
   the theme (`plot_service.apply_typical_score_colors`).
-  The Scenario Stats card (the typical-score lead, Category and Total runs,
-  or "No scenario selected") is built
+  The Scenario Stats card (the typical-score lead, Category and the
+  scenario's time in runs, or "No scenario selected") is built
   by `components/scenario_stats.py` from this page's `SCENARIO_STATS_IDS`, and
   `register_scenario_stats` wires that module's callbacks to the same ids.
   The PB card, with Position as its leaderboard line, is built the same way
@@ -684,9 +685,11 @@ flowchart LR
   it.
   The latest-run card is `components/latest_run_card.py`'s, and the page holds
   the callback that writes it, `show_latest_run`. It takes the same store for
-  every batch, the scenario dropdown, the Score threshold percentage, the
-  session store, and the date store as `Input`s, so it runs on the page load
-  and waits for the selection as the list does. The card reports the
+  every batch, the scenario dropdown, the Score threshold percentage, and the
+  date store as `Input`s, so it runs on the page load
+  and waits for the selection as the list does. It doesn't take the session
+  store: nothing on the card changes when a session ends, and rewriting it
+  would close an open hover. The card reports the
   selected scenario's latest run: `latest_run_from_store` copies the run
   store once and works out from that copy both the card's run and the
   newest run on any scenario, whose presence helps choose the card's empty
@@ -1032,16 +1035,19 @@ flowchart LR
   is empty while the user is clearing it, and holds it to the field's range,
   `SCORE_THRESHOLD_PERCENTAGE_MIN` to `SCORE_THRESHOLD_PERCENTAGE_MAX`.
 - `components/scenario_stats.py` — the Scenario Stats card: the typical-score
-  lead and its recency readout, Category and Total runs, or "No scenario
-  selected" with nothing selected. A page
+  lead and its recency readout, Category and the scenario's time in runs, or
+  "No scenario selected" with nothing selected. A page
   fills in a `ScenarioStatsIds`: an id for each component the card builds,
   plus the page's own run-events store, scenario dropdown, and playlist
   filter and 30-second interval, which the card only reads. It puts
   `scenario_stats_panel()` in its
   layout and calls `register_scenario_stats()` with the ids once, at import,
-  which registers `get_scenario_category`, `get_scenario_num_runs` and
-  `get_scenario_typical_score`. The count and no-selection visibility are
-  written together. The lead takes one `get_all_runs()` snapshot, splits
+  which registers `get_scenario_category`, `get_scenario_time_in_runs` and
+  `get_scenario_typical_score`. The time in runs, its line's visibility and
+  the no-selection line's are written together. The time and its run count
+  come from one `get_runs_newest_first()` copy, through
+  `play_sessions.time_in_runs()`, and are drawn by the latest-run card's
+  `time_in_runs_readout()`. The lead takes one `get_all_runs()` snapshot, splits
   its sessions, builds the scenario's newest typical score, and judges its
   recency with the app's clock. It reads its current rendered content as
   State and returns `no_update` for unchanged content, preserving a held
@@ -1190,17 +1196,19 @@ flowchart LR
   selected scenario to the text the card shows for that scenario's latest
   run, its last in the newest session that holds one: when it ended, which
   the page's script words as an age, its score, one badge, its percentage of
-  the PB it was chasing or a new PB's gain, one line with its number in its
-  session, which names an older session as the run list names its row, and
-  the time on its scenario there, and its cm/360 and hit accuracy.
+  the PB it was chasing or a new PB's gain, its scenario's time in runs in
+  its session with that session's name as the run list names its row, and its
+  cm/360 and hit accuracy.
   `sensitivity_and_accuracy()` words that last line for this card and the
   PB card's, so the two read alike.
   It judges the run with `score_threshold.judge_run()` from what
   `run_marks.what_runs_chased()` works out, as the run list does, and prints
   the percentage with `shown_percentage()`. A run nothing
   judges is measured against a goal of 100 for its percentage alone. The time
-  on the scenario is the sum of its visits in the session, and reads as
-  unknown where a visit's first run has no usable start.
+  is `play_sessions.time_in_runs()` over the scenario's runs in the session.
+  `time_in_runs_readout()` draws a time in runs with its hover, here and in
+  Scenario Stats, worded by `utilities.format_time_in_runs()`. Its tab stop is
+  the box dmc wraps the text in, which is what the tooltip describes.
   `latest_run_from_store()` copies the store once and returns the card's run
   with the id of the newest run on any scenario. The latter only tells the
   card's empty-state logic whether the store has runs. The page writes the
@@ -1281,7 +1289,9 @@ flowchart LR
   name is how its performance file is found. Every run may also carry
   `RunData.run_start` and `RunData.run_length`, read from the file's
   `Challenge Start:` and `Pause Duration:`, both `None` together when the
-  file gives no usable start. `MAX_RUN_LENGTH`, the longest length the parser
+  file gives no usable start, or when its name says it is freeplay's
+  ([decision log](decision_log/2026/2026-12-22-a-runs-time-is-its-play-time.md)).
+  `MAX_RUN_LENGTH`, the longest length the parser
   trusts, is derived from the play session limit so it can never exceed it
   ([decision log](decision_log/2026/2026-10-11-a-session-ends-after-a-break-of-more-than-30-minutes.md)).
   `get_runs_newest_first` hands
@@ -1441,8 +1451,13 @@ flowchart LR
   every play session and the current time, and `split_into_scenario_visits`
   splits one play session. `PlaySession` and `ScenarioVisit` are frozen
   tuples of runs with a start and an end, and nothing is stored.
+  `time_in_runs` adds up the lengths of any set of runs into a `TimeInRuns`:
+  the unrounded seconds, the run count, and how many runs have no length. It
+  adds half a second a run when every run has a length, so a wider total calls
+  it on all of its runs and never adds up results
+  ([decision log](decision_log/2026/2026-12-22-a-total-of-runs-gains-half-a-second-a-run-when-every-run-has-a-length.md)).
   `in_play_order` is that sort by itself, which the Run History chart also
-  asks for. The Run History page's run list calls the other three, through
+  asks for. The Run History page's run list calls the first three, through
   `components/run_history_list.py`, and the chart splits its copy of the run
   store with `split_into_play_sessions` for the typical score.
   Rules in [specs/sessions.md](specs/sessions.md)
@@ -1805,7 +1820,8 @@ flowchart LR
 | The Run History page's run list: its rows, its two views, when it is rebuilt, or how a grid is made to read as a tree | `components/run_history_list.py` for the rows (`build_run_list`, `build_session_tree`), the grid, its options, and the jump (`jump_to_session`); `assets/runHistoryList.js` for what the browser does with them; `pages/run_history.py` for `build_run_list_rows` and `track_session_in_progress`; `components/run_marks.py` for the check and the star; `components/scenario_selection.py` (`reach_the_scenario_asked_for`) for a scenario's name pressed in the tree |
 | The Run History page's latest-run card, the ring on the latest point, or the highlighted row | `components/latest_run_card.py` for what the card shows (`latest_run`) and how it is drawn; `pages/run_history.py` for `show_latest_run` and the `run-history-latest-run` store; `components/chart_options.py` (`apply_graph_appearance_ringing_latest_run`) and `plot/plot_service.py` (`show_latest_run_ring`) for the ring; `components/run_history_list.py` (`rowClassRules`) for the row |
 | CSV parsing or the in-memory stores | `kovaaks/data_service.py` |
-| What a session or a visit is, or how a run's start and length are read | `kovaaks/play_sessions.py` for the session limit and the three pure functions; `kovaaks/data_service.py` (`_run_start_and_length`) for the two fields; the rules are in `docs/specs/sessions.md` |
+| What a session or a visit is, or how a run's start and length are read | `kovaaks/play_sessions.py` for the session limit and the three pure functions; `kovaaks/data_service.py` (`_run_start_and_length`, and `_is_challenge_file` for freeplay) for the two fields; the rules are in `docs/specs/sessions.md` |
+| A time in runs, its half second, or its wording | `kovaaks/play_sessions.py` (`time_in_runs`) for the total; `utilities/utilities.py` (`format_time_in_runs`) for the words; `components/latest_run_card.py` (`time_in_runs_readout`) for the hover both cards share; the rules are in `docs/specs/sessions.md` |
 | How a time-scored scenario is recognized, or the pace math | `kovaaks/performance_file.py` for the file reader and the countdown check; `kovaaks/time_scored_service.py` for which file decides and which scores are eligible; `kovaaks/pace.py` for the formulas; the rules are in `docs/specs/run_history.md` |
 | A KovaaK's endpoint, rank logic, or caching | `kovaaks/api_service.py` (+ `docs/kovaaks_api_notes.md`) |
 | Background playlist percentile cache warming | `kovaaks/percentile_warmup_service.py` + status/interval wiring in `pages/playlists.py` |

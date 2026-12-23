@@ -6,11 +6,14 @@ import pytest
 from source.kovaaks.data_models import RunData
 from source.kovaaks.play_sessions import (
     PlaySession,
+    TimeInRuns,
     find_play_session_in_progress,
     in_play_order,
     split_into_play_sessions,
     split_into_scenario_visits,
+    time_in_runs,
 )
+from source.utilities.utilities import format_time_in_runs
 
 TEN = datetime(2026, 5, 1, 10, 0, 0)
 
@@ -445,3 +448,88 @@ def test_a_visit_never_crosses_from_one_session_into_the_next() -> None:
         [visit.runs for visit in split_into_scenario_visits(session)]
         for session in play_sessions
     ] == [[(first,)], [(second,)]]
+
+
+# --- Time in runs -------------------------------------------------------------
+
+
+def test_no_runs_have_no_time_in_runs() -> None:
+    assert time_in_runs([]) == TimeInRuns(seconds=0, run_count=0, without_length=0)
+
+
+def test_a_total_whose_runs_all_have_a_length_gains_half_a_second_each() -> None:
+    """What each run's file name drops on average. The runs keep their lengths."""
+    first = _run(TEN, seconds=59.486)
+    second = _after(first, 600, seconds=61.25)
+
+    total = time_in_runs([first, second])
+
+    assert total == TimeInRuns(seconds=121.736, run_count=2, without_length=0)
+    assert first.run_length == timedelta(seconds=59.486)
+
+
+def test_a_total_that_holds_a_run_with_no_length_is_the_plain_sum() -> None:
+    runs = [_run(TEN), _run(TEN + timedelta(minutes=2), seconds=None)]
+
+    assert time_in_runs(runs) == TimeInRuns(seconds=60, run_count=2, without_length=1)
+
+
+def test_time_in_runs_leaves_out_pauses_and_the_breaks_between_runs() -> None:
+    """A session's length counts both."""
+    first = _run(TEN, paused=240)
+    second = _after(first, 600)
+
+    (play_session,) = split_into_play_sessions([first, second])
+
+    assert play_session.length == timedelta(seconds=960)
+    assert time_in_runs(play_session.runs).seconds == 121
+
+
+def _runs_of(count: int, seconds: float | None, scenario: str = "1w4ts") -> list:
+    return [
+        _run(TEN + timedelta(minutes=2 * order), seconds=seconds, scenario=scenario)
+        for order in range(count)
+    ]
+
+
+def test_474_one_minute_runs_read_474_minutes() -> None:
+    """The plain sum is 7 hr 50 min, four minutes under the run count."""
+    total = time_in_runs(_runs_of(474, 59.5))
+
+    assert format_time_in_runs(total) == "7 hr 54 min in 474 runs"
+
+
+@pytest.mark.parametrize(
+    ("known", "expected"),
+    [
+        ([], "unknown time in 1 run"),
+        ([59.7], "unknown time in 2 runs"),
+        ([60.3], "at least 1 min in 2 runs"),
+        ([90], "at least 1 min in 2 runs"),
+        ([59.9] * 200, "at least 3 hr 19 min in 201 runs"),
+    ],
+)
+def test_beside_a_run_with_no_length_a_time_reads_as_a_minimum(
+    known: list[float], expected: str
+) -> None:
+    """The half second would have put 59.7 seconds, and the 200 runs, a minute higher."""
+    runs = [_run(TEN, seconds=seconds) for seconds in [*known, None]]
+
+    assert format_time_in_runs(time_in_runs(runs)) == expected
+
+
+def test_a_wider_total_is_worked_out_from_its_own_runs() -> None:
+    """Two scenarios' totals don't add up to the total of both."""
+    complete = _runs_of(200, 59.9, scenario="Air Voltaic")
+    unknown = _runs_of(1, None)
+
+    readouts = [
+        format_time_in_runs(time_in_runs(runs))
+        for runs in (complete, unknown, [*complete, *unknown])
+    ]
+
+    assert readouts == [
+        "3 hr 21 min in 200 runs",
+        "unknown time in 1 run",
+        "at least 3 hr 19 min in 201 runs",
+    ]

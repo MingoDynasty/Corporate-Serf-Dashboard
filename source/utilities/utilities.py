@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from source.kovaaks.data_models import RecordedSensitivity, RunData
+    from source.kovaaks.play_sessions import TimeInRuns
 
 # Abbreviated English month names, hardcoded so the absolute-timestamp format is
 # locale-independent (``%b``/``calendar.month_abbr`` follow the process locale).
@@ -198,9 +199,40 @@ def format_elapsed_duration(seconds: float) -> str:
     minutes = math.floor(seconds / 60 + 0.5)
     if minutes < 1:
         return "<1 min"
+    return _hours_and_minutes(minutes)
+
+
+def _hours_and_minutes(minutes: int) -> str:
+    """Write a whole number of minutes, one or more, as ``1 hr 6 min``."""
     hours, remainder = divmod(minutes, 60)
     if not hours:
         return f"{minutes} min"
     if not remainder:
         return f"{hours} hr"
     return f"{hours} hr {remainder} min"
+
+
+def format_count(count: int, noun: str) -> str:
+    """Word a count with its noun: ``1 run``, ``47 runs``, ``1,204 runs``."""
+    return f"{count:,} {noun}" if count == 1 else f"{count:,} {noun}s"
+
+
+def format_time_in_runs(total: TimeInRuns) -> str:
+    """Word a time in runs with its run count, such as ``3 hr 8 min in 188 runs``.
+
+    With a length for every run, the time is ``format_elapsed_duration``'s.
+    With any run of no length it is a minimum: ``at least`` and the whole
+    minutes gone by, because rounding 90 seconds up to 2 minutes would claim
+    time nothing recorded. Under a minute recorded then reads ``unknown
+    time``. The count always includes the runs with no length. No runs read
+    as nothing at all.
+    """
+    if not total.run_count:
+        return ""
+    if total.is_unknown:
+        time = "unknown time"
+    elif total.without_length:
+        time = f"at least {_hours_and_minutes(math.floor(total.seconds / 60))}"
+    else:
+        time = format_elapsed_duration(total.seconds)
+    return f"{time} in {format_count(total.run_count, 'run')}"

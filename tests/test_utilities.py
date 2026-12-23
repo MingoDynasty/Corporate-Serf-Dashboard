@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 
+from source.kovaaks.play_sessions import TimeInRuns
 from source.utilities.stopwatch import Stopwatch
 from source.utilities.utilities import (
     format_absolute_timestamp,
@@ -13,6 +14,7 @@ from source.utilities.utilities import (
     format_score,
     format_short_date,
     format_short_timestamp,
+    format_time_in_runs,
     format_time_of_day,
 )
 
@@ -122,6 +124,34 @@ def test_format_elapsed_duration_rounds_to_the_nearest_minute(
     seconds: float, expected: str
 ) -> None:
     assert format_elapsed_duration(seconds) == expected
+
+
+@pytest.mark.parametrize(
+    ("total", "expected"),
+    [
+        # Every run with a length: the nearest minute.
+        (TimeInRuns(29.9, 1, 0), "<1 min in 1 run"),
+        (TimeInRuns(30, 1, 0), "1 min in 1 run"),
+        (TimeInRuns(11_280, 188, 0), "3 hr 8 min in 188 runs"),
+        (TimeInRuns(3_600, 60, 0), "1 hr in 60 runs"),
+        (TimeInRuns(74_040, 1_234, 0), "20 hr 34 min in 1,234 runs"),
+        # A run with no length: the whole minutes gone by, never rounded up.
+        (TimeInRuns(60, 2, 1), "at least 1 min in 2 runs"),
+        (TimeInRuns(119.999999, 3, 1), "at least 1 min in 3 runs"),
+        (TimeInRuns(120, 3, 1), "at least 2 min in 3 runs"),
+        (TimeInRuns(3_599.9, 74, 17), "at least 59 min in 74 runs"),
+        (TimeInRuns(74_099.9, 1_234, 1), "at least 20 hr 34 min in 1,234 runs"),
+        (TimeInRuns(59.999999, 2, 1), "unknown time in 2 runs"),
+        (TimeInRuns(0, 22, 22), "unknown time in 22 runs"),
+        (TimeInRuns(0, 1, 1), "unknown time in 1 run"),
+        # No runs: nothing to show.
+        (TimeInRuns(0, 0, 0), ""),
+    ],
+)
+def test_format_time_in_runs_words_each_form_with_its_run_count(
+    total: TimeInRuns, expected: str
+) -> None:
+    assert format_time_in_runs(total) == expected
 
 
 @pytest.mark.parametrize(

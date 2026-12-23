@@ -29,6 +29,7 @@ from source.components.latest_run_card import (  # noqa: E402
 from source.components.run_history_list import (  # noqa: E402
     SESSION_ROW,
     build_run_list,
+    build_session_tree,
     run_id,
 )
 from source.components.run_marks import mark_runs, what_runs_chased  # noqa: E402
@@ -38,7 +39,7 @@ from source.components.score_threshold import (  # noqa: E402
     shown_percentage,
 )
 from source.kovaaks.data_models import RunData  # noqa: E402
-from source.kovaaks.play_sessions import in_play_order  # noqa: E402
+from source.kovaaks.play_sessions import TimeInRuns, in_play_order  # noqa: E402
 from source.kovaaks.time_scored_service import PaceBasis  # noqa: E402
 from source.pages import playlist_scenarios  # noqa: E402
 from tests.rendered_text import rendered_text  # noqa: E402
@@ -724,183 +725,202 @@ def test_the_value_is_formatted_as_the_scenario_table_formats_a_typical_score():
 
 # --- The session line ----------------------------------------------------------
 
+LEAVES_OUT = (
+    "Time in runs leaves out pauses, restarts, freeplay and breaks between runs."
+)
+
+
+def _session_div(shown: LatestRun) -> html.Div:
+    return latest_run_card_content(shown, A, True).body[-2]
+
 
 def _line(shown: LatestRun) -> str:
-    """Read the card's session line: the run in its session, then its time."""
-    return shown.session
+    """Read the card's session line as it is drawn."""
+    return rendered_text(_session_div(shown))
+
+
+def _hover(shown: LatestRun) -> list[str]:
+    """Read the session line's hover, one string per paragraph."""
+    _label, readout = _session_div(shown).children
+    return [rendered_text(paragraph) for paragraph in readout.label]
 
 
 def _visits() -> list[RunData]:
-    """Two visits to A with a visit to B between them, in one session.
+    """Two visits to A with a 10-minute run of B between them, in one session.
 
-    The first visit runs from 9:45 to 9:50 PM and the second from 9:59 to
-    10:06 PM, each from its first run's start to its last run's end.
+    A's four runs take a minute each, with breaks between them: its two
+    visits span 12 minutes from first start to last end.
     """
     return [
         _run(A, EVENING + timedelta(minutes=1)),
         _run(A, EVENING + timedelta(minutes=5)),
-        _run(B, EVENING + timedelta(minutes=10)),
-        _run(A, EVENING + timedelta(minutes=15)),
-        _run(A, EVENING + timedelta(minutes=21)),
+        _run(B, EVENING + timedelta(minutes=16), length=timedelta(minutes=10)),
+        _run(A, EVENING + timedelta(minutes=17)),
+        _run(A, EVENING + timedelta(minutes=23)),
     ]
 
 
-def test_the_run_is_numbered_and_the_scenarios_visits_are_summed_on_one_line():
-    """The breaks inside a visit count, and the time on another scenario does not."""
-    assert _line(_shown(_visits())) == "Run 4 this session · 12 min on this scenario"
+def test_the_line_is_the_scenarios_time_in_runs_over_every_return_to_it():
+    """Neither the breaks nor the time on another scenario counts."""
+    shown = _shown(_visits())
+
+    assert _line(shown) == "Session: 4 min in 4 runs"
+    assert _hover(shown) == [
+        "4 runs on this scenario · Oct 4, 9:45 PM session",
+        LEAVES_OUT,
+    ]
 
 
-def test_the_number_counts_this_scenarios_runs_in_the_runs_own_session_only():
+def test_only_runs_in_the_latest_runs_session_count():
     earlier_session = [
         _run(A, EVENING - timedelta(hours=3)),
         _run(A, EVENING - timedelta(hours=3) + timedelta(minutes=2)),
     ]
 
-    assert (
-        _line(_shown([*earlier_session, *_visits()]))
-        == "Run 4 this session · 12 min on this scenario"
-    )
+    assert _line(_shown([*earlier_session, *_visits()])) == "Session: 4 min in 4 runs"
 
 
-def test_the_run_is_its_scenarios_last_in_the_session_and_not_the_sessions_last():
-    """Another scenario played after it changes neither line."""
+def test_another_scenario_played_after_the_run_changes_nothing():
     runs = [*_visits(), _run(B, EVENING + timedelta(minutes=25))]
 
     shown = _shown(runs, scenario=A)
 
     assert shown.run_id == run_id(runs[4])
-    assert _line(shown) == "Run 4 this session · 12 min on this scenario"
+    assert _line(shown) == "Session: 4 min in 4 runs"
 
 
-@pytest.mark.parametrize(
-    ("seconds", "time"),
-    [
-        (15, "<1 min"),
-        (45, "1 min"),
-        # A run of 60 seconds measures a little under 60: its start is
-        # written to the millisecond and its end is a whole second.
-        (59.9, "1 min"),
-    ],
-)
-def test_the_time_on_a_scenario_rounds_to_the_nearest_minute(seconds, time):
-    runs = [_run(A, EVENING, length=timedelta(seconds=seconds))]
+def test_one_run_is_singular_in_the_line_and_its_hover():
+    shown = _shown([_run(A, EVENING)])
 
-    assert _line(_shown(runs)) == f"Run 1 this session · {time} on this scenario"
+    assert _line(shown) == "Session: 1 min in 1 run"
+    assert _hover(shown) == [
+        "1 run on this scenario · Oct 4, 9:44 PM session",
+        LEAVES_OUT,
+    ]
 
 
-@pytest.mark.parametrize(
-    ("since_the_run", "which"),
-    [
-        (timedelta(0), "this session"),
-        (timedelta(minutes=30), "this session"),
-        (timedelta(minutes=30, seconds=1), "last session"),
-        (timedelta(days=3), "last session"),
-    ],
-)
-def test_once_the_session_has_ended_the_line_says_last_session(since_the_run, which):
+def test_a_session_under_30_seconds_reads_under_a_minute():
+    runs = [_run(A, EVENING, length=timedelta(seconds=15))]
+
+    assert _line(_shown(runs)) == "Session: <1 min in 1 run"
+
+
+def test_the_line_and_its_hover_stay_the_same_when_the_session_ends():
     runs = _visits()
-    now = runs[-1].datetime_object + since_the_run
+    ended = runs[-1].datetime_object
 
-    assert _line(_shown(runs, now=now)) == f"Run 4 {which} · 12 min on this scenario"
-
-
-def test_a_visit_whose_first_run_has_no_usable_start_reads_as_time_unknown():
-    """Counted from the run's end, one long run would read as under a minute."""
-    one_long_run = [_run(A, EVENING, length=None)]
-
-    assert (
-        _line(_shown(one_long_run))
-        == "Run 1 this session · Time on this scenario unknown"
-    )
-    assert (
-        _line(_shown(one_long_run, now=EVENING + timedelta(hours=2)))
-        == "Run 1 last session · Time on this scenario unknown"
+    during, after, days_on = (
+        _shown(runs, now=ended + since)
+        for since in (timedelta(0), timedelta(minutes=30, seconds=1), timedelta(days=3))
     )
 
+    assert _line(during) == _line(after) == _line(days_on)
+    assert _hover(during) == _hover(after) == _hover(days_on)
 
-@pytest.mark.parametrize("without_a_start", [0, 3])
-def test_the_time_is_unknown_when_any_visits_first_run_has_no_usable_start(
-    without_a_start,
-):
-    """The run's number stays, and no number is given for the time."""
+
+def test_a_run_with_no_length_makes_the_time_a_minimum_and_still_counts():
+    """The other three come to 3 minutes, whichever run of a visit it is."""
+    for order in (0, 1, 3, 4):
+        runs = _visits()
+        runs[order] = _run(A, runs[order].datetime_object, length=None)
+
+        shown = _shown(runs)
+
+        assert _line(shown) == "Session: at least 3 min in 4 runs"
+        assert _hover(shown)[1:] == [
+            LEAVES_OUT,
+            "1 run has no recorded length, so this is a minimum.",
+        ]
+
+
+def test_two_runs_with_no_length_are_plural_in_the_hover():
     runs = _visits()
-    broken = runs[without_a_start]
-    runs[without_a_start] = _run(A, broken.datetime_object, length=None)
+    for order in (0, 4):
+        runs[order] = _run(A, runs[order].datetime_object, length=None)
 
-    line = _line(_shown(runs))
-
-    assert line == "Run 4 this session · Time on this scenario unknown"
-    assert not re.search(r"\d+ (min|hr)", line)
-
-
-def test_a_later_run_of_a_visit_with_no_usable_start_leaves_the_time_known():
-    """A visit is timed from its first run's start to its last run's end."""
-    runs = _visits()
-    runs[1] = _run(A, runs[1].datetime_object, length=None)
-    runs[4] = _run(A, runs[4].datetime_object, length=None)
-
-    assert _line(_shown(runs)) == "Run 4 this session · 12 min on this scenario"
+    assert _hover(_shown(runs))[-1] == (
+        "2 runs have no recorded length, so this is a minimum."
+    )
 
 
-def test_a_visit_to_another_scenario_with_no_usable_start_leaves_the_time_known():
+def test_a_session_with_no_length_recorded_reads_unknown_time():
+    one = _shown([_run(A, EVENING, length=None)])
+    two = _shown(_scored(100.0, 101.0, length=None))
+
+    assert _line(one) == "Session: unknown time in 1 run"
+    assert _hover(one) == [
+        "1 run on this scenario · Oct 4, 9:45 PM session",
+        LEAVES_OUT,
+        "1 run has no recorded length, so the total isn't known.",
+    ]
+    assert _line(two) == "Session: unknown time in 2 runs"
+    assert _hover(two)[-1] == (
+        "2 runs have no recorded length, so the total isn't known."
+    )
+
+
+def test_a_run_of_another_scenario_with_no_length_leaves_the_time_complete():
     runs = _visits()
     runs[2] = _run(B, runs[2].datetime_object, length=None)
 
-    assert _line(_shown(runs)) == "Run 4 this session · 12 min on this scenario"
+    assert _line(_shown(runs)) == "Session: 4 min in 4 runs"
 
 
-# --- An older session's name ---------------------------------------------------
+def test_the_readout_is_a_hover_target_a_keyboard_reaches_on_its_box():
+    """The tooltip describes the box dmc wraps the text in, so the box takes focus.
+
+    What focus reads there is checked in a browser, in
+    ``tests/test_run_history_hover_browser.py``.
+    """
+    _label, readout = _session_div(_shown(_visits())).children
+
+    assert readout.events == {"hover": True, "focus": True, "touch": True}
+    assert readout.boxWrapperProps == {
+        "className": "run-history-card-time-target",
+        "tabIndex": 0,
+    }
+    assert readout.children.className == "cell-tooltip-affordance"
+    assert getattr(readout.children, "tabIndex", None) is None
 
 
-def _listed_name(
+# --- The session's name in the hover -------------------------------------------
+
+
+def _listed_names(
     runs: list[RunData], scenario: str, first_run: RunData, now: datetime
-) -> str:
-    """Read the name the run list gives the session that ``first_run`` begins."""
-    model = build_run_list(runs, scenario, 30, now, _marks(runs, scenario))
-    session_id = f"s:{run_id(first_run)}"
-    (row,) = (row for row in model["rows"] if row["id"] == session_id)
-    assert row["kind"] == SESSION_ROW
-    return row["name"]
+) -> set[str]:
+    """Read the names both list views give the session that ``first_run`` begins."""
+    marks = {
+        run: mark
+        for played in {run.scenario for run in runs}
+        for run, mark in _marks(runs, played).items()
+    }
+    names = set()
+    for model in (
+        build_run_list(runs, scenario, 30, now, _marks(runs, scenario)),
+        build_session_tree(runs, scenario, 30, now, marks),
+    ):
+        session_id = f"s:{run_id(first_run)}"
+        (row,) = (row for row in model["rows"] if row["id"] == session_id)
+        assert row["kind"] == SESSION_ROW
+        names.add(row["name"])
+    return names
 
 
-@pytest.mark.parametrize(
-    "since_the_newest",
-    [
-        # The newest session is still in progress.
-        timedelta(0),
-        # It has ended: it is "last session", and an older one is still named.
-        timedelta(days=3),
-    ],
-)
-def test_a_run_in_an_older_session_names_it_as_the_run_list_names_its_row(
-    since_the_newest,
-):
-    """An older session the same day as the newest is named, never "last session"."""
+def test_an_older_session_is_named_as_the_run_list_names_its_row():
     older = [
         _run(A, datetime(2026, 10, 4, 14, 1)),
         _run(A, datetime(2026, 10, 4, 14, 6), score=120.0),
     ]
-    newest = [_run(B, EVENING), _run(B, EVENING + timedelta(minutes=4))]
-    runs = [*older, *newest]
-    now = newest[-1].datetime_object + since_the_newest
+    runs = [*older, _run(B, EVENING), _run(B, EVENING + timedelta(minutes=4))]
+    now = EVENING + timedelta(minutes=4)
 
     shown = _shown(runs, scenario=A, now=now)
 
     assert shown.run_id == run_id(older[1])
-    assert _line(shown) == "Run 2 (Oct 4, 2:00 PM session) · 6 min on this scenario"
-    assert _listed_name(runs, A, older[0], now) == "Oct 4, 2:00 PM"
-
-
-def test_a_session_from_an_earlier_year_is_named_with_its_year():
-    older = [_run(A, datetime(2025, 12, 30, 21, 46))]
-    newest = [_run(B, datetime(2026, 1, 2, 9, 0))]
-    runs = [*older, *newest]
-    now = datetime(2026, 1, 2, 9, 1)
-
-    assert _line(_shown(runs, scenario=A, now=now)) == (
-        "Run 1 (Dec 30, 2025, 9:45 PM session) · 1 min on this scenario"
-    )
-    assert _listed_name(runs, A, older[0], now) == "Dec 30, 2025, 9:45 PM"
+    assert _line(shown) == "Session: 2 min in 2 runs"
+    assert _hover(shown)[0] == "2 runs on this scenario · Oct 4, 2:00 PM session"
+    assert _listed_names(runs, A, older[0], now) == {"Oct 4, 2:00 PM"}
 
 
 def test_the_year_joins_the_name_once_the_date_moves_into_a_new_year():
@@ -909,26 +929,39 @@ def test_the_year_joins_the_name_once_the_date_moves_into_a_new_year():
         _run(A, datetime(2025, 12, 30, 21, 46)),
         _run(B, datetime(2025, 12, 31, 9, 0)),
     ]
+    new_year = datetime(2026, 1, 1, 0, 0)
 
-    before = _shown(runs, scenario=A, now=datetime(2025, 12, 31, 23, 59))
-    after = _shown(runs, scenario=A, now=datetime(2026, 1, 1, 0, 0))
+    before = _shown(runs, scenario=A, now=new_year - timedelta(minutes=1))
+    after = _shown(runs, scenario=A, now=new_year)
 
-    assert before.session == "Run 1 (Dec 30, 9:45 PM session) · 1 min on this scenario"
-    assert after.session == (
-        "Run 1 (Dec 30, 2025, 9:45 PM session) · 1 min on this scenario"
-    )
+    assert _hover(before)[0] == "1 run on this scenario · Dec 30, 9:45 PM session"
+    assert _hover(after)[0] == "1 run on this scenario · Dec 30, 2025, 9:45 PM session"
+    assert _listed_names(runs, A, runs[0], new_year) == {"Dec 30, 2025, 9:45 PM"}
 
 
-def test_an_older_session_whose_first_run_has_no_usable_start_is_named_by_its_end():
+def test_a_session_whose_first_run_has_no_usable_start_is_named_by_its_end():
     """As the run list names it: the session begins when that run ended."""
     older = [_run(A, datetime(2026, 10, 4, 14, 1), length=None)]
-    newest = [_run(B, EVENING)]
-    runs = [*older, *newest]
+    runs = [*older, _run(B, EVENING)]
 
-    assert _line(_shown(runs, scenario=A, now=EVENING)) == (
-        "Run 1 (Oct 4, 2:01 PM session) · Time on this scenario unknown"
-    )
-    assert _listed_name(runs, A, older[0], EVENING) == "Oct 4, 2:01 PM"
+    shown = _shown(runs, scenario=A, now=EVENING)
+
+    assert _hover(shown)[0] == "1 run on this scenario · Oct 4, 2:01 PM session"
+    assert _listed_names(runs, A, older[0], EVENING) == {"Oct 4, 2:01 PM"}
+
+
+def test_the_line_stands_when_the_list_does_not_hold_the_run():
+    """Under All scenarios a run older than the sessions loaded has no row."""
+    played = _visits()
+    newer = [_run(B, EVENING + timedelta(days=day)) for day in range(1, 32)]
+    runs = [*played, *newer]
+    now = newer[-1].datetime_object
+    marks = {**_marks(runs, A), **_marks(runs, B)}
+
+    tree = build_session_tree(runs, A, 30, now, marks)
+
+    assert f"s:{run_id(played[0])}" not in {row["id"] for row in tree["rows"]}
+    assert _line(_shown(runs, scenario=A, now=now)) == "Session: 4 min in 4 runs"
 
 
 # --- From the run store --------------------------------------------------------
@@ -1019,7 +1052,8 @@ LATEST = LatestRun(
     badge=CardBadge.THRESHOLD_PASSED,
     typical=None,
     pb_comparison="96.4% of PB",
-    session="Run 7 (Oct 4, 2:00 PM session) · 1 hr 6 min on this scenario",
+    session_time=TimeInRuns(seconds=3970, run_count=66, without_length=0),
+    session_name="Oct 4, 2:00 PM",
     sensitivity_and_accuracy="50 cm/360 · Accuracy 55.00%",
 )
 
@@ -1115,9 +1149,7 @@ def test_the_body_is_the_score_with_its_badge_then_three_lines():
     )
     assert rendered_text(comparison) == "96.4% of PB"
     assert comparison.className == latest_run_card.RESULT_CLASS
-    assert rendered_text(session) == (
-        "Run 7 (Oct 4, 2:00 PM session) · 1 hr 6 min on this scenario"
-    )
+    assert rendered_text(session) == "Session: 1 hr 6 min in 66 runs"
     assert rendered_text(last) == "50 cm/360 · Accuracy 55.00%"
     assert session.className == last.className == latest_run_card.QUIET_CLASS
 

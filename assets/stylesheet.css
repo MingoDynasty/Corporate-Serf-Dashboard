@@ -276,10 +276,10 @@ a.run-toast-link {
     min-width: 0;
 }
 
-/* Put spare room before both scores, so it never separates them. Keeping
-   them in one wrapping box also prevents the PB alone starting a new line
-   while the pair fits. End each inner line at the column edge if even the
-   pair must wrap. Default stretch keeps each card as tall as its line.
+/* On a line of its own the pair sits at the column's right end, by its left
+   margin. Keeping both in one wrapping box also prevents the PB alone starting
+   a new line while the pair fits. End each inner line at the column edge if
+   even the pair must wrap. Default stretch keeps each card as tall as its line.
    Match the note card's 132px floor so quiet score states keep that room
    when the pair moves to its own line. */
 .run-history-score-pair {
@@ -508,13 +508,15 @@ a.run-toast-link {
     line-height: 19px;
 }
 
-/* The typical phrase's hover: the value, and on an old value why it may
-   have been out of date, as two paragraphs. */
-.run-history-card-typical-hover p {
+/* The hovers of the typical phrase and of a time in runs, one paragraph per
+   sentence. */
+.run-history-card-typical-hover p,
+.time-in-runs-hover p {
     margin: 0 0 8px;
 }
 
-.run-history-card-typical-hover p:last-child {
+.run-history-card-typical-hover p:last-child,
+.time-in-runs-hover p:last-child {
     margin-bottom: 0;
 }
 
@@ -673,8 +675,9 @@ a.run-toast-link {
 }
 
 /* The scenario note card sits after the dropdowns, before both scores. It
-   takes the room the row leaves, from 240px, and stops at 800px so a line
-   stays readable on a wide screen: the rest sits before the score pair.
+   takes all the room the row leaves, from 240px, and so does its text. A cap
+   on either leaves room blank beside a note that has to scroll, and collapsing
+   the navbar then widens the blank instead of the note.
 
    While reading, what it shows is out of the flow, so the note's length
    never sets its box: it stretches to its line. A card alone on a wrapped
@@ -687,7 +690,6 @@ a.run-toast-link {
     display: flex;
     flex: 1 1 240px;
     flex-direction: column;
-    max-width: 800px;
     min-height: 132px;
     min-width: min(240px, 100%);
     position: relative;
@@ -805,7 +807,6 @@ a.run-toast-link {
 .run-history-note-text {
     font-size: var(--mantine-font-size-sm);
     line-height: 20px;
-    max-width: 75ch;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
 }
@@ -1882,13 +1883,13 @@ a.run-toast-link {
         display: contents;
     }
 
-    /* At its 380px minimum the comparison and the session line can each take
-       two lines, so the floor here holds that state: 12px above the first
-       line, as the top row's offset, and 12px under the last. The wide row
-       keeps 135px, since a higher floor there would raise the whole row. */
+    /* At its 380px minimum the comparison can take two lines, so the floor
+       here holds that state: 12px above the first line, as the top row's
+       offset, and 12px under the last. The wide row keeps 135px, since a
+       higher floor there would raise the whole row. */
     .run-history-card {
         flex: 1 1 380px;
-        min-height: 177px;
+        min-height: 159px;
     }
 
     .run-history-columns {

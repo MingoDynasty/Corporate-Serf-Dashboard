@@ -67,6 +67,7 @@ from source.kovaaks.play_sessions import (
 )
 from source.kovaaks.time_scored_service import get_version_pace_basis
 from source.utilities.utilities import (
+    format_count,
     format_elapsed_duration,
     format_percent,
     format_score,
@@ -112,8 +113,8 @@ NOT_PLAYED_TEXT = "Not played in this session"
 SHOW_OLDER_SESSIONS_LABEL = "Show older sessions"
 IN_PROGRESS_LABEL = "In progress"
 SESSION_LENGTH_HELP = (
-    "The length runs from the first run to the last run. It doesn't count the "
-    "time since your last run."
+    "The length runs from the first run to the last run, including pauses and "
+    "breaks between runs. It doesn't count the time since your last run."
 )
 ALL_SCENARIOS_HEADING = "All scenarios"
 ALL_SCENARIOS_GRID_NAME = "Runs of all scenarios, by session"
@@ -226,11 +227,6 @@ def empty_run_list(
         "grid_name": "",
         "empty": text,
     }
-
-
-def _count(count: int, noun: str) -> str:
-    """Word a count with its noun: ``1 run``, ``47 runs``, ``1,204 runs``."""
-    return f"{count:,} {noun}" if count == 1 else f"{count:,} {noun}s"
 
 
 def _check_text(mark: RunMark) -> str:
@@ -428,8 +424,8 @@ def _session_child_rows(  # noqa: PLR0913
                     "kind": DIVIDER_ROW,
                     "sid": session_id,
                     "text": (
-                        f"{_count(len(newer[1]), 'run')} on "
-                        f"{_count(len(scenarios_elsewhere), 'other scenario')}"
+                        f"{format_count(len(newer[1]), 'run')} on "
+                        f"{format_count(len(scenarios_elsewhere), 'other scenario')}"
                     ),
                 }
             )
@@ -490,7 +486,7 @@ def build_run_list(
     ]
     figures = [_figure_parts(played) for _, _, played in listed]
     counts = [
-        f"{len(played):,} of {_count(len(session.runs), 'run')}"
+        f"{len(played):,} of {format_count(len(session.runs), 'run')}"
         for _, session, played in listed
     ]
 
@@ -530,7 +526,7 @@ def build_run_list(
         "forced_open": [rows[0]["id"]],
         "session_limit": session_limit,
         "columns": _figure_columns(figures, counts),
-        "heading": f"{scenario} · {_count(scenario_run_count, 'run')}",
+        "heading": f"{scenario} · {format_count(scenario_run_count, 'run')}",
         "grid_name": f"Runs of {scenario}, by session",
         "empty": None,
     }
@@ -573,7 +569,7 @@ def _visit_rows(  # noqa: PLR0913
             "sid": session_id,
             "name": visit.scenario,
             "number": number,
-            "counts": _count(len(visit.runs), "run"),
+            "counts": format_count(len(visit.runs), "run"),
             "new_pb": any(marks[run].is_new_pb for run in visit.runs),
             "figures": _figures(visit.runs),
             "sel": selected_here,
@@ -662,8 +658,8 @@ def build_session_tree(
                 "length_help": is_first_row,
                 "new_pb": any(marks[run].is_new_pb for run in session.runs),
                 "counts": (
-                    f"{_count(len(session.runs), 'run')} · "
-                    f"{_count(len({run.scenario for run in session.runs}), 'scenario')}"
+                    f"{format_count(len(session.runs), 'run')} · "
+                    f"{format_count(len({run.scenario for run in session.runs}), 'scenario')}"
                 ),
             }
         )
@@ -704,7 +700,7 @@ def build_session_tree(
         "columns": None,
         "heading": (
             f"{ALL_SCENARIOS_HEADING} · "
-            f"{_count(sum(len(session.runs) for session in sessions), 'run')}"
+            f"{format_count(sum(len(session.runs) for session in sessions), 'run')}"
         ),
         "grid_name": ALL_SCENARIOS_GRID_NAME,
         "empty": None,

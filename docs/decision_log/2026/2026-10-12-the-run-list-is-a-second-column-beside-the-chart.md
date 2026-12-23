@@ -64,6 +64,11 @@ closed" holds until **Expand all** is pressed, and again after **Collapse
 all**. Which rows are open is still not remembered, a row the player closed is
 still not reopened by a later change of scenario, and the rest stands.
 
+**Superseded in part (2026-12-22).** [The two lengths' entry](2026-12-22-time-in-runs-and-session-length-each-have-their-own-total.md)
+rewords the length's hover: `The length runs from the first run to the last
+run, including pauses and breaks between runs. It doesn't count the time since
+your last run.` What each session row shows stands.
+
 **Rulings.** By the maintainer, 2026-10-12, on
 [PR #356](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/356):
 "I ratify the proposal." This entry is row R3, ratified as recommended.

@@ -144,6 +144,15 @@ the same form as the finished ones under it.
   *Problem solved:* "how is this session going?" needs the app to know what
   a session is, and so does nearly everything planned after it: time spent,
   the trend verdict, and the typical run.
+- **Time in runs** (Run History page, PR #492; design in #491). Scenario Stats
+  says how long the scenario's runs took and how many there were, such as
+  `Total: 3 hr 8 min in 188 runs`, and the latest-run card says the same for
+  the run's session. The time leaves out pauses, restarts, freeplay and the
+  breaks between runs, and an old run with no recorded length turns it into a
+  minimum. *Problem solved:* "how much have I played this?" had only a run
+  count for an answer, which can't say that a two-minute scenario took twice
+  as long. The latest-run card's time counted the breaks, so a long one could
+  make 31 minutes of runs read as over an hour.
 - **Older runs land on the same sensitivity axis.** Runs recorded on a game's
   own sensitivity scale are shown in cm/360 like everything else, with a
   chart hover that names the setting and DPI each was recorded at, and the
@@ -345,8 +354,8 @@ the same form as the finished ones under it.
 - **The target and result together on Run History** (PRs #380, #383 and #384;
   design in #379). The top row gives the selected
   scenario's personal best and its next rank's score a card beside the latest
-  run. The benchmark category and total run count stay together in Scenario
-  Stats, and the leaderboard percentile moves beside the PB.
+  run. The benchmark category and the scenario's total stay together in
+  Scenario Stats, and the leaderboard percentile moves beside the PB.
   *Problem solved:* the record to beat used to be only a chart line that
   could be hidden, the next rank was on another page, and the latest-run
   card spent most of its width on empty space. The two scores now compare
@@ -355,8 +364,8 @@ the same form as the finished ones under it.
   calculating it from a clock time.
 - **The latest-run card follows the selection** (Run History page, PR #391;
   design in #388). The latest-run card reports the selected scenario's
-  latest run, and a run from an older session names that session, such as
-  `Run 7 (Oct 16, 2:00 PM session)`. Last played left Scenario Stats, since
+  latest run, however old, and names its session on hover, such as
+  `Oct 16, 2:00 PM session`. Last played left Scenario Stats, since
   the card now says the same, and the run list's heading line left the
   screen, since the card names the scenario right above it. *Problem
   solved:* looking a scenario up before playing it set the PB card beside the

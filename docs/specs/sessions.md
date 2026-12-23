@@ -4,8 +4,8 @@ The app groups a player's runs into sessions: the runs separated by breaks of
 no more than 30 minutes. To measure a break it works out when each run began
 and how long it took, from two lines of the run's stats file. Inside a
 session it also finds each visit, the consecutive runs on one scenario.
-Run History names the session and shows a scenario's run position and total
-within it.
+Any set of runs also has a time in runs, their lengths added up without the
+breaks, which Run History shows for a scenario and for its latest session.
 
 Statements below describe what the app does today and link the
 [decision log](../decision_log/README.md) entry that set them. Rationale lives in
@@ -48,26 +48,20 @@ Two words are kept apart throughout. A **break** is time between runs. A
 - The latest-run card reports the selected scenario's latest run: its last
   run in the newest session that holds one
   ([2026-10-18](../decision_log/2026/2026-10-18-the-latest-run-card-reports-the-selected-scenarios-latest-run.md)).
-  Its third line gives the run's number among its scenario's runs in its
-  session, and its fourth the time spent on that scenario in the session:
-  the sum of the scenario's visits, each from its first run's start to its
-  last run's end. For the newest session it says "this session" while the
-  session is in progress and "last session" once it has ended (see
-  [In progress](#in-progress)). An older session is named as the list names
-  its row, by its first run's start, such as `Run 7 (Oct 16, 2:00 PM
-  session)`.
-- Where the first run of any of those visits has no usable start, the card
-  says the time on the scenario is unknown and gives no number. Such a visit
-  is counted from that run's end, so one long run would read as under a
-  minute (see [Run start and run length](#run-start-and-run-length)).
+  Its session line gives the scenario's [time in runs](#time-in-runs) in that
+  run's session and its run count, over every return to the scenario. The
+  line's hover names the session as the list names its row, by its first
+  run's start. The line reads the same while the session is in progress and
+  after it has ended ([TD4][card-time]).
+- Scenario Stats shows the scenario's time in runs over all of its runs, with
+  its run count ([TD3][stats-time]).
 - That page's chart plots a scenario's runs in the order sessions are split
   in (see [Sessions](#sessions)).
 - No toast or log line shows a session, a visit, a run's start, or a run's
   length.
 - A run's start and its run length are shown nowhere by themselves. They
   decide which session a run joins, a session's name and its length are read
-  from its first run's start, and the card's time on a scenario is read from
-  each visit's first run's start.
+  from its first run's start, and a time in runs adds run lengths up.
 
 ## Run start and run length
 
@@ -80,7 +74,9 @@ Two words are kept apart throughout. A **break** is time between runs. A
   crossed midnight ([2026-10-11][entry]).
 - The run length is the end minus the start, minus the file's
   `Pause Duration:` in seconds. A file with no `Pause Duration:` line
-  subtracts nothing ([2026-10-11][entry]).
+  subtracts nothing ([2026-10-11][entry]). It is real time, from the moment
+  the run's timer starts. The end is in whole seconds, so it reads up to a
+  second low ([TD1][play-time]).
 - A run length under 1 second or over 1,800 seconds is not trusted, and the
   run then has neither a start nor a length. Both ends of the range are
   trusted ([2026-10-11][entry]).
@@ -96,11 +92,19 @@ Two words are kept apart throughout. A **break** is time between runs. A
   `Pause Duration:` line whose value is missing, not a number, negative, or
   not finite. None of these costs the run: it loads, and joins a session by
   its end ([2026-10-11][entry]).
+- A freeplay file, which the game writes with its Statistics Export on Always,
+  gets neither a start nor a length, whatever its `Challenge Start:` reads,
+  because that line is left over from the last challenge. It is a file whose
+  name lacks ` - Challenge - ` directly before the timestamp, so a scenario
+  with those words inside its own name is read correctly. Freeplay on a
+  scenario whose name ends in ` - Challenge` can't be told from a challenge,
+  and may get a wrong length ([TD1][play-time]).
 - A run with no run length has an unknown length, never a length of zero
   ([Guiding principles](../roadmap.md#guiding-principles)).
 - A file that looks like a reset, with a start within a second of its end,
   is still a run. It has no start and no length
-  ([2026-10-11][entry]).
+  ([2026-10-11][entry]). With the game's Statistics Export on Always, a
+  restarted attempt writes one.
 - Neither field is stored. The run store is rebuilt from the stats folder at
   every start, and both are read again each time ([2026-10-11][entry]).
 
@@ -131,12 +135,39 @@ Two words are kept apart throughout. A **break** is time between runs. A
   run has no start. It ends at its last run's end
   ([2026-10-11][entry]).
 - Session length is the session's end minus its start, whether or not the
-  session is in progress. It includes the breaks between runs
-  ([2026-10-11][entry]).
+  session is in progress. It includes pauses and the breaks between runs
+  ([2026-10-11][entry]). When the first run has no start, it leaves out that
+  run's own time.
 - A session has no identity of its own. A view that needs a key for one uses
   the session's first run ([2026-10-11][entry]).
 - A session can cross midnight, and one day can hold several
   ([2026-10-11][entry]).
+
+## Time in runs
+
+- The time in runs of a set of runs is their run lengths added up. It leaves
+  out pauses, restarts, freeplay and the breaks between runs
+  ([TD2][two-totals]).
+- When every run of the set has a length, half a second is added for each run,
+  the average its file's name drops. When any run has none, the total is the
+  plain sum ([the half second][half-second]). No run's own length, start or
+  end changes, and no session length does.
+- **Invariant: a total is worked out from its own runs, never by adding up
+  other totals.** Whether a total gets the half seconds depends on every run
+  it holds, so the totals of two sets don't have to add up to the total of
+  both ([the half second][half-second]).
+- Wherever it shows, it is followed by the set's run count, which includes the
+  runs with no length ([the half second][half-second]):
+  - every run with a length: the nearest minute, as `3 hr 8 min in 188 runs`,
+    and `<1 min` for under 30 seconds;
+  - a run without one, and a minute or more recorded: the whole minutes gone
+    by, never rounded up, as `at least 56 min in 74 runs`;
+  - a run without one, and under a minute recorded: `unknown time in 22 runs`;
+  - no runs: nothing.
+- One run is `1 run`, and a count of 1,000 or more has a comma.
+- A total always says which of the two lengths it adds up, `in runs` or `in
+  sessions`, and the two are never divided into a share. No page shows time in
+  sessions yet ([TD2][two-totals]).
 
 ## In progress
 
@@ -203,6 +234,16 @@ as written. What follows is accepted ([2026-10-11][entry]).
 - A manual clock change, or a trip across time zones, does the same.
 
 [entry]: ../decision_log/2026/2026-10-11-a-session-ends-after-a-break-of-more-than-30-minutes.md
+
+[play-time]: ../decision_log/2026/2026-12-22-a-runs-time-is-its-play-time.md
+
+[two-totals]: ../decision_log/2026/2026-12-22-time-in-runs-and-session-length-each-have-their-own-total.md
+
+[half-second]: ../decision_log/2026/2026-12-22-a-total-of-runs-gains-half-a-second-a-run-when-every-run-has-a-length.md
+
+[stats-time]: ../decision_log/2026/2026-12-22-scenario-stats-shows-the-scenarios-time-in-runs-with-its-run-count.md
+
+[card-time]: ../decision_log/2026/2026-12-22-the-latest-run-card-shows-the-scenarios-time-in-runs-in-its-session.md
 
 [typical-card-value]: ../decision_log/2026/2026-10-18-scenario-stats-shows-the-newest-typical-score-at-any-age.md
 

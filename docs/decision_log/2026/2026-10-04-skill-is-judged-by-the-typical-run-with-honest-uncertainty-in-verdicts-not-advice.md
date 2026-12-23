@@ -13,6 +13,12 @@ history now builds sessions first.
 
 **Superseded in part (2026-10-21).** The Terms passage's working name is now [Typical score](2026-10-15-typical-score-uses-the-last-twenty-runs-and-counts-every-version.md) on screen, in the glossary and in code. D1, D2 and D3 stand; defining the figure does not authorize a later judgment to use a dimmed value without choosing its evidence bar.
 
+**Superseded in part (2026-12-22).** [On Run History's two cards the words and a hover label a minimum](2026-12-22-on-run-historys-two-cards-the-words-and-a-hover-label-a-minimum.md):
+D2 has a figure that can only be a minimum labelled one wherever it's shown.
+On Scenario Stats and the latest-run card, `in {n} runs` and the hover are now
+that label for time in runs. D2 stands everywhere else, Home included, and D1
+and D3 stand.
+
 **Ruling.** Ruled (user) 2026-10-04, in chat, after both reviewers endorsed
 each row:
 [rows D1 to D5 of PR #327](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/327#issuecomment-5986985763)
