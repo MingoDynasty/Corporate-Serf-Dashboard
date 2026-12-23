@@ -17,7 +17,9 @@ to 1,060 px first, and told that this drops the limit they had ratified for
 3840 px windows, the maintainer answered: "Yes, no limit." This reverses one
 part of SN2 in
 [the note card entry](2026-10-18-run-historys-top-row-shows-the-selected-scenarios-note.md),
-its 800 px cap. Current behavior is in
+its 800 px cap. Built in
+[#493](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/493).
+Current behavior is in
 [run_history.md](../../specs/run_history.md#the-scenario-note-card).
 
 **What was wrong.** The card already followed the row, from 240 px, but had
