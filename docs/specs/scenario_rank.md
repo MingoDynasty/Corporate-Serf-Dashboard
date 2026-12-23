@@ -160,6 +160,8 @@ benchmark tier) — see the
   neither does a cache entry written without a time. The age is worded in the
   browser and re-worded every 30 seconds. The playlist pages show no such time
   ([2026-10-04](../decision_log/2026/2026-10-04-the-position-value-says-when-it-was-last-updated.md)).
+  A screen reader reads the hover's words right after the value
+  ([2026-12-23](../decision_log/2026/2026-12-23-a-screen-reader-hears-a-values-hover-from-hidden-words-in-the-value.md)).
 
 ## HTTP behavior
 

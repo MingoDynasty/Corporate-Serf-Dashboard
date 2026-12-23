@@ -521,10 +521,17 @@ def test_the_score_with_a_hover_takes_focus_and_shows_it_as_last_played_does():
 
     assert tooltip.label == "Up 1.0% on your previous best of 3,617"
     assert tooltip.events == {"hover": True, "focus": True, "touch": True}
-    value, word_end = score.children
+    value, hover_words, word_end = score.children
     assert value == "3,653"
+    # A screen reader hears the hover from words after the score.
+    assert (hover_words.children, hover_words.className) == (
+        ". Up 1.0% on your previous best of 3,617.",
+        "visually-hidden",
+    )
     assert (word_end.children, word_end.className) == (" ", "pb-card-word-end")
-    assert score.className == "run-history-card-score cell-tooltip-affordance"
+    assert score.className == (
+        "run-history-card-score cell-tooltip-affordance mantine-focus-auto"
+    )
     assert score.tabIndex == 0
 
 

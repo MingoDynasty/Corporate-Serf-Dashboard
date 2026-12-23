@@ -43,7 +43,6 @@ from dash import (
     html,
     no_update,
 )
-from dash.development.base_component import Component
 
 from source.components.chart_options import (
     SETTINGS_HELP_TOOLTIP_WIDTH,
@@ -54,6 +53,8 @@ from source.components.latest_run_card import (
     BODY_CLASS,
     EMPTY_MESSAGE_CLASS,
     EMPTY_TITLE_CLASS,
+    FOCUS_RING_CLASS,
+    HIDDEN_CLASS,
     RESULT_CLASS,
     SCORE_CLASS,
     SCORE_ROW_CLASS,
@@ -649,7 +650,9 @@ def get_scenario_rank(
 #
 # The tooltip is a fixed part of the layout rather than part of the value's
 # children: the interval rewrites those every tick, and Dash remounts component
-# children on each write, which blinks an open tooltip.
+# children on each write, which blinks an open tooltip. For the same reason the
+# hidden copy of the hover that a screen reader hears sits beside the value, and
+# not in it, where a tick would wipe it.
 _RANK_UPDATED_SCRIPT = """
     (seconds, ofTotal, _nIntervals) => {
         const lines = [];
@@ -666,9 +669,15 @@ _RANK_UPDATED_SCRIPT = """
             );
         }
         if (lines.length === 0) {
-            return ["", true, null, null];
+            return ["", true, null, -1, ""];
         }
-        return [lines.join("\\n"), false, "cell-tooltip-affordance", 0];
+        return [
+            lines.join("\\n"),
+            false,
+            "cell-tooltip-affordance",
+            0,
+            ". " + lines.join(". "),
+        ];
     }
     """
 
@@ -929,7 +938,9 @@ class PbCardIds(NamedTuple):
     leads, and ``rank`` its value, whose hover ``rank_updated_tooltip`` is
     worded from two stores: ``rank_updated_ts``, when the position was
     stored, and ``rank_of_total``, the position and the total where the
-    percentile leads. ``rank_refresh_button`` is Refresh.
+    percentile leads. ``rank_target`` is what the hover opens from: the value,
+    then ``rank_words``, the hover's words for a screen reader.
+    ``rank_refresh_button`` is Refresh.
 
     ``open_run`` is Open run, at the first line's end, in ``open_run_field``,
     hidden with no PB. ``pb_run`` is a store holding the PB run's id, which a
@@ -957,6 +968,8 @@ class PbCardIds(NamedTuple):
     leaderboard: str
     rank_label: str
     rank: str
+    rank_target: str
+    rank_words: str
     rank_updated_tooltip: str
     rank_refresh_button: str
     rank_updated_ts: str
@@ -1007,7 +1020,30 @@ def _leaderboard_line(ids: PbCardIds) -> html.Div:
                             id=ids.rank_label,
                         ),
                         dmc.Tooltip(
-                            dmc.Text(id=ids.rank, inherit=True, span=True),
+                            # Callbacks write the value and the words, so
+                            # each has an id. Without ``role``, Chromium gives
+                            # each a box of its own for it, and NVDA says such
+                            # a value twice. ``tabIndex`` is there before the
+                            # script writes it because Firefox often leaves an
+                            # element that takes focus only later out of its
+                            # accessibility tree until focus lands on it. NVDA
+                            # cut the first letter off Refresh, the next stop,
+                            # in 2 of 6 tries without it on 2026-12-23, and in
+                            # none of 6 with it.
+                            dmc.Text(
+                                [
+                                    html.Span(id=ids.rank, role="none"),
+                                    html.Span(
+                                        className=HIDDEN_CLASS,
+                                        id=ids.rank_words,
+                                        role="none",
+                                    ),
+                                ],
+                                id=ids.rank_target,
+                                inherit=True,
+                                span=True,
+                                tabIndex=-1,
+                            ),
                             boxWrapperProps={"className": TIME_TARGET_CLASS},
                             # The hover takes two lines where the percentile
                             # leads, and the stylesheet keeps its line break.
@@ -1140,16 +1176,22 @@ def _score(shown: PersonalBest) -> Any:
 
     The score ends on a space a screen reader reads and the eye does not see:
     the score row is a flex container, which drops the space between the
-    score and the badge, and the two would be handed over as one word.
+    score and the badge, and the two would be handed over as one word. A
+    screen reader hears the hover between the two.
     """
-    text: list[str | Component] = [
-        shown.score,
-        html.Span(" ", className=WORD_END_CLASS),
-    ]
+    word_end = html.Span(" ", className=WORD_END_CLASS)
     if shown.score_hover is None:
-        return html.Span(text, className=SCORE_CLASS)
+        return html.Span([shown.score, word_end], className=SCORE_CLASS)
     return dmc.Tooltip(
-        html.Span(text, className=SCORE_HOVER_CLASS, tabIndex=0),
+        html.Span(
+            [
+                shown.score,
+                html.Span(f". {shown.score_hover}.", className=HIDDEN_CLASS),
+                word_end,
+            ],
+            className=f"{SCORE_HOVER_CLASS} {FOCUS_RING_CLASS}",
+            tabIndex=0,
+        ),
         # dmc wraps the target in a block box, whose line would make the row
         # 2px taller with a hover than without one.
         boxWrapperProps={"className": FLEX_TARGET_CLASS},
@@ -1331,8 +1373,9 @@ def register_pb_card(ids: PbCardIds) -> None:
         _RANK_UPDATED_SCRIPT,
         Output(ids.rank_updated_tooltip, "label"),
         Output(ids.rank_updated_tooltip, "disabled"),
-        Output(ids.rank, "className"),
-        Output(ids.rank, "tabIndex"),
+        Output(ids.rank_target, "className"),
+        Output(ids.rank_target, "tabIndex"),
+        Output(ids.rank_words, "children"),
         Input(ids.rank_updated_ts, "data"),
         Input(ids.rank_of_total, "data"),
         Input(ids.relative_time_interval, "n_intervals"),

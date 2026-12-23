@@ -1420,14 +1420,23 @@ def test_position_hover_starts_disabled_around_the_value(monkeypatch):
     """Until a render dates a position there is nothing to hover for."""
     components = _layout_components(monkeypatch)
     tooltip = components[IDS.rank_updated_tooltip]
-    value = tooltip.children
+    target = tooltip.children
+    value, words = target.children
 
+    assert target.id == IDS.rank_target
     assert value.id == IDS.rank
+    assert (words.id, words.className) == (IDS.rank_words, "visually-hidden")
+    assert getattr(words, "children", None) is None
+    # Without the role, Chromium gives each a box of its own for its id, and
+    # NVDA then says the position twice.
+    assert (value.role, words.role) == ("none", "none")
     assert tooltip.disabled is True
     assert tooltip.label == ""
     assert tooltip.events == chart_options.TOOLTIP_EVENTS
-    assert getattr(value, "className", None) is None
-    assert getattr(value, "tabIndex", None) is None
+    assert getattr(target, "className", None) is None
+    # Not a tab stop yet, but focusable from the start: Firefox often leaves an
+    # element that takes focus only later out of its accessibility tree.
+    assert target.tabIndex == -1
     assert getattr(components[IDS.rank_updated_ts], "data", None) is None
 
 
@@ -1640,8 +1649,9 @@ def test_position_hover_is_worded_in_the_browser_from_the_stored_time():
     assert _output_keys(spec) == {
         f"{IDS.rank_updated_tooltip}.label",
         f"{IDS.rank_updated_tooltip}.disabled",
-        f"{IDS.rank}.className",
-        f"{IDS.rank}.tabIndex",
+        f"{IDS.rank_target}.className",
+        f"{IDS.rank_target}.tabIndex",
+        f"{IDS.rank_words}.children",
     }
     assert spec["inputs"] == [
         {"id": IDS.rank_updated_ts, "property": "data"},
@@ -1864,6 +1874,8 @@ def test_a_second_registration_adds_callbacks_for_its_own_ids_only(
         "second-rank_updated_ts",
         "second-rank_of_total",
         "second-rank_updated_tooltip",
+        "second-rank_target",
+        "second-rank_words",
         "notification-container",
         "toast-channel-registry",
     }

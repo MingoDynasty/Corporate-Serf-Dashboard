@@ -192,6 +192,12 @@ times that name or order runs remain absolute ([T4][card-order]).
   column is too narrow to hold both cards, with each inner line packed to
   its right end ([2026-10-21][score-strip]).
   The latest-run card stays in the second column, as tall as the row.
+- A value with a dotted underline on these cards takes keyboard focus, with the
+  theme's blue ring, and focus opens its hover as hovering does. A screen reader
+  reads the hover's words right after the value, from text hidden in it, whether
+  it arrives by Tab or line by line. The position does so only while it has a
+  hover. The run viewer's typical phrase does the same
+  ([2026-12-23][spoken-hovers]).
 - The scenario list comes from the selected playlist when one is chosen, and
   otherwise from the scenarios with at least one run loaded from the stats
   directory, named by each file's own `Scenario:` field
@@ -378,8 +384,8 @@ it is saved is in [2026-10-18][note-store].
   run. Hovering or focusing the age shows the exact time, in the shared
   format with no seconds, such as `Oct 9, 2026, 5:24 PM`
   ([2026-07-11][timestamps], [T4][card-order]).
-  The card has no control of its own apart from the age, which takes
-  keyboard focus ([2026-10-18][follows]).
+  The card has no control of its own. Its age, typical phrase and time in runs
+  take keyboard focus ([2026-10-18][follows], [2026-12-23][spoken-hovers]).
 - The score is large, formatted as the playlist scenario table formats PB
   Score, with one badge beside it. A new PB shows "New PB", whether or not
   the run was judged. Otherwise a judged run shows "Threshold passed" or
@@ -2118,6 +2124,7 @@ it.
 [note-card]: ../decision_log/2026/2026-10-18-run-historys-top-row-shows-the-selected-scenarios-note.md
 [long-note]: ../decision_log/2026/2026-10-19-a-long-scenario-note-scrolls-in-its-card.md
 [note-aligned]: ../decision_log/2026/2026-10-28-the-scenario-note-lines-up-with-the-score-cards.md
+[spoken-hovers]: ../decision_log/2026/2026-12-23-a-screen-reader-hears-a-values-hover-from-hidden-words-in-the-value.md
 [note-fills]: ../decision_log/2026/2026-12-22-the-scenario-note-fills-the-room-its-row-leaves.md
 [note-unsaved]: ../decision_log/2026/2026-10-18-unsaved-note-text-is-never-lost-to-a-change-of-scenario-or-page.md
 

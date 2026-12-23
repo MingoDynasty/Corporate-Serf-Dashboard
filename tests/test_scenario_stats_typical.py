@@ -12,6 +12,7 @@ from source.components import run_history_chart, scenario_stats
 from source.kovaaks.data_models import RunData
 from source.kovaaks.play_sessions import split_into_play_sessions
 from source.kovaaks.typical_score import build_typical_scores, format_typical_score
+from tests.rendered_text import rendered_text
 
 NOW = datetime(2026, 10, 21, 12)
 
@@ -34,6 +35,9 @@ def _sitting(count, start=NOW - timedelta(days=1)):
 
 
 def _text(component):
+    """Flatten a component to the text that shows, without words hidden for a screen reader."""
+    if "visually-hidden" in (getattr(component, "className", None) or ""):
+        return ""
     if isinstance(component, (list, tuple)):
         return "".join(_text(child) for child in component)
     if isinstance(component, str):
@@ -108,6 +112,37 @@ def test_first_line_and_dimming_show_the_actual_mixture(store, recent_count, dim
     )
     assert hidden is False
     assert f"Recent: {recent_count} of 20 from the last 30 days" in _text(lead.label)
+
+
+@pytest.mark.parametrize(
+    ("run_count", "classes", "heard"),
+    [
+        (
+            20,
+            "run-history-card-score cell-tooltip-affordance mantine-focus-auto",
+            "110. The median of your 20 runs. Runs: 20 in 1 session · on Oct 20. "
+            "Recent: 20 of 20 from the last 30 days. Middle 50%: 105 to 114. "
+            "Middle 80%: 102 to 117. ",
+        ),
+        (
+            5,
+            "run-history-card-empty-title cell-tooltip-affordance mantine-focus-auto",
+            "Too few runs. A typical score needs 10 runs across 2 or more sessions, "
+            "or 20 in one session. You have 5 runs in 1 session. ",
+        ),
+    ],
+    ids=["typical score", "too few runs"],
+)
+def test_the_lead_takes_focus_and_ends_on_its_hovers_words(
+    store, run_count, classes, heard
+):
+    """What focus reads there is checked in ``tests/test_run_history_hover_browser.py``."""
+    runs, _ = store
+    runs.extend(_sitting(run_count))
+    lead, _, _ = scenario_stats.get_scenario_typical_score(None, "Test", 0)
+
+    assert (lead.children.className, lead.children.tabIndex) == (classes, 0)
+    assert rendered_text(lead, spoken=True) == heard
 
 
 def test_tick_fades_at_the_inclusive_boundary_and_unchanged_ticks_keep_the_tooltip(
