@@ -742,10 +742,12 @@ a.run-toast-link {
 }
 
 /* Kept whole, with the spaces either side of the age: a flex container drops
-   a space between two items. */
+   a space between two items. ``hidden`` would cut the age's focus ring to its
+   left side: the ring reaches 4px outside the age, which ends the label. */
 .run-history-note-label {
     min-width: 0;
-    overflow: hidden;
+    overflow: clip;
+    overflow-clip-margin: 4px;
     text-overflow: ellipsis;
     white-space: pre;
 }
