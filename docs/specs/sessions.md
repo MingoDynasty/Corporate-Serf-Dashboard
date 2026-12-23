@@ -92,18 +92,19 @@ Two words are kept apart throughout. A **break** is time between runs. A
   `Pause Duration:` line whose value is missing, not a number, negative, or
   not finite. None of these costs the run: it loads, and joins a session by
   its end ([2026-10-11][entry]).
-- A freeplay file gets neither a start nor a length, whatever its
-  `Challenge Start:` reads, because that line is left over from the last
-  challenge. It is a file whose name lacks ` - Challenge - ` directly before
-  the timestamp, so a scenario with those words inside its own name is read
-  correctly. Freeplay on a scenario whose name ends in ` - Challenge` can't be
-  told from a challenge, and may get a wrong length ([TD1][play-time]).
+- A freeplay file, which the game writes with its Statistics Export on Always,
+  gets neither a start nor a length, whatever its `Challenge Start:` reads,
+  because that line is left over from the last challenge. It is a file whose
+  name lacks ` - Challenge - ` directly before the timestamp, so a scenario
+  with those words inside its own name is read correctly. Freeplay on a
+  scenario whose name ends in ` - Challenge` can't be told from a challenge,
+  and may get a wrong length ([TD1][play-time]).
 - A run with no run length has an unknown length, never a length of zero
   ([Guiding principles](../roadmap.md#guiding-principles)).
 - A file that looks like a reset, with a start within a second of its end,
   is still a run. It has no start and no length
   ([2026-10-11][entry]). With the game's Statistics Export on Always, a
-  restarted attempt writes one, and so does freeplay.
+  restarted attempt writes one.
 - Neither field is stored. The run store is rebuilt from the stats folder at
   every start, and both are read again each time ([2026-10-11][entry]).
 
