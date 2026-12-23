@@ -322,6 +322,65 @@ def test_the_browser_remembers_each_views_choice(expand_page):
     expect_sessions(page, [True, False, False], "Expand all")
 
 
+def test_two_open_tabs_keep_each_others_view(expand_page, expand_server):
+    """A press writes its own view's choice, and not this tab's copy of both."""
+    page = expand_page
+    other = page.context.new_page()
+    other.set_default_timeout(15_000)
+    other.goto(f"{expand_server}/run-history?scenario={FIRST.replace(' ', '%20')}")
+    wait_for_list(other, FIRST)
+
+    expand_all(page)
+    show_view(other, "All scenarios", "all")
+    expand_all(other)
+
+    # The view switch is remembered too, so the reload shows the other tab's.
+    page.reload()
+    page.wait_for_function(
+        "() => window.runHistoryList?.view === 'all'"
+        " && window.runHistoryList.sessionIds.length > 0"
+    )
+    playwright.expect(page.locator(EXPAND_BUTTON)).to_have_text("Collapse all")
+    assert all(session_rows(page))
+    show_view(page, "This scenario", "scenario")
+    expect_sessions(page, [True] * 3, "Collapse all")
+
+
+def test_a_press_while_the_first_rows_load_counts_once_they_arrive(expand_page):
+    page = expand_page
+    held = []
+
+    def hold_the_rows(route):
+        if '"id":"run-history-list-model"' in (route.request.post_data or ""):
+            held.append(route)
+        else:
+            route.continue_()
+
+    page.route("**/_dash-update-component*", hold_the_rows)
+    with page.expect_request(
+        lambda request: '"id":"run-history-list-model"' in (request.post_data or "")
+    ):
+        page.reload()
+    # The press reaches the script once the new grid is up, ahead of its rows.
+    page.evaluate("""() => {
+        const list = window.runHistoryList;
+        const toggleAll = list.toggleAll;
+        list.toggleAll = (...args) => { toggleAll(...args); window.pressed = true; };
+    }""")
+    page.get_by_role("button", name="Expand all", exact=True).click()
+    page.wait_for_function("() => window.pressed")
+    assert held
+    assert page.evaluate("() => window.runHistoryList.api") is None
+    for route in held:
+        route.continue_()
+    page.unroute("**/_dash-update-component*")
+
+    wait_for_list(page, FIRST)
+    expect_sessions(page, [True] * 3, "Collapse all")
+    select(page, SECOND)
+    expect_sessions(page, [True] * 4, "Collapse all")
+
+
 def test_a_newly_selected_scenarios_list_starts_at_its_top(expand_page):
     page = expand_page
     select(page, LONG)
