@@ -9,6 +9,10 @@ as a miss, while this app judges skill by the typical run. Every run of a
 session meets the same value, a clock marks one that wasn't recent then, and
 a new PB keeps its gain alone.
 
+**Superseded in part (2026-12-22).** [The session line now fits one line](2026-12-22-the-latest-run-card-shows-the-scenarios-time-in-runs-in-its-session.md)
+at the card's 380 px minimum, so the narrow floor is 159 px, where this entry
+set 177. The typical phrase, its hover and the wide floor stand.
+
 **Ruling and delivery.** SC1 of the Run History score cards proposal,
 [#430](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/430),
 ratified by the maintainer on 2026-10-25 at `c77ad06`: "I ratify the proposal

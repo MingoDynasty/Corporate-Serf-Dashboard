@@ -10,6 +10,12 @@ file, so a break can be told apart from a long run. No screen shows any of
 this yet, and the typical score that Run History was going to define now
 waits for a proposal of its own.
 
+**Superseded in part (2026-12-22).** [A run's time is its play time](2026-12-22-a-runs-time-is-its-play-time.md):
+a freeplay file, whose name has no ` - Challenge - ` directly before the
+timestamp, gets neither a start nor a length, whatever its `Challenge Start:`
+reads. The length's arithmetic, the range it must fall in, the rule on that
+range's upper bound, and every rule of a session stand.
+
 **Rulings.** All by the maintainer, 2026-10-11, on
 [PR #355](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/355):
 rows S1 to S4 ratified as recommended, after both review seats and a

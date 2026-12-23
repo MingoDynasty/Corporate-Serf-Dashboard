@@ -37,14 +37,21 @@ How it recognizes one, and when it can't measure pace, is in
 ### Run
 
 One finished attempt at a scenario, recorded as one stats file in the stats
-folder. Play that writes no stats file isn't a run.
+folder. Play that writes no stats file isn't a run. With the game's Statistics
+Export on Always, a restarted attempt or freeplay writes a stats file too. The
+app counts each as a run with no length. It can't recognize freeplay on a
+scenario whose name ends in ` - Challenge`, and may give that one a length.
 
 - On screen, a run's stats file is a run file.
 
 ### Run length
 
-How long a run took to play, with paused time left out. Some runs have none,
-because their stats files give no usable start. Which runs those are is in
+How long a run took to play, with paused time left out. It is real time, from
+the moment the run's timer starts to its end. It leaves out the countdown
+before it. It is an estimate: it reads up to a second low, because the end is
+recorded in whole seconds, and further off when the file holds a wrong start or
+pause. Some runs have none, because their stats files give no usable start.
+Which runs those are is in
 [sessions.md](specs/sessions.md#run-start-and-run-length).
 
 ### Run number
@@ -125,11 +132,39 @@ since its last run. How a break is measured is in
 - In code: `play_session`, because `session` already names an HTTP session
   and an app session.
 
+### Break
+
+The time between one run's end and the next one's start. A break of more than
+30 minutes ends a session.
+
+- On screen: the hovers on the session row's length and on a time in runs.
+- Not a pause, which is the game's own pause inside a run.
+
 ### Session length
 
 How long a session lasted, from the start of its first run to the end of its
-last. It includes the time between runs. How it is worked out is in
+last. It includes pauses and the breaks between runs. When the first run has no
+known start, it begins at that run's end. Added up over several sessions it is
+time in sessions, which no page shows yet. How it is worked out is in
 [sessions.md](specs/sessions.md#sessions).
+
+- Not time in runs, which leaves the breaks out.
+
+### Time in runs
+
+The run lengths of a set of runs added up: a scenario's, a session's, or all of
+them. It leaves out pauses, restarts, freeplay and the breaks between runs. A
+run with no length adds no time, so a total that holds one reads `at least`, or
+`unknown time` when under a minute is recorded. A total whose runs all have a
+length adds half a second for each, the average their file names drop. Each
+total is worked out from its own runs, so totals don't have to add up to a
+wider one. The rules are in [sessions.md](specs/sessions.md#time-in-runs).
+
+- On screen: `Total: 3 hr 8 min in 188 runs` in Scenario Stats, and `Session:
+  11 min in 6 runs` in the latest-run card. Both hovers name it.
+- In code: `time_in_runs`.
+- Not time played, which the app can't see. Not a session length, which counts
+  the breaks.
 
 ### Visit
 
@@ -185,7 +220,7 @@ against the typical score at session start and the PB it was chasing
 ### Scenario Stats
 
 The card in Run History's top row about the selected scenario: its typical
-score, benchmark category and total run count
+score, benchmark category, and time in runs and run count
 ([run_history.md](specs/run_history.md#scenario-stats)).
 
 - On screen its first line reads `Typical score`, the figure it leads with.

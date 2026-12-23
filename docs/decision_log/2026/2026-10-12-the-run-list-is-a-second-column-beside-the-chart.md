@@ -53,6 +53,11 @@ columns by default and up to ten, and the menu also shows or hides Reloads,
 FOV and Avg FPS, each off to start. The list's place beside the chart, its
 narrow-window rules, and every rule of what it shows stand.
 
+**Superseded in part (2026-12-22).** [The two lengths' entry](2026-12-22-time-in-runs-and-session-length-each-have-their-own-total.md)
+rewords the length's hover: `The length runs from the first run to the last
+run, including pauses and breaks between runs. It doesn't count the time since
+your last run.` What each session row shows stands.
+
 **Rulings.** By the maintainer, 2026-10-12, on
 [PR #356](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/356):
 "I ratify the proposal." This entry is row R3, ratified as recommended.

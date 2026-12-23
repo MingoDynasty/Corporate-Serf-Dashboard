@@ -40,6 +40,13 @@ from the typical score as it stood when its session began, before the PB
 comparison. The marks, the badge, the PB comparison's words and caps, and a
 past run's pace basis stand.
 
+**Superseded in part (2026-12-22).** [The latest-run card's session line](2026-12-22-the-latest-run-card-shows-the-scenarios-time-in-runs-in-its-session.md)
+gives the scenario's time in runs in the session and its run count, such as
+`Session: 11 min in 6 runs`. The run's number, "this session" and "last
+session", the time that counted the breaks inside a visit, and the words for a
+time that can't be known are history. The marks, the badge, the comparison
+line, and a past run's pace basis stand.
+
 **Rulings.** By the maintainer, 2026-10-12, on
 [PR #356](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/356):
 "I ratify the proposal." Nothing here was a numbered row. It is the

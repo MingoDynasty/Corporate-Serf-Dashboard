@@ -15,6 +15,12 @@ this entry left for the second delivery PR, and `LatestRun.comparison` is
 now `pb_comparison` beside `typical`. The session line, the last line and
 the readable grey stand.
 
+**Superseded in part (2026-12-22).** [The session line gives the scenario's time in runs](2026-12-22-the-latest-run-card-shows-the-scenarios-time-in-runs-in-its-session.md):
+it reads `Session: 11 min in 6 runs`, not the run's words and the time words,
+and `LatestRun` holds `session_time` and `session_name` where it held
+`session`. The line's place and weight, the last line and the readable grey
+stand.
+
 **Ruling and delivery.** SC3 of the Run History score cards proposal,
 [#430](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/430),
 ratified by the maintainer on 2026-10-25 at `c77ad06`: "I ratify the proposal

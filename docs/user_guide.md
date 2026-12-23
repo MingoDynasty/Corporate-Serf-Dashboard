@@ -97,7 +97,7 @@ have cleared, starts with run notifications on and on Confetti.
 Run History's top row puts the selected scenario's stats beside its
 personal best and its latest run. The **Playlist filter** sets the benchmark
 context: Scenario Stats shows that benchmark's category and subcategory
-above Total runs. Category disappears when the filter is empty, holds
+above the scenario's total. Category disappears when the filter is empty, holds
 an ordinary playlist, or has no grouping for the scenario.
 
 The PB card shows the local record, its rank and the next rank's score, then
@@ -115,10 +115,12 @@ holds a record from another computer.
 The latest-run card reports the selected scenario's latest run, so with
 **Follow newly played scenario** on it shows each run as you play it, and
 while you look another scenario up it shows when that one was last played
-and how the run went. A run from an older session names the session, such
-as "Run 7 (Oct 16, 2:00 PM session)". With **Follow newly played scenario**
-off, a run on another scenario doesn't reach the card: the run's toast links
-to it, and the run list's **All scenarios** view lists it.
+and how the run went. Its **Session** line adds up the scenario's runs in that
+session, such as "11 min in 6 runs", even if you played something else in
+between. Hover or focus it to see which session. With
+**Follow newly played scenario** off, a run on another scenario doesn't reach
+the card: the run's toast links to it, and the run list's **All scenarios**
+view lists it.
 
 Under the score, the card compares the run with your typical score as it
 stood when the run's session began, such as "3.6% above typical at session
@@ -208,9 +210,17 @@ Scenario Stats leads with your typical score: the median of this scenario's
 last 20 runs, or all of its runs if you have fewer, regardless of age. It
 needs at least 10 runs across 2 or more sessions, or 20 in one session.
 Before that it reads "Too few runs"; with no local runs, "No runs yet".
-**Total runs** counts the whole scenario history, not only the runs behind
-the typical score. Hover or focus the number to see its supporting runs,
-sessions, dates and both bands; the help icon explains the figure.
+Hover or focus the number to see its supporting runs, sessions, dates and
+both bands; the help icon explains the figure.
+
+**Total** adds up every run of the scenario, not only the runs behind the
+typical score, such as "3 hr 8 min in 188 runs". The time is the runs' own:
+it leaves out pauses, restarts, freeplay and the breaks between runs, so it is
+less than the time you spent on the scenario. Some old stats files don't
+record how long the run took. A total that holds one reads "at least", or
+"unknown time" when less than a minute is recorded, and its hover says how
+many there are. A session's length in the run list is a different figure,
+which includes pauses and breaks.
 
 A dimmed number means fewer than 10 supporting runs are from the last
 30 days, so it may be out of date. Whenever any supporting runs are older,
