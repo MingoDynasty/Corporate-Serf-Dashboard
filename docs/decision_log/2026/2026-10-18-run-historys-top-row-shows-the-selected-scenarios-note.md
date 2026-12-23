@@ -6,6 +6,9 @@ a note taller than the card scrolls inside it, with a scrollbar Mantine draws,
 and its bottom line fades only while more is below, so **Edit** is no longer
 the only way to read it. The box rule, and the reasons against Show more,
 stand.
+Superseded in part again, 2026-12-22, by
+[the card without a cap](2026-12-22-the-scenario-note-fills-the-room-its-row-leaves.md):
+the card no longer stops at 800 px.
 
 Run History's top row now holds the selected scenario's note, in the room
 kept for it between Scenario Stats and the PB card, so a reminder is read
@@ -32,6 +35,11 @@ of the card, and **Add a scenario note** sits on the first line. A long note
 shows 12 px less before it scrolls, and a card alone on a wrapped line about
 five lines where it showed five and a half. The box rule, the 14 px note text
 and the rest of this entry stand.
+
+**Superseded in part (2026-12-22).** [The scenario note fills the room its row leaves](2026-12-22-the-scenario-note-fills-the-room-its-row-leaves.md):
+the card has no 800 px cap, and its text no longer stops at 566 px, so no
+room is left before the score pair. The 240 px and 132 px minimums and the
+rest of this entry stand.
 
 **Ruling and delivery.** SN2, SN4, SN5, SN7 and SN8's line of the scenario
 notes proposal

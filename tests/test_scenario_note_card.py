@@ -360,7 +360,7 @@ def _css_block(css: str, selector: str) -> str:
     return match.group(1)
 
 
-def test_the_card_takes_the_room_from_240_to_800px_and_reading_never_sizes_it():
+def test_the_card_takes_the_rows_room_from_240px_and_reading_never_sizes_it():
     """While reading, what the card shows is out of the flow: its box is the row's.
 
     So the chart under the row never moves between a note, none, a broken
@@ -372,7 +372,6 @@ def test_the_card_takes_the_room_from_240_to_800px_and_reading_never_sizes_it():
     read = _css_block(css, ".run-history-note-read")
 
     assert "flex: 1 1 240px;" in box
-    assert "max-width: 800px;" in box
     assert "min-width: min(240px, 100%);" in box
     assert "min-height: 132px;" in box
     assert "position: relative;" in box
@@ -381,6 +380,23 @@ def test_the_card_takes_the_room_from_240_to_800px_and_reading_never_sizes_it():
     assert "border: 1px solid transparent;" in box
     assert "position: absolute;" in read
     assert "inset: 0;" in read
+
+
+def test_neither_the_card_nor_its_text_stops_growing_with_the_row():
+    """A cap on either leaves blank room beside a note that has to scroll.
+
+    With the card at 800px and its text at 75ch, collapsing the navbar at
+    2560px widened the gap before the score cards by 206px and the text by
+    nothing.
+    """
+    css = STYLESHEET.read_text(encoding="utf-8")
+
+    for selector in (
+        ".run-history-note-card",
+        ".run-history-note-scroll",
+        ".run-history-note-text",
+    ):
+        assert "max-width" not in _css_block(css, selector)
 
 
 def test_the_note_starts_its_lines_at_the_score_cards_offset():
