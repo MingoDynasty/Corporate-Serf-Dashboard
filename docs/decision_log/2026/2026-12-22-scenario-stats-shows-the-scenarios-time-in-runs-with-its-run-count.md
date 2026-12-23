@@ -39,12 +39,15 @@ length, so this is a minimum.`, or `so the total isn't known.`
   lasts 50 to 62 seconds on 86% of the 850 scenarios with a measured length.
 
 **Measured at the build,** headless Edge, light and dark, at 3,840, 2,560,
-1,920, 1,536 and 900 px: `Total: 3 hr 8 min in 188 runs` is 175 px of the
+1,920, 1,536, 900 and 460 px: `Total: 3 hr 8 min in 188 runs` is 175 px of the
 card's 244 px, and `Total: at least 56 min in 74 runs` is 195 px. In the four
-scenarios measured, with and without a category, the top row is as tall as on
-`main`. A line such as `at least 20 hr 24 min in 1,234 runs` takes a second
-line without clipping, and raises the row at none of those widths. At 460 px,
-where every card takes a line of its own, it adds 20 px.
+scenarios measured, with and without a category, the new line changes the top
+row's height at no width. The row is as tall as on `main` from 1,536 px up, and
+18 px shorter at 900 and 460 px, where the latest-run card has a line of its
+own and [its floor is 18 px lower](2026-12-22-the-latest-run-card-shows-the-scenarios-time-in-runs-in-its-session.md).
+A line such as `at least 20 hr 24 min in 1,234 runs` takes a second line
+without clipping, and raises the row only at 460 px, where every card takes a
+line of its own: by 20 px.
 
 **In the code.** `get_scenario_time_in_runs` takes the time and the count from
 one copy of the scenario's runs. `time_in_runs_readout`, in

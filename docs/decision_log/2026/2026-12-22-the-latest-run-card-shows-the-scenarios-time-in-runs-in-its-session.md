@@ -79,3 +79,5 @@ age.
 - [2026-10-25, the three score cards line up](2026-10-25-run-historys-three-score-cards-line-up-from-the-top.md)
   and [2026-10-25, the typical score at session start](2026-10-25-the-latest-run-card-measures-the-run-against-the-typical-score-at-session-start.md):
   the narrow floor.
+- [2026-10-29, the card's width](2026-10-29-the-latest-run-card-is-as-wide-as-the-run-lists-minimum.md):
+  the line it measured as the card's widest, and the narrow floor.
