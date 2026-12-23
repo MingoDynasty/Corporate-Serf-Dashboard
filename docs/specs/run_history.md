@@ -209,9 +209,11 @@ it is saved is in [2026-10-18][note-store].
 
 - The card sits after the dropdowns and before the score pair, taking all the
   room its line leaves, from 240px wide with no upper limit. The note's text
-  runs the card's full width. Both follow the page's width, so collapsing the
-  navbar widens them ([2026-12-22][note-fills]). The card is as tall as its
-  line and never less than 132px ([2026-10-21][score-strip],
+  runs the card's full width. Both follow the page's width as it changes.
+  Collapsing the navbar widens them while the same cards stay on the note's
+  line, and narrows them where it brings the dropdowns or the score pair back
+  onto that line ([2026-12-22][note-fills]). The card is as tall as its line
+  and never less than 132px ([2026-10-21][score-strip],
   [2026-10-18][note-card]).
 - What it shows while reading is out of the layout's flow, so its contents
   never set its height: a note, a long note, no note, a broken file and no
