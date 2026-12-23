@@ -17,7 +17,8 @@
 //      one Set for each view. A row under a scenario row shows while its
 //      session row and its scenario row are both open. Every row of every
 //      loaded session is always in the grid, and what is open never leaves
-//      the browser.
+//      the browser. Expand all and Collapse all also set how the sessions a
+//      view lists later start, which the browser remembers for each view.
 //   3. The current session is a pinned top row. The pinned row and the body
 //      rows have to change together, so rows go in through the grid's API and
 //      not through the `rowData` prop: two props would be two renders, with
@@ -76,16 +77,26 @@
     // visit, with a new grid, and which rows are open is not remembered.
     api: null,
     linkedRow: null,
-    // One per view: its open rows, its mark, and whether its rows have
-    // arrived yet in this visit. The mark is the newest run whose rows the
+    // Whether each view's sessions start open, by the view's name: what the
+    // last press of Expand all or Collapse all in it left. Only that button
+    // sets it. A scenario with one session arrives with every session open,
+    // so reading it from the rows would expand the next scenario unasked.
+    sessionsOpen: {},
+    // One per view: its open rows, the sessions it has listed under any
+    // scenario, its mark, and whether its rows have arrived yet in this
+    // visit. A session follows `sessionsOpen` when it is first listed and
+    // at each press of the button, and in between keeps what a hand, a run,
+    // or a jump did to it. The mark is the newest run whose rows the
     // view has opened. Each view keeps its own because a batch can hold runs
     // on two scenarios, and runs land while the other view is on screen: the
     // view opens the rows of every run newer than its own mark when its rows
     // next arrive, and a row the player closed, whose run is at or below the
     // mark, is not opened again.
     views: {},
-    // The view whose rows the grid holds.
+    // The view whose rows the grid holds, and the scenario they are of: null
+    // under All scenarios, whose rows no selection changes.
     view: undefined,
+    scenario: null,
     // The run the visit's first model named, where every view's mark starts.
     started: false,
     firstRun: undefined,
@@ -103,6 +114,9 @@
     columns: null,
     // A session asked for from its count, opened when the tree arrives.
     jump: null,
+    // The browser's record as a press left it before a grid's first rows.
+    // Those rows can come with the record as it was before the press.
+    early: null,
     // The run open in the run viewer, whose row is marked. Not the grid's: a
     // run stays open while the list is rebuilt or switches view.
     openRun: null,
@@ -124,7 +138,12 @@
 
   function viewState(name) {
     if (!state.views[name]) {
-      state.views[name] = { open: new Set(), mark: state.firstRun, arrived: false };
+      state.views[name] = {
+        open: new Set(),
+        listed: new Set(),
+        mark: state.firstRun,
+        arrived: false,
+      };
     }
     return state.views[name];
   }
@@ -158,11 +177,12 @@
     }
   }
 
-  function setOpen(api, ids, open) {
+  // `view` is the view the rows are of, where that isn't the one on screen.
+  function setOpen(api, ids, open, view) {
     if (window.runHistoryHover) {
       window.runHistoryHover.clear();
     }
-    var rows = openRows();
+    var rows = viewState(view || state.view).open;
     ids.forEach(function (id) {
       if (open) {
         rows.add(id);
@@ -796,7 +816,9 @@
   }
 
   // ---- Applying a model from the server ----
-  state.apply = function (api, model, follow) {
+  // `sessionsOpen` is what the browser remembers of the state of that name.
+  // It is read for a new grid alone: from then on a press sets both.
+  state.apply = function (api, model, follow, sessionsOpen) {
     if (window.runHistoryHover) {
       window.runHistoryHover.clear();
     }
@@ -805,6 +827,9 @@
     if (state.api !== api) {
       state.api = api;
       state.linkedRow = null;
+      state.sessionsOpen =
+        (state.early && state.early.api === api ? state.early.sessionsOpen : sessionsOpen) || {};
+      state.early = null;
       state.views = {};
       state.view = undefined;
       state.started = false;
@@ -835,7 +860,9 @@
       state.newestRun = model.newest_run;
     }
     var changedView = model.view !== state.view;
+    var changedScenario = model.scenario !== state.scenario;
     state.view = model.view;
+    state.scenario = model.scenario;
     var view = viewState(model.view);
     // A model with nothing to list is not the view's rows arriving.
     if (rows.length && model.newest_run != null) {
@@ -873,6 +900,12 @@
         row.open = row.id === openRow;
       } else if (row.kind === SESSION) {
         state.sessionIds.push(row.id);
+        if (!view.listed.has(row.id)) {
+          view.listed.add(row.id);
+          if (state.sessionsOpen[model.view] === true) {
+            view.open.add(row.id);
+          }
+        }
       } else if (row.kind === SCENARIO) {
         (state.children[row.sid] = state.children[row.sid] || []).push(row.id);
       }
@@ -892,7 +925,9 @@
       }
     } else {
       restoreFocus(api, gridElement, focus);
-      if (landed && follow && api.getDisplayedRowCount() > 0) {
+      // The grid keeps its scroll offset over new rows, which on another
+      // scenario's list is an arbitrary session with the newest out of sight.
+      if ((changedScenario || (landed && follow)) && api.getDisplayedRowCount() > 0) {
         api.ensureIndexVisible(0, "top");
       }
     }
@@ -1006,17 +1041,44 @@
     return true;
   };
 
-  // Expand all opens every loaded session of the view on screen, down to its
+  // Expand all opens every loaded session of the view shown, down to its
   // scenario rows under All scenarios, and closes them all once every one is
-  // open. It leaves the scenario rows' own state alone. It says so through
-  // the live region: the press changes the button's own name, which Chrome
-  // and Edge do not report to a screen reader, so there the press would be
-  // silent.
-  state.toggleAll = function (api) {
-    var opening = !allOpen();
-    setOpen(api, state.sessionIds, opening);
+  // open. It leaves the scenario rows' own state alone. The sessions listed
+  // under another scenario change too, or the ones this scenario doesn't
+  // share would be as they were when that scenario is next selected. It says
+  // so through the live region: the press changes the button's own name,
+  // which Chrome and Edge do not report to a screen reader, so there the
+  // press would be silent.
+  // `remembered` is the browser's current value, which another open tab may
+  // have written since this one read it: a press replaces its own view's
+  // choice there and keeps the other view's. `view` is the one the switch
+  // shows, which the press is for. While its rows are on their way it isn't
+  // `state.view`, and what it did is on screen when they arrive.
+  state.toggleAll = function (api, view, remembered) {
     var context = contextOf(api);
     var labels = context.labels || {};
+    // Until a new grid's first rows arrive, everything held here is the last
+    // grid's, and the button still reads Expand all.
+    var early = state.api !== api;
+    var opening = early || !allOpen();
+    var choice = {};
+    choice[view] = opening;
+    var stored = Object.assign({}, remembered, choice);
+    window.dash_clientside.set_props(context.sessionsOpenStoreId, { data: stored });
+    if (early) {
+      state.early = { api: api, sessionsOpen: stored };
+    } else {
+      state.sessionsOpen = Object.assign({}, state.sessionsOpen, choice);
+      var target = viewState(view);
+      if (!opening) {
+        // Rows still on their way arrive closed too: what a view opens as its
+        // rows arrive would undo the press. Only a run newer than it opens
+        // its own.
+        target.arrived = true;
+        target.mark = state.newestRun;
+      }
+      setOpen(api, Array.from(target.listed), opening, view);
+    }
     announce(context, opening ? labels.expanded : labels.collapsed);
   };
 

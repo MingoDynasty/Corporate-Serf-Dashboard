@@ -1,11 +1,18 @@
 # 2026-10-23: Run History Highlights The Selected Scenario's Latest Run
 
-Status: Accepted
+Status: Superseded in part, 2026-12-22, by
+[the list's top](2026-12-22-a-newly-selected-scenarios-run-list-starts-at-its-top.md):
+under This scenario, selecting another scenario shows its list from the top.
 
 The Latest Run card, chart ring and run-list highlight now identify the
 selected scenario's latest run. This makes manual browsing show the same
 result consistently across the page. Chart ranges and the list's open rows
 and scroll position stay as chosen.
+
+**Superseded in part (2026-12-22).** [The list's top](2026-12-22-a-newly-selected-scenarios-run-list-starts-at-its-top.md)
+replaces the summary's "scroll position" for a change of scenario under This
+scenario: the new list shows from its top. Under **Visibility**, the list
+still doesn't scroll to reach the highlighted run, and the rest stands.
 
 **Direction.** The maintainer accepted this behavior on 2026-10-23:
 "Let's go with your recommendations." It replaces the global last-played

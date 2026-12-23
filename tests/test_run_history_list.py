@@ -835,6 +835,13 @@ def test_the_heading_counts_every_run_of_the_scenario_not_the_loaded_ones():
     assert model["heading"] == "Scenario A · 35 runs"
 
 
+def test_the_model_names_the_scenario_its_rows_are_of():
+    """The script shows the list from its top when this changes."""
+    assert _build(_minutes(0))["scenario"] == A
+    # The tree's rows are the same whatever is selected.
+    assert _tree(_minutes(0), A)["scenario"] is None
+
+
 def test_the_grid_is_named_for_the_scenario():
     assert _build(_minutes(0))["grid_name"] == "Runs of Scenario A, by session"
 

@@ -1,6 +1,8 @@
 # 2026-10-14: The Run List Has A Second View, All Scenarios, That Shows Each Session Whole
 
-Status: Accepted
+Status: Superseded in part, 2026-12-22, by
+[how sessions start](2026-12-22-expand-all-and-collapse-all-set-how-the-run-lists-sessions-start.md):
+Expand all and Collapse all also set how the view's sessions start.
 
 The run list on Run History has a second view, All scenarios, which lists
 each session whole: the scenarios played in it, in the order they were
@@ -10,6 +12,13 @@ A click on a scenario's name in the new view selects that scenario for the
 whole page, by the rule Follow and a scenario link already follow. What a
 player notices is that the order of a session is on screen, where before it
 was a count on a row.
+
+**Superseded in part (2026-12-22).** [How sessions start](2026-12-22-expand-all-and-collapse-all-set-how-the-run-lists-sessions-start.md)
+adds to **Opening and closing**: the last press of **Expand all** or
+**Collapse all** in a view also sets how the sessions it lists later start,
+and the browser remembers it for each view. After **Expand all** every session
+arrives open, and the scenario rows as this entry says. Neither set of open
+rows is remembered, and the rest stands.
 
 **Superseded in part (2026-10-23).** The global last-played highlight in
 **What the tree marks** is superseded by

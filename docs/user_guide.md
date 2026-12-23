@@ -376,6 +376,10 @@ A session's run count, such as "7 of 47 runs", opens that session under
 **All scenarios**, and a scenario's name there shows that scenario on the
 chart.
 
+**Expand all** and **Collapse all** also decide how sessions start in the
+scenarios you select next. The browser remembers your choice for each of the
+two views.
+
 A star on a session row means a run in it set a new PB when it was played.
 Under **This scenario**, only the selected scenario's runs count; under
 **All scenarios**, any scenario's runs count. The star stays visible with
