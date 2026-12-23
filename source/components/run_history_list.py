@@ -840,6 +840,10 @@ class RunListIds(NamedTuple):
     asked for, and the page takes both as inputs of the callback that builds
     the rows. ``model`` is the store that callback writes the rows to.
 
+    ``sessions_open`` is the store of whether each view's sessions start
+    open, which the script writes when Expand all or Collapse all is pressed.
+    The browser remembers it under its id, and the server never reads it.
+
     ``jump`` and ``scenario_asked`` are stores the script writes and the
     server reads. ``jump`` names how far back a session asked for from its
     count is, and ``scenario_asked`` the scenario whose name was pressed in
@@ -858,6 +862,7 @@ class RunListIds(NamedTuple):
     model: str
     session_limit: str
     all_session_limit: str
+    sessions_open: str
     jump: str
     scenario_asked: str
     apply_sink: str
@@ -1006,6 +1011,8 @@ def run_list_stores(ids: RunListIds) -> list[dcc.Store]:
         # Not remembered: every visit starts each view from the first load.
         dcc.Store(id=ids.session_limit, data=SESSIONS_PER_LOAD),
         dcc.Store(id=ids.all_session_limit, data=SESSIONS_PER_LOAD),
+        # Remembered, and empty until Expand all is first pressed.
+        dcc.Store(id=ids.sessions_open, storage_type="local"),
         # Empty until the script asks: no input is ever missing.
         dcc.Store(id=ids.jump),
         dcc.Store(id=ids.scenario_asked),
@@ -1149,6 +1156,7 @@ def run_list_panel(ids: RunListIds) -> dmc.Paper:
                             VIEW_SCENARIO: ids.session_limit,
                             VIEW_ALL: ids.all_session_limit,
                         },
+                        "sessionsOpenStoreId": ids.sessions_open,
                         "jumpStoreId": ids.jump,
                         "askStoreId": ids.scenario_asked,
                         "expandAllId": ids.expand_all,
@@ -1211,7 +1219,7 @@ _APPLY_RUN_LIST = """
 (() => {
     let latestRun = 0;
 
-    return async (model, follow) => {
+    return async (model, follow, sessionsOpen) => {
         const noUpdate = window.dash_clientside.no_update;
         if (!model || !window.runHistoryList || !window.dash_ag_grid) {
             return noUpdate;
@@ -1220,7 +1228,7 @@ _APPLY_RUN_LIST = """
         const run = latestRun;
         const gridApi = await window.dash_ag_grid.getApiAsync(GRID_ID);
         if (run === latestRun) {
-            window.runHistoryList.apply(gridApi, model, follow);
+            window.runHistoryList.apply(gridApi, model, follow, sessionsOpen);
         }
         return noUpdate;
     };
@@ -1304,8 +1312,9 @@ def register_run_list(ids: RunListIds, *, follow_switch: str, page: str) -> None
 
     The rows reach the grid through its API and never as Dash components or
     through its ``rowData`` prop. Which rows are open is kept by the script
-    and never sent to the server. The server hears only how far back a jump
-    reaches, from ``ids.jump``.
+    and never sent to the server, and so is whether a view's sessions start
+    open, which the browser remembers in ``ids.sessions_open``. The server
+    hears only how far back a jump reaches, from ``ids.jump``.
     """
     grid_id = json.dumps(ids.grid)
     clientside_callback(
@@ -1313,6 +1322,8 @@ def register_run_list(ids: RunListIds, *, follow_switch: str, page: str) -> None
         Output(ids.apply_sink, "data"),
         Input(ids.model, "data"),
         State(follow_switch, "checked"),
+        # State: the script has already done to the rows what it wrote here.
+        State(ids.sessions_open, "data"),
     )
     clientside_callback(
         _EXPAND_ALL.replace("GRID_ID", grid_id),

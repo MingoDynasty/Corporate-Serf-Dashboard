@@ -642,6 +642,7 @@ def test_the_scripts_copy_and_ids_come_with_the_grid():
             "scenario": IDS.session_limit,
             "all": IDS.all_session_limit,
         },
+        "sessionsOpenStoreId": IDS.sessions_open,
         "jumpStoreId": IDS.jump,
         "askStoreId": IDS.scenario_asked,
         "expandAllId": IDS.expand_all,
@@ -881,7 +882,7 @@ def test_a_closed_rows_rows_are_filtered_out_by_the_views_set_of_open_ids():
 
 
 def test_what_is_open_never_leaves_the_browser():
-    """The script writes four things: a view's count, Expand all's label, and two asks."""
+    """The script writes a view's count, Expand all's label and choice, and two asks."""
     script = LIST_SCRIPT.read_text(encoding="utf-8")
 
     targets = re.findall(r"set_props\(\s*([^,]+),", script)
@@ -889,6 +890,8 @@ def test_what_is_open_never_leaves_the_browser():
         [
             "(context.limitStoreIds || {})[state.view]",
             "context.expandAllId",
+            # A store in the browser, which nothing on the server takes.
+            "context.sessionsOpenStoreId",
             "context.jumpStoreId",
             "context.askStoreId",
         ]
@@ -1006,11 +1009,25 @@ def test_which_rows_are_open_is_forgotten_when_the_page_is_drawn_again():
 
     assert "if (state.api !== api) {" in script
     assert "state.views = {};" in script
-    # Each view keeps its own open rows, its mark, and whether its rows have
-    # arrived yet.
-    assert (
-        "state.views[name] = { open: new Set(), mark: state.firstRun, arrived: false };"
-    ) in script
+    # Each view keeps its own open rows, the sessions it has listed, its mark,
+    # and whether its rows have arrived yet.
+    views = _function(script, "viewState")
+    for held in (
+        "open: new Set(),",
+        "listed: new Set(),",
+        "mark: state.firstRun,",
+        "arrived: false,",
+    ):
+        assert held in views
+
+
+def test_whether_sessions_start_open_is_the_one_thing_the_browser_remembers():
+    """Chosen once: a renamed id forgets the choice in every browser."""
+    store = _by_id(run_history.layout(), IDS.sessions_open)
+
+    assert (store.id, store.storage_type) == ("run-history-list-sessions-open", "local")
+    # Empty until the button is first pressed.
+    assert getattr(store, "data", None) is None
 
 
 def test_the_grid_is_named_and_a_group_rows_toggle_is_named_for_its_kind():
@@ -1277,7 +1294,9 @@ def test_expand_all_is_said_through_the_live_region_too():
     toggling = script[script.index("state.toggleAll = function (api) {") :]
 
     assert "var opening = !allOpen();" in toggling
-    assert "setOpen(api, state.sessionIds, opening);" in toggling
+    assert (
+        "setOpen(api, Array.from(viewState(state.view).listed), opening);" in toggling
+    )
     assert (
         "announce(context, opening ? labels.expanded : labels.collapsed);" in toggling
     )
@@ -1325,9 +1344,15 @@ def test_the_rows_reach_the_grid_from_a_store_through_a_script():
     source = _inline_script(registration)
 
     assert _keys(registration["inputs"]) == [f"{IDS.model}.data"]
-    # State: flipping Follow applies nothing.
-    assert _keys(registration["state"]) == [f"{run_history.FOLLOW_SWITCH_ID}.checked"]
-    assert "window.runHistoryList.apply(gridApi, model, follow);" in source
+    # State: flipping Follow applies nothing, and nor does Expand all, whose
+    # press the script has already drawn.
+    assert _keys(registration["state"]) == [
+        f"{run_history.FOLLOW_SWITCH_ID}.checked",
+        f"{IDS.sessions_open}.data",
+    ]
+    assert (
+        "window.runHistoryList.apply(gridApi, model, follow, sessionsOpen);" in source
+    )
     assert f'getApiAsync("{IDS.grid}")' in source
     # Only the newest run applies: each waits for the grid on its own timer.
     assert "if (run === latestRun) {" in source
@@ -1349,6 +1374,7 @@ def test_nothing_on_the_server_hears_which_rows_are_open():
         IDS.apply_sink,
         IDS.expand_all_sink,
         IDS.figures_sink,
+        IDS.sessions_open,
     }
     listening = [
         entry["output"]

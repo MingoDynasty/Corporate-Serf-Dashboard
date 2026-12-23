@@ -17,7 +17,8 @@
 //      one Set for each view. A row under a scenario row shows while its
 //      session row and its scenario row are both open. Every row of every
 //      loaded session is always in the grid, and what is open never leaves
-//      the browser.
+//      the browser. Expand all and Collapse all also set how the sessions a
+//      view lists later start, which the browser remembers for each view.
 //   3. The current session is a pinned top row. The pinned row and the body
 //      rows have to change together, so rows go in through the grid's API and
 //      not through the `rowData` prop: two props would be two renders, with
@@ -76,8 +77,16 @@
     // visit, with a new grid, and which rows are open is not remembered.
     api: null,
     linkedRow: null,
-    // One per view: its open rows, its mark, and whether its rows have
-    // arrived yet in this visit. The mark is the newest run whose rows the
+    // Whether each view's sessions start open, by the view's name: what the
+    // last press of Expand all or Collapse all in it left. Only that button
+    // sets it. A scenario with one session arrives with every session open,
+    // so reading it from the rows would expand the next scenario unasked.
+    sessionsOpen: {},
+    // One per view: its open rows, the sessions it has listed under any
+    // scenario, its mark, and whether its rows have arrived yet in this
+    // visit. A session follows `sessionsOpen` when it is first listed and
+    // at each press of the button, and in between keeps what a hand, a run,
+    // or a jump did to it. The mark is the newest run whose rows the
     // view has opened. Each view keeps its own because a batch can hold runs
     // on two scenarios, and runs land while the other view is on screen: the
     // view opens the rows of every run newer than its own mark when its rows
@@ -124,7 +133,12 @@
 
   function viewState(name) {
     if (!state.views[name]) {
-      state.views[name] = { open: new Set(), mark: state.firstRun, arrived: false };
+      state.views[name] = {
+        open: new Set(),
+        listed: new Set(),
+        mark: state.firstRun,
+        arrived: false,
+      };
     }
     return state.views[name];
   }
@@ -796,7 +810,9 @@
   }
 
   // ---- Applying a model from the server ----
-  state.apply = function (api, model, follow) {
+  // `sessionsOpen` is what the browser remembers of the state of that name.
+  // It is read for a new grid alone: from then on a press sets both.
+  state.apply = function (api, model, follow, sessionsOpen) {
     if (window.runHistoryHover) {
       window.runHistoryHover.clear();
     }
@@ -805,6 +821,7 @@
     if (state.api !== api) {
       state.api = api;
       state.linkedRow = null;
+      state.sessionsOpen = sessionsOpen || {};
       state.views = {};
       state.view = undefined;
       state.started = false;
@@ -873,6 +890,12 @@
         row.open = row.id === openRow;
       } else if (row.kind === SESSION) {
         state.sessionIds.push(row.id);
+        if (!view.listed.has(row.id)) {
+          view.listed.add(row.id);
+          if (state.sessionsOpen[model.view] === true) {
+            view.open.add(row.id);
+          }
+        }
       } else if (row.kind === SCENARIO) {
         (state.children[row.sid] = state.children[row.sid] || []).push(row.id);
       }
@@ -1008,14 +1031,25 @@
 
   // Expand all opens every loaded session of the view on screen, down to its
   // scenario rows under All scenarios, and closes them all once every one is
-  // open. It leaves the scenario rows' own state alone. It says so through
-  // the live region: the press changes the button's own name, which Chrome
-  // and Edge do not report to a screen reader, so there the press would be
-  // silent.
+  // open. It leaves the scenario rows' own state alone. The sessions listed
+  // under another scenario change too, or the ones this scenario doesn't
+  // share would be as they were when that scenario is next selected. It says
+  // so through the live region: the press changes the button's own name,
+  // which Chrome and Edge do not report to a screen reader, so there the
+  // press would be silent.
   state.toggleAll = function (api) {
+    // Until a new grid's first rows arrive, the view and its sessions are the
+    // last grid's, and a press would be remembered for the wrong view.
+    if (state.api !== api) {
+      return;
+    }
     var opening = !allOpen();
-    setOpen(api, state.sessionIds, opening);
     var context = contextOf(api);
+    var choice = {};
+    choice[state.view] = opening;
+    state.sessionsOpen = Object.assign({}, state.sessionsOpen, choice);
+    window.dash_clientside.set_props(context.sessionsOpenStoreId, { data: state.sessionsOpen });
+    setOpen(api, Array.from(viewState(state.view).listed), opening);
     var labels = context.labels || {};
     announce(context, opening ? labels.expanded : labels.collapsed);
   };

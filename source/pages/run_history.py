@@ -206,6 +206,7 @@ RUN_LIST_IDS = RunListIds(
     model="run-history-list-model",
     session_limit="run-history-list-session-limit",
     all_session_limit="run-history-list-all-session-limit",
+    sessions_open="run-history-list-sessions-open",
     jump="run-history-list-jump",
     scenario_asked="run-history-list-scenario-asked",
     apply_sink="run-history-list-apply-sink",
