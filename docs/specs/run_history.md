@@ -875,7 +875,8 @@ The card's lines, local-record scope and leaderboard presentation follow
   any new figure (a rebuild or an appearance change) return both axes to the
   full autorange. Double-clicking the x axis alone also returns a refit score
   axis to its full autorange, but leaves a score range the user dragged
-  themselves.
+  themselves. A chart with [a fitted view](#the-fitted-view) has its own
+  answers.
 - Until the first data callback resolves, the chart is a transparent,
   annotation-free placeholder. A result with nothing to plot gets an explicit
   empty state instead
@@ -912,7 +913,8 @@ The card's lines, local-record scope and leaderboard presentation follow
   ([2026-08-20][points]
   as amended by
   [2026-08-21][default-color]).
-- Color restyles only the run trace, and size restyles the run trace, the
+- Color restyles only the run trace and [a fitted view's
+  arrows](#the-fitted-view), and size restyles the run trace, the
   New PB trace, and the ring. Each is selected by its trace name in a cheap
   presentation callback applied after theming: the expensive chart rebuild
   never reruns for an appearance change, and placeholder and empty figures
@@ -941,7 +943,9 @@ The card's lines, local-record scope and leaderboard presentation follow
   score of runs already in it, the label and value of each overlay line
   drawn, and on Score vs Run and Score vs Time the typical score's line and
   bands with what the line's hover shows at each point
-  ([TS3][typical-chart]). Run-age text is included even in Score vs Time and
+  ([TS3][typical-chart]). In [the fitted view](#the-fitted-view) it is also
+  that range, the note, and the arrows, which repeat runs already in it
+  ([SA3][fit-marks]). Run-age text is included even in Score vs Time and
   Score vs Sensitivity, whose hover does not show it. Accuracy is not included
   in the figure's run data. Neither the button nor the flow is app code: the
   graph passes no `config`, so both are plotly.js 4 defaults, kept on purpose.
@@ -949,6 +953,69 @@ The card's lines, local-record scope and leaderboard presentation follow
   same toolbar and flow. Its figure is the playlist lines, their dates and
   progress percentages, and the aim-training-hours checkpoint labels
   ([2026-09-12][share]).
+
+### The fitted view
+
+- With "Fit to most runs" on, Score vs Run and Score vs Time open on a
+  [fitted view](../glossary.md#fitted-view) when one helps: a score range that
+  leaves up to the lowest 1% of the plotted runs, rounded up, below it. They
+  are still plotted at their own scores, and the stars and the typical score
+  still count them. With the switch off, on Score vs Sensitivity, or on a chart
+  the rule turns down, the figure is exactly what it is without the switch
+  ([SA4][fit-rule], [SA2][fit-switch]).
+- The low end of the view is the lowest of everything else drawn: the other
+  runs, the typical score's line and both bands, faded stretches included, and
+  the PB and threshold lines. A line or band that is switched off holds
+  nothing. A rank line holds it only with "Show all ranks" on. The top is the
+  top of everything drawn, rank lines included. The view adds 5% of the height
+  between them at each end ([SA4][fit-rule]).
+- There is a fit only when all of these hold ([SA4][fit-rule]):
+  - The height from the low end to the top is at most 85% of what it is with
+    every run in view. That other height leaves out the rank lines under the
+    runs, except with "Show all ranks" on.
+  - The view has some height, and at least one run's score is under its
+    bottom edge. Those runs are the hidden ones, and the note and the arrows
+    use no other test.
+  - None of the newest 20 plotted runs, in the order played, would have to
+    go. So a chart of 20 runs or fewer never has a fit.
+  - At least one accuracy target is in view, when any are drawn.
+- What moves the view ([SA3][fit-marks]):
+
+  | What happens | What the chart shows |
+  | --- | --- |
+  | A new figure: first load, a new run, any chart option | The fitted view |
+  | A double-click on the plot, in the fitted view | Every run |
+  | A double-click on the plot, anywhere else | The fitted view |
+  | "Reset axes" | The fitted view |
+  | "Autoscale" | Every run |
+  | A zoom of the x axis | The score axis refits to that window, as on any chart |
+  | A double-click on the x axis alone, after a zoom | The fitted view, but a score range the player dragged stays |
+  | A drag of the score axis | That range |
+  | A series hidden or shown in the legend, in the fitted view | The same view |
+
+  Every run is the full autorange, which leaves out a series hidden from the
+  legend. A run on another scenario with Follow off changes none of this.
+- A note under the x axis's title, left-aligned at 12 px and slightly faded,
+  counts the hidden runs: "1 run is below this view. Double-click the chart to
+  see it.", or "{n} runs are below this view. Double-click the chart to see
+  them." The bottom margin is 112 px. The accuracy targets note, when it shows
+  too, takes a second line under it, and the margin is 130 px. The margin stays
+  while the note is hidden, so a double-click doesn't move the plot
+  ([SA3][fit-marks]).
+- Each hidden run has an arrow, an 11 px triangle that points down at the
+  view's bottom edge from its run's place on the x axis. It carries that run's
+  tooltip, click and [linked hover](#linked-hover), and has no legend entry. A
+  new PB there shows an arrow and no star. Runs at one place have arrows on top
+  of each other, and the hover and the click name one of them
+  ([SA3][fit-marks]).
+- The note and the arrows show in the fitted view and nowhere else, and only
+  while the run points show: hiding "Run data point" in the legend hides them
+  too. An arrow is never a score, so the zoom refit leaves it out. It takes the
+  run points' color, chosen or Default, and Point size doesn't change it
+  ([SA3][fit-marks]).
+- "Reset axes" and the double-click work through plotly.js's own record of the
+  first view, which `assets/homeGraphZoomFit.js` sets on a chart with a fitted
+  view and unsets on the next one without ([SA3][fit-marks]).
 
 ## The run list
 
@@ -1241,8 +1308,11 @@ The card's lines, local-record scope and leaderboard presentation follow
   Repeated visits to the same scenario are identified separately by visit ID
   ([2026-10-23][one-row-hover]).
 - Hovering a visible run row emphasizes its dot or star in the current chart.
-  A run outside the selected scenario, plotted range, zoom, or visible traces
-  has no visible counterpart. Session and Scenario rows do not highlight
+  For a run below [the fitted view](#the-fitted-view) that is its arrow, and
+  hovering the arrow targets the run's row as hovering its point would
+  ([SA3][fit-marks]).
+  Any other run outside the selected scenario, plotted range, zoom, or visible
+  traces has no visible counterpart. Session and Scenario rows do not highlight
   whole sets of runs.
 - Temporary links use a grape outline, separate from the blue latest-run
   highlight and selected-scenario band. Hover preserves point preferences,
@@ -1656,9 +1726,9 @@ it.
   When the chart's own area, the page less the navbar and the run list,
   drops to 48em, the same panel stacks above the chart
   ([2026-10-12][column]).
-- Three groups in order, holding eleven controls: **Overlays** ("Rank
+- Four groups in order, holding twelve controls: **Overlays** ("Rank
   thresholds" on, "Show all ranks" off, "Accuracy targets" off, "PB score"
-  on), **Run Data
+  on), **Score Axis** ("Fit to most runs" off), **Run Data
   Points** ("Point size" Default, "Point color" empty), and **Score
   Threshold** ("Score threshold overlay" on, "Score threshold percentage"
   95, minimum 1, placeholder "Percentage")
@@ -1687,6 +1757,14 @@ it.
   hold the fire button for the whole run. It's calculated from your runs, on
   scenarios where your score follows your accuracy, such as tracking. Needs
   **Rank thresholds** turned on." ([2026-10-30][at-switch]).
+- "Fit to most runs" is an input of the chart rebuild too, with the id
+  `run-history-fit-to-most-runs-switch`. Like every remembered control's, its
+  id and its default, off, never change. What it does is
+  [the fitted view](#the-fitted-view). Its help text: "Leaves your lowest run
+  out of view when that narrows the range of scores shown by at least 15%.
+  With more than 100 runs on the chart, up to the lowest 1% can go, rounded
+  up. Your newest 20, the typical score and its bands always stay in view.
+  **Score vs Sensitivity** isn't fitted." ([SA2][fit-switch]).
 - Each of the typical score's switches shows or hides its metric on Score vs
   Run and Score vs Time, faded stretches included, and a band's switch also
   its line in the line's hover. A band can show without the line. They are
@@ -1941,6 +2019,12 @@ it.
 [stars-run]: ../decision_log/2026/2026-10-12-score-vs-run-stars-each-new-pb.md
 [clear-filter]: ../decision_log/2026/2026-10-12-follow-and-a-scenario-link-clear-a-playlist-filter-that-does-not-list-the-scenario.md
 [check]: ../decision_log/2026/2026-10-12-a-past-runs-check-is-judged-against-the-pb-it-was-chasing-under-its-own-version.md
+[fit-rule]: ../decision_log/2026/2026-12-23-the-score-axis-fit-hides-at-most-the-lowest-1-percent-and-never-a-band.md
+
+[fit-switch]: ../decision_log/2026/2026-12-23-the-fit-to-most-runs-switch-starts-off-and-its-default-never-changes.md
+
+[fit-marks]: ../decision_log/2026/2026-12-23-runs-below-a-fitted-view-get-a-note-and-arrows-that-hover.md
+
 [own-ids]: ../decision_log/2026/2026-10-12-run-history-keeps-its-own-control-ids-so-every-browser-saw-the-defaults-once.md
 [nearest-minute]: ../decision_log/2026/2026-10-13-a-measured-time-rounds-to-the-nearest-minute.md
 [naming]: ../decision_log/2026/2026-08-09-the-graph-page-is-scenario-performance-its-panel-is-chart-options.md

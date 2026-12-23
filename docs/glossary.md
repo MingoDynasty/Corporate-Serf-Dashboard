@@ -206,6 +206,18 @@ evenly spaced, so a busy day and a quiet month each take the room their runs
 need. Score vs Time plots the same runs by when they were played
 ([run_history.md](specs/run_history.md#the-chart)).
 
+### Fitted view
+
+A score range on the Run History chart that leaves one far lower run, or a
+few, below the view, so the rest have more room. Those runs are still
+plotted at their own scores. While the run points show in the fitted view,
+the chart counts and marks the ones below it. A chart that shows every run is
+not in a fitted view ([run_history.md](specs/run_history.md#the-fitted-view)).
+
+- On screen: the **Fit to most runs** switch, and "below this view" in the
+  note.
+- In code: `fit_score_axis`, and `scoreAxisFit` in the figure's `meta`.
+
 ### Latest-run card
 
 The card at the right end of Run History's top row, over the run list, that

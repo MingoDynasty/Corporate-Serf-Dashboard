@@ -28,6 +28,13 @@ leave this file entirely. Their user-facing rationale lives in
 [`architecture.md`](./architecture.md), and git history holds the full
 sequence.
 
+- **Fit to most runs** — a switch in Chart options, off to start, leaves up
+  to the lowest 1% of a chart's runs below the view when that narrows the
+  range of scores shown by at least 15%. The PB, the typical score's bands and
+  the newest 20 runs always stay in view. A note counts the runs below it, an
+  arrow marks each one and opens it, and a double-click shows every run. (PR
+  #495; design in #490) Design rationale distilled into
+  [`decision_log/`](./decision_log/README.md).
 - **Time in runs** — Scenario Stats says how long the scenario's runs took
   and how many there were, such as 3 hr 8 min in 188 runs, and the
   latest-run card says the same for the run's session. The time leaves out
@@ -61,14 +68,6 @@ sequence.
   cm/360 and accuracy as the PB card does. The three score cards line up
   from the top. (PRs #431 and #434; design in #430) Design rationale
   distilled into [`decision_log/`](./decision_log/README.md).
-- **Typical score on the scenario table** — a playlist's scenario table
-  shows each scenario's typical score beside its PB, and a benchmark's table
-  also shows the rank it reaches and how far toward the next, such as
-  Celadon · 7%. Sorting that column lists the scenarios from weakest to
-  strongest by the player's usual play. An old value is marked with a clock,
-  and every value's hover explains it, from the mouse or the keyboard. (PR
-  #414; design in #408) Design rationale distilled into
-  [`decision_log/`](./decision_log/README.md).
 
 ---
 

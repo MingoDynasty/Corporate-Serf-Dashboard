@@ -182,6 +182,26 @@ open while you click from run to run.
 The run's file is read each time it opens. A run whose stats file was moved
 or deleted since the app started says its file couldn't be read.
 
+### Fit to most runs
+
+One far lower run, usually one of your first on a scenario, can stretch the
+chart until all the others sit in a thin band. In **Chart options**, the
+**Fit to most runs** switch, off to start, leaves that run below the view when
+doing so narrows the range of scores shown by at least 15%. With more than 100
+runs on the chart, up to the lowest 1% can go, rounded up.
+
+A note under the chart says how many runs are below it, and an arrow at the
+bottom edge marks each one. Hover an arrow to see the run, or click it to open
+the run. Double-click the chart to see every run, and double-click again to go
+back.
+
+Your newest 20 runs, your PB, the score threshold and the typical score with
+its bands always stay in view, so some stretched charts stay as they are. If a
+band reaches down to your early runs, **Last 50 runs** can help where the
+switch can't. A rank line under the view goes out with the run, unless **Show
+all ranks** is on. The switch works on **Score vs Run** and **Score vs Time**.
+It moves nothing but the view: no run, score or file changes.
+
 ### Accuracy targets
 
 In **Chart options**, the **Accuracy targets** switch, off to start, writes

@@ -10,6 +10,15 @@ the chart opens on a new mode that spaces runs evenly in the order they were
 played. Score vs Sensitivity now shows every run at each sensitivity with
 nothing that sums one up, until that mode is redesigned.
 
+**Superseded in part (2026-12-23).** With the
+[Fit to most runs switch](2026-12-23-the-fit-to-most-runs-switch-starts-off-and-its-default-never-changes.md)
+on, the chart can open with
+[a far lower run or a few below the view](2026-12-23-the-score-axis-fit-hides-at-most-the-lowest-1-percent-and-never-a-band.md).
+Every run in the range is still plotted, at its own score, and with the switch
+off, as it starts, the chart opens with all of them in view. **The zoom fit**
+stands, except that a double-click on such a chart moves between that view and
+every run.
+
 **Superseded in part (2026-10-24).** The
 [run-point tooltip decision](2026-10-24-chart-point-tooltips-show-score-time-and-run-numbers.md)
 replaces only the point-hover contract under **What else the chart keeps and
