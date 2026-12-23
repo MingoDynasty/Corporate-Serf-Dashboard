@@ -27,6 +27,12 @@ floor is 135 px in the wide layout and 158 px in a page area of 900 px or
 less. Which run, the session's words, the empty states and when the card is
 written stand.
 
+**Superseded in part (2026-12-22).** [The session line gives the scenario's time in runs](2026-12-22-the-latest-run-card-shows-the-scenarios-time-in-runs-in-its-session.md):
+the line reads the same for the newest session and an older one, and the
+session's name moves to its hover. So the card is no longer written when a
+session stops being in progress. Which run, the empty states, the name's form
+and every other time the card is written stand.
+
 **Ruling and delivery.** R1 of
 [#388](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/388),
 ratified by the maintainer on 2026-10-18 at `0fcac03`, "I ratify the

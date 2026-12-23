@@ -439,21 +439,24 @@ it is saved is in [2026-10-18][note-store].
     value a second paragraph follows: `Fewer than 10 of its runs were from
     the 30 days before the session began, so it may have been out of date.`
     The hover is at most 360px wide ([SC1][typical-start]).
-- The session line names the run in its session, then ` · `, then the time
-  spent on its scenario: `Run 7 this session · 9 min on this scenario`
-  ([SC3][card-lines]). In the newest session the run reads
-  `Run {n} this session` while the session is in progress, and
-  `Run {n} last session` once it has ended. A run in an older session names
-  the session as the run list names its row, by when it began, with the year
-  where it is not this one: `Run 7 (Oct 16, 2:00 PM session)`,
-  `Run 8 (Jul 20, 2020, 11:47 PM session)`. The year is judged against the
-  app's own date. `{n}` counts the session's runs on the run's scenario
-  ([2026-10-18][follows]).
-  The time reads `{duration} on this scenario`, the time spent on the
-  scenario in the run's session, as
-  [sessions.md](sessions.md#where-sessions-show) defines it. Where that time
-  can't be known it reads `Time on this scenario unknown`
-  ([2026-10-12][check], [2026-10-18][follows]).
+- The session line gives the scenario's time in runs in the run's session with
+  its run count, over every return to the scenario in that session:
+  `Session: 11 min in 6 runs`, `Session: at least 3 min in 4 runs` or
+  `Session: unknown time in 6 runs`, in the forms
+  [sessions.md](sessions.md#time-in-runs) gives. It reads the same for a
+  session in progress, one that has ended and an older one, and under both
+  list views ([TD4][card-time]).
+  - The readout has the age's dotted underline, and hovering or focusing it
+    opens a hover at most 360px wide. The first paragraph is `{n} runs on this
+    scenario · {session} session`, such as `6 runs on this scenario · Dec 10,
+    4:59 PM session`. The session is named as the run list names its row, by
+    when it began, with the year where it is not this one, judged against the
+    app's own date ([TD4][card-time], [2026-10-18][follows]).
+  - The second is `Time in runs leaves out pauses, restarts, freeplay and
+    breaks between runs.` With a run of no length a third follows: `{k} runs
+    have no recorded length, so this is a minimum.`, or `so the total isn't
+    known.` with `unknown time`. One run is `1 run has`
+    ([TD5][minimum-label]).
 - The last line is the run's sensitivity and accuracy, worded as the PB
   card's last line words the PB run's: `{cm/360} cm/360 · Accuracy
   {accuracy}%`, or `Accuracy {accuracy}%` where the run's cm/360 is unknown
@@ -473,11 +476,11 @@ it is saved is in [2026-10-18][note-store].
   top row. It is never less than its tallest state, so nothing that changes
   between runs changes its height, and the page doesn't jump. In the wide
   layout every line fits on one, and the floor is 135px. In a page area of
-  900px or less, where the card can be 380px wide, the floor is 177px: the
-  comparison by pace with an old value's clock on two lines, over the
-  session line on two, with the top row's 12px above the first line and
-  12px under the last. Its lines start from its top, as the other score
-  cards' do ([SC4][top-aligned], [SC1][typical-start]).
+  900px or less, where the card can be 380px wide, the floor is 159px: the
+  comparison by pace with an old value's clock on two lines and every other
+  line on one, with the top row's 12px above the first line and 12px under
+  the last ([TD4][card-time]). Its lines start from its top, as the other
+  score cards' do ([SC4][top-aligned], [SC1][typical-start]).
 - With no run to report, the card's first line reads `Latest run` alone, and
   the selection decides first, as on the PB card
   ([2026-10-18][follows]):
@@ -490,8 +493,8 @@ it is saved is in [2026-10-18][note-store].
 
   Each is at the same height.
 - The card is rewritten when a run lands on any scenario, when the selected
-  scenario changes, when the Score threshold percentage changes, when the
-  newest session stops being in progress, and when the app's date moves on.
+  scenario changes, when the Score threshold percentage changes, and when the
+  app's date moves on. A session ending rewrites nothing ([TD4][card-time]).
   Whether a late run reaches the card is decided by the selected scenario's
   latest run: a run on it newer than that run becomes the card's run, even
   when it is older than the store's newest, and one older leaves the card as
@@ -982,8 +985,9 @@ The card's lines, local-record scope and leaderboard presentation follow
   Selected scenario field and the chart's title name the scenario
   ([SC2][first-line]).
   Under This scenario the line reads `{scenario} · {n} runs`, or `1 run`,
-  where `{n}` counts every run of the scenario in the run store, the figure
-  Scenario Stats shows as Total runs. Under All scenarios it reads
+  where `{n}` counts every run of the scenario in the run store, the count
+  Scenario Stats shows after the scenario's time in runs. Under All scenarios
+  it reads
   `All scenarios · {n} runs`, where `{n}` counts every run in the store
   ([2026-10-14][all-scenarios]).
 
@@ -1078,7 +1082,9 @@ The card's lines, local-record scope and leaderboard presentation follow
   while its session is in progress, then `{length} · {n} runs · {k}
   scenarios`, such as `1 hr 6 min · 47 runs · 7 scenarios`, singular where a
   count is one. `{k}` counts scenarios, not rows. Every session row gives its
-  length, and only the first row's length has the hover.
+  length, and only the first row's length has a hover: `The length runs from
+  the first run to the last run, including pauses and breaks between runs. It
+  doesn't count the time since your last run.` ([TD2][two-totals])
 - Under a session is a scenario row per visit, so a scenario that was left
   and returned to has a second row. The rows are numbered in the order they
   were played and listed newest first. A scenario row reads
@@ -1729,7 +1735,8 @@ it.
   named "About the typical score" follows it, and its lead is the typical
   score in the same large-number style as the PB and latest-run cards, with
   a dotted underline and a hover ([TS8][typical-card-lead]). Category and
-  Total runs follow at one weight ([TS8][typical-card-lead]). The personal best and the
+  the scenario's time in runs follow at one weight
+  ([TS8][typical-card-lead], [TD3][stats-time]). The personal best and the
   leaderboard position are [the PB card's](#the-pb-card), and when the
   scenario was last played is [the latest-run card's](#the-latest-run-card)
   ([2026-10-18][stats-last-played]).
@@ -1750,11 +1757,18 @@ it.
   ([TS5][typical-card-value]).
 - With no scenario selected, the card reads "No scenario selected" under its
   first line, in the PB card's empty-title style, in place of the lead,
-  Category and Total runs. A scenario with no local runs reads "No runs yet"
-  over `Total runs: 0`. Below the existence minimum the lead reads "Too few
-  runs", whose hover gives the minimum and the scenario's run and session
-  counts, with singular wording for one
+  Category and the time in runs. A scenario with no local runs reads "No runs
+  yet", with no time in runs under it ([TD3][stats-time]). Below the existence
+  minimum the lead reads "Too few runs", whose hover gives the minimum and the
+  scenario's run and session counts, with singular wording for one
   ([TS8][typical-card-lead]).
+- The time in runs covers every run of the scenario, and its count is the
+  scenario's whole run count: `Total: 3 hr 8 min in 188 runs`, with `Total: `
+  in bold. Its forms are in [sessions.md](sessions.md#time-in-runs). The time
+  and the count come from one copy of the scenario's runs. Its hover, on
+  hovering or focusing it, is the latest-run card's session line's without the
+  first paragraph. Only an `at least` time of 1,000 runs or more is too long
+  for one line, and it wraps ([TD3][stats-time], [TD5][minimum-label]).
 - The first line's help explains the median, both bands and their switches,
   the dimming, and why the card's recency can differ from the chart's last
   point. The help icon and the hovered lead accept keyboard focus
@@ -1849,7 +1863,7 @@ it.
   Scenario Stats, the PB card, and the latest-run card, which joins a line at
   380px and takes the room left on it. The score pair's wrapper has no box
   there ([2026-10-21][score-strip]). The latest-run card's floor there is
-  177px ([SC4][top-aligned], [SC1][typical-start]).
+  159px ([SC4][top-aligned], [TD4][card-time]).
 - Chart options sits beside the chart only while the chart's own area is
   wider than 48em. At that width or less it stacks above the chart, with its
   groups side by side
@@ -1982,6 +1996,10 @@ it.
 [card-lines]: ../decision_log/2026/2026-10-25-the-latest-run-card-ends-with-the-runs-cm360-and-accuracy.md
 [top-aligned]: ../decision_log/2026/2026-10-25-run-historys-three-score-cards-line-up-from-the-top.md
 [typical-start]: ../decision_log/2026/2026-10-25-the-latest-run-card-measures-the-run-against-the-typical-score-at-session-start.md
+[stats-time]: ../decision_log/2026/2026-12-22-scenario-stats-shows-the-scenarios-time-in-runs-with-its-run-count.md
+[two-totals]: ../decision_log/2026/2026-12-22-time-in-runs-and-session-length-each-have-their-own-total.md
+[card-time]: ../decision_log/2026/2026-12-22-the-latest-run-card-shows-the-scenarios-time-in-runs-in-its-session.md
+[minimum-label]: ../decision_log/2026/2026-12-22-on-run-historys-two-cards-the-words-and-a-hover-label-a-minimum.md
 [old-mark]: ../decision_log/2026/2026-10-22-an-old-typical-value-on-the-table-is-marked-with-a-clock-in-a-readable-grey.md
 [stats-last-played]: ../decision_log/2026/2026-10-18-last-played-leaves-scenario-stats-and-its-first-line-is-plain-text.md
 [heading-line]: ../decision_log/2026/2026-10-18-the-run-lists-heading-line-is-for-screen-readers-only.md

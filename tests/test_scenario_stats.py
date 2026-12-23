@@ -1,13 +1,13 @@
 """The Scenario Stats card on the Run History page.
 
 The callbacks live in ``source/components/scenario_stats.py`` and take their
-ids from the page that hosts them. These tests hold the card's lines, the run
-count with its no-selection state, and the card's registration. The ones that
+ids from the page that hosts them. These tests hold the card's lines, the time
+in runs with its no-selection state, and the card's registration. The ones that
 read a layout or a registration read the page's own. The Position field the
 card held until the PB card took it is ``tests/test_pb_card_position.py``.
 """
 
-from types import SimpleNamespace
+from datetime import datetime, timedelta
 
 import dash
 import dash_mantine_components as dmc
@@ -21,8 +21,9 @@ from dash._callback import (
 
 from source.components import latest_run_card, scenario_selection, scenario_stats
 from source.kovaaks import data_service, playlist_scenarios_service
-from source.kovaaks.data_models import PlaylistData, Rank, Scenario
+from source.kovaaks.data_models import PlaylistData, Rank, RunData, Scenario
 from source.kovaaks.scenario_groups import GROUP_EXCLUDED_PLAYLIST_CODES, ScenarioGroup
+from tests.rendered_text import rendered_text
 
 dash.Dash(__name__, use_pages=True, pages_folder="")
 
@@ -66,36 +67,120 @@ def _output_keys(registration: dict) -> set[str]:
     }
 
 
+# --- The time in runs ---------------------------------------------------------
+
+PLAYED = "Played Scenario"
+LEAVES_OUT = (
+    "Time in runs leaves out pauses, restarts, freeplay and breaks between runs."
+)
+
+
+def _runs(*lengths: float | None, scenario: str = PLAYED) -> list[RunData]:
+    """Build one run per length in seconds, ``None`` for a run with no length."""
+    runs = []
+    for order, length in enumerate(lengths):
+        end = datetime(2026, 10, 21, 12) + timedelta(minutes=order)
+        runs.append(
+            RunData(
+                datetime_object=end,
+                score=100,
+                sens_scale="cm/360",
+                horizontal_sens=40,
+                scenario=scenario,
+                accuracy=0.5,
+                run_start=None if length is None else end - timedelta(seconds=length),
+                run_length=None if length is None else timedelta(seconds=length),
+            )
+        )
+    return runs
+
+
+@pytest.fixture
+def store(monkeypatch) -> list[RunData]:
+    """Stand a list of runs in for the run store."""
+    runs: list[RunData] = []
+    monkeypatch.setattr(
+        scenario_stats,
+        "get_runs_newest_first",
+        lambda scenario: [run for run in reversed(runs) if run.scenario == scenario],
+    )
+    return runs
+
+
+def _line() -> tuple[str, list[str]]:
+    """Read the line's readout and its hover's paragraphs, with the line shown."""
+    readout, line_hidden, no_scenario_hidden = scenario_stats.get_scenario_time_in_runs(
+        None, PLAYED
+    )
+    assert (line_hidden, no_scenario_hidden) == (False, True)
+    assert isinstance(readout, dmc.Tooltip)
+    return rendered_text(readout), [
+        rendered_text(paragraph) for paragraph in readout.label
+    ]
+
+
 @pytest.mark.parametrize("selected", [None, ""])
 def test_with_no_scenario_selected_the_card_says_so_in_place_of_its_lines(selected):
-    """A count of zero there would read as a fact about a scenario."""
-    assert scenario_stats.get_scenario_num_runs(None, selected) == (None, True, False)
-
-
-def test_a_scenario_with_no_runs_counts_zero(monkeypatch):
-    monkeypatch.setattr(
-        scenario_stats, "is_scenario_in_database", lambda _scenario: False
-    )
-
-    assert scenario_stats.get_scenario_num_runs(None, "Unplayed Scenario") == (
-        0,
-        False,
+    """A figure there would read as a fact about a scenario."""
+    assert scenario_stats.get_scenario_time_in_runs(None, selected) == (
+        None,
         True,
-    )
-
-
-def test_a_played_scenario_counts_its_runs(monkeypatch):
-    played = SimpleNamespace(number_of_runs=12)
-    monkeypatch.setattr(
-        scenario_stats, "is_scenario_in_database", lambda _scenario: True
-    )
-    monkeypatch.setattr(scenario_stats, "get_scenario_stats", lambda _scenario: played)
-
-    assert scenario_stats.get_scenario_num_runs(None, "Played Scenario") == (
-        12,
         False,
-        True,
     )
+
+
+def test_a_scenario_with_no_runs_has_no_line(store):
+    """The lead's ``No runs yet`` stands alone."""
+    store.extend(_runs(60, scenario="Another Scenario"))
+
+    assert scenario_stats.get_scenario_time_in_runs(None, PLAYED) == (None, True, True)
+
+
+@pytest.mark.parametrize(
+    ("lengths", "readout", "added"),
+    [
+        pytest.param([59.5] * 188, "3 hr 8 min in 188 runs", [], id="complete"),
+        pytest.param([59.5], "1 min in 1 run", [], id="one run"),
+        pytest.param(
+            [59.5] * 57 + [None] * 17,
+            "at least 56 min in 74 runs",
+            ["17 runs have no recorded length, so this is a minimum."],
+            id="a minimum",
+        ),
+        pytest.param(
+            [60, None],
+            "at least 1 min in 2 runs",
+            ["1 run has no recorded length, so this is a minimum."],
+            id="a minimum, one run without",
+        ),
+        pytest.param(
+            [None] * 22,
+            "unknown time in 22 runs",
+            ["22 runs have no recorded length, so the total isn't known."],
+            id="unknown",
+        ),
+        pytest.param(
+            [59.7, None],
+            "unknown time in 2 runs",
+            ["1 run has no recorded length, so the total isn't known."],
+            id="unknown, under a minute recorded",
+        ),
+    ],
+)
+def test_the_line_and_its_hover_in_each_form(store, lengths, readout, added):
+    store.extend(_runs(*lengths))
+    store.extend(_runs(600, None, scenario="Another Scenario"))
+
+    assert _line() == (readout, [LEAVES_OUT, *added])
+
+
+def test_a_run_landing_updates_the_line(store):
+    store.extend(_runs(*[59.5] * 9))
+    assert _line()[0] == "9 min in 9 runs"
+
+    store.extend(_runs(*[59.5] * 10)[9:])
+
+    assert _line()[0] == "10 min in 10 runs"
 
 
 # A second page's ids, none of which the Run History page uses.
@@ -148,7 +233,7 @@ def _expected_registrations(ids) -> list[tuple]:
             [],
         ),
         (
-            scenario_stats.get_scenario_num_runs,
+            scenario_stats.get_scenario_time_in_runs,
             [f"{ids.run_events}.data", f"{ids.scenario_dropdown}.value"],
             [],
         ),
@@ -185,7 +270,7 @@ def _card():
     )
 
 
-def test_the_card_holds_category_and_the_run_count_and_no_last_played(monkeypatch):
+def test_the_card_holds_category_and_the_total_and_no_last_played(monkeypatch):
     """Last played went: the latest-run card beside it says when the scenario was played.
 
     Position moved to the PB card's leaderboard line, ids and all.
@@ -202,14 +287,15 @@ def test_the_card_holds_category_and_the_run_count_and_no_last_played(monkeypatc
         "Typical score",
         " ",
         "Category: ",
-        "Total runs: ",
+        "Total: ",
         "No scenario selected",
     ]
     assert not [text for text in texts if "Last played" in text]
     assert components[IDS.category_row].hidden is True
     assert components[IDS.category_row].children.children[0].fw == 700
     assert components[IDS.category_row].children.size == "sm"
-    assert components[IDS.num_runs_row].children.size == "sm"
+    assert components[IDS.time_in_runs_row].children.size == "sm"
+    assert components[IDS.time_in_runs_row].children.children[0].fw == 700
     assert run_history.PB_CARD_IDS.rank in components
     assert run_history.PB_CARD_IDS.rank not in {
         getattr(component, "id", None) for component in _walk_components(card)
@@ -241,7 +327,7 @@ def test_the_no_selection_line_is_drawn_once_hidden_and_styled_as_the_pb_cards(
     assert line.children == "No scenario selected"
     assert line.hidden is True
     assert line.className == latest_run_card.EMPTY_TITLE_CLASS
-    assert getattr(components[IDS.num_runs_row], "hidden", None) is None
+    assert getattr(components[IDS.time_in_runs_row], "hidden", None) is None
 
 
 def test_the_page_registers_the_card_for_its_own_ids():
@@ -249,7 +335,7 @@ def test_the_page_registers_the_card_for_its_own_ids():
     assert _card_registrations(IDS) == _expected_registrations(IDS)
 
 
-def test_the_run_count_and_the_no_selection_line_are_written_together():
+def test_the_time_in_runs_and_the_no_selection_line_are_written_together():
     """One answer, so the card never shows both or neither."""
     (registration,) = [
         entry
@@ -258,8 +344,8 @@ def test_the_run_count_and_the_no_selection_line_are_written_together():
     ]
 
     assert _output_keys(registration) == {
-        f"{IDS.num_runs}.children",
-        f"{IDS.num_runs_row}.hidden",
+        f"{IDS.time_in_runs}.children",
+        f"{IDS.time_in_runs_row}.hidden",
         f"{IDS.no_scenario}.hidden",
     }
 
@@ -302,8 +388,8 @@ def test_a_second_registration_adds_callbacks_for_its_own_ids_only(
     } == {
         "second-category",
         "second-category_row",
-        "second-num_runs",
-        "second-num_runs_row",
+        "second-time_in_runs",
+        "second-time_in_runs_row",
         "second-no_scenario",
         "second-lead",
         "second-recent_readout",

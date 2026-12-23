@@ -5,6 +5,7 @@ Install the screenshots dependency group to run these browser regressions.
 
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -980,3 +981,52 @@ def test_summary_hover_clears_a_previously_linked_run(hover_page, view):
     }""")
     playwright.expect(page.locator(".run-list-row-linked")).to_have_count(0)
     playwright.expect(page.locator(".run-history-point-linked")).to_have_count(0)
+
+
+@pytest.mark.parametrize(
+    ("line", "readout", "described"),
+    [
+        (
+            "#run-history-time-in-runs",
+            "unknown time in 102 runs",
+            [
+                "Time in runs leaves out pauses, restarts, freeplay and breaks "
+                "between runs.",
+                "102 runs have no recorded length, so the total isn't known.",
+            ],
+        ),
+        (
+            ".run-history-card-quiet:has-text('Session: ')",
+            "unknown time in 3 runs",
+            [
+                "3 runs on this scenario · ",
+                "Time in runs leaves out pauses, restarts, freeplay and breaks "
+                "between runs.",
+                "3 runs have no recorded length, so the total isn't known.",
+            ],
+        ),
+    ],
+    ids=["scenario stats", "latest-run card"],
+)
+def test_keyboard_focus_on_a_time_in_runs_opens_and_reads_its_hover(
+    hover_page, line, readout, described
+):
+    """The tooltip describes the box round the text, so focus has to land there.
+
+    The sample's stats files record no run length, so both times are unknown.
+    """
+    page = hover_page
+    target = page.locator(line).locator("[tabindex]")
+    playwright.expect(target).to_have_count(1)
+    playwright.expect(target).to_have_text(readout)
+    # Reach it by keyboard, from the tab stop before it.
+    target.focus()
+    page.keyboard.press("Shift+Tab")
+    page.keyboard.press("Tab")
+    focused = page.locator(":focus")
+    playwright.expect(focused).to_have_text(readout)
+    for sentence in described:
+        playwright.expect(page.locator(".time-in-runs-hover")).to_contain_text(sentence)
+        playwright.expect(focused).to_have_accessible_description(
+            re.compile(re.escape(sentence))
+        )

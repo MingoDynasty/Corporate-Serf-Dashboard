@@ -1,9 +1,10 @@
-"""Group runs into play sessions and scenario visits.
+"""Group runs into play sessions and scenario visits, and add up their time in runs.
 
 A play session is what the docs call a session: one stretch of play,
 including the breaks between runs. A scenario visit is what they call a
-visit: consecutive runs on one scenario within a play session. The rules,
-and the decision that set them, are in ``docs/specs/sessions.md``.
+visit: consecutive runs on one scenario within a play session. A time in
+runs is a set of runs' lengths added up, without those breaks. The rules,
+and the decisions that set them, are in ``docs/specs/sessions.md``.
 
 Everything here is worked out from a list of runs when something asks, and
 nothing is stored. The functions never read the run store and hold no clock:
@@ -24,6 +25,10 @@ from source.kovaaks.data_models import RunData
 # long as a new run would still join it. It is not a setting: every install
 # splits the same runs the same way.
 PLAY_SESSION_BREAK_LIMIT = datetime.timedelta(minutes=30)
+
+# What a run's length loses on average: its end comes from the stats file's
+# name, which drops the fraction of a second.
+MEAN_DROPPED_FRACTION = datetime.timedelta(milliseconds=500)
 
 
 def _start_or_end(run: RunData) -> datetime.datetime:
@@ -76,7 +81,7 @@ class PlaySession(_ConsecutiveRuns):
 
     @property
     def length(self) -> datetime.timedelta:
-        """How long the play session lasted, with the breaks between runs."""
+        """How long the play session lasted, with pauses and the breaks between runs."""
         return self.end - self.start
 
 
@@ -88,6 +93,51 @@ class ScenarioVisit(_ConsecutiveRuns):
     def scenario(self) -> str:
         """The name of the scenario every run of the visit was played on."""
         return self.runs[0].scenario
+
+
+@dataclass(frozen=True)
+class TimeInRuns:
+    """The time a set of runs took to play, and the runs it is about.
+
+    ``seconds`` is unrounded. ``run_count`` counts every run of the set, and
+    ``without_length`` those of them with no length, which add no time.
+    """
+
+    seconds: float
+    run_count: int
+    without_length: int
+
+    @property
+    def is_unknown(self) -> bool:
+        """Whether a run has no length and the rest come to under a minute."""
+        return self.without_length > 0 and self.seconds < 60
+
+
+def time_in_runs(runs: Iterable[RunData]) -> TimeInRuns:
+    """Add up the lengths of ``runs``, leaving out pauses and the breaks between them.
+
+    With a length for every run, the total gains the half second each one
+    loses on average. With any run of no length it is the plain sum, because
+    it is then shown as a minimum: the plain sum is never too high for that
+    reason, and a corrected one could be.
+
+    So a wider total is worked out by calling this on all of its runs, never
+    by adding up results. Added up, corrected totals would carry the
+    correction into a minimum.
+    """
+    # Summed as time spans, exact to the microsecond: float error could put a
+    # minimum of whole minutes a minute low.
+    played = datetime.timedelta(0)
+    run_count = without_length = 0
+    for run in runs:
+        run_count += 1
+        if run.run_length is None:
+            without_length += 1
+        else:
+            played += run.run_length
+    if not without_length:
+        played += run_count * MEAN_DROPPED_FRACTION
+    return TimeInRuns(played.total_seconds(), run_count, without_length)
 
 
 def in_play_order(runs: Iterable[RunData]) -> list[RunData]:
