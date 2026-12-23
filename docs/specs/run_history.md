@@ -1136,13 +1136,14 @@ The card's lines, local-record scope and leaderboard presentation follow
   to the server. Each starts with a gray chevron, the app's own icon at 16px,
   that points right while the row is closed and down while it is open
   ([2026-10-18][figure-columns]). On arrival the first session is open, and under All
-  scenarios so is the scenario row of the last run played, unless the tree
-  first arrives for a session's count, when only what its jump opens is
-  open ([2026-10-14][count-link]). The other sessions arrive as the view's
-  "Expand all" button last left them, and closed if it was never pressed
-  ([2026-12-22][sessions-start]). Each view keeps its own open rows, and
-  which rows are open is never remembered. A scenario
-  row keeps its state while its session is closed
+  scenarios so is the scenario row of the last run played. A tree that first
+  arrives for a session's count doesn't open those two, and opens the counted
+  session and the selected scenario's rows in it instead
+  ([2026-10-14][count-link]). Either way, every other session a view lists for
+  the first time arrives as the view's "Expand all" button last left them, and
+  closed if it was never pressed ([2026-12-22][sessions-start]). Each view
+  keeps its own open rows, and which rows are open is never remembered. A
+  scenario row keeps its state while its session is closed
   ([2026-10-14][all-scenarios]). A session row opened or closed on its own
   stays so under every scenario that lists its session, until the button's
   next press ([2026-10-12][column], [2026-12-22][sessions-start]).
@@ -1155,8 +1156,11 @@ The card's lines, local-record scope and leaderboard presentation follow
   sessions that a change of scenario or "Show older sessions" adds to the list
   arrive open, and after "Collapse all" they arrive closed. The press opens or
   closes the sessions the view listed under other scenarios too. Each view has
-  its own choice, and the browser remembers it. Only the button changes it:
-  opening every session one at a time doesn't. After "Collapse all" the first
+  its own choice, and the browser remembers it. A press in one tab leaves the
+  other view's choice as another tab last set it, and an open tab follows its
+  own presses until its page is drawn again. A press before the first rows
+  arrive is done when they do. Only the button changes the choice: opening
+  every session one at a time doesn't. After "Collapse all" the first
   session still opens when the page is drawn again, and a run that lands still
   opens its rows ([2026-12-22][sessions-start]).
 - Under This scenario, selecting another scenario shows its list from the
@@ -1910,10 +1914,11 @@ it.
 - The browser remembers the Playlist filter, the Selected scenario, the
   Follow switch, the chart mode, the two ranges, the Chart options controls,
   the run list's switch, and the Columns menu's six checkboxes, each under
-  the control's own id. It does not remember whether Chart options is open,
-  which rows of the list are open in either view, or how many sessions either
-  view has loaded
-  ([2026-10-12][own-ids], [2026-10-14][all-scenarios]).
+  the control's own id, and the last press of "Expand all" or "Collapse all"
+  in each view of the list. It does not remember whether Chart options is
+  open, which rows of the list are open in either view, or how many sessions
+  either view has loaded ([2026-10-12][own-ids],
+  [2026-10-14][all-scenarios], [2026-12-22][sessions-start]).
 - The chart-appearance preferences live only in the browser's local
   storage. Nothing the panel sets is written server-side
   ([2026-08-20][points]).

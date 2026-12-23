@@ -45,7 +45,13 @@ session split.
 - **The browser remembers the choice, one for each view,** as it does the
   view switch and the Columns menu. The page is drawn again whenever it is
   left and opened, as from a playlist table's scenario link, so a choice kept
-  for one drawing would hold from the dropdown and fail from the link.
+  for one drawing would hold from the dropdown and fail from the link. A press
+  replaces its own view's choice in what the browser holds at that moment, and
+  not in the copy its tab read when it was drawn, which would undo what another
+  tab had set for the other view.
+- **A press before the first rows arrive is done when they do.** The button
+  shows for up to a second before them and reads **Expand all**. Turning it off
+  until then would flash it gray on every visit.
 - **What opens on its own still opens.** After Collapse all, the first row
   opens when the page is drawn again, and a run that lands opens its rows. A
   session's count opens its session, and the PB card's **Open run** the PB's.
