@@ -578,6 +578,76 @@ def test_a_file_with_no_usable_challenge_start_has_no_start_and_no_length(
     assert run.run_length is None
 
 
+def _extract_named_file(folder: Path, name: str, challenge_start: str) -> RunData:
+    """Parse a stats file called ``name`` that carries a start and no pause."""
+    path = folder / name
+    _write_stats_file(
+        path,
+        DAMAGE_SUB_CSV_ROW,
+        extra_line=f"Challenge Start:,{challenge_start}\nPause Duration:,0",
+    )
+    run = extract_data_from_file(str(path))
+    assert run is not None
+    assert run.score == 123.45
+    return run
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param("Smoothsphere Viscose", id="an ordinary name"),
+        # The token is in the scenario's own name, not before the timestamp.
+        pytest.param("Pasu - Challenge - Small", id="the token inside the name"),
+        pytest.param("Challenge", id="a scenario called Challenge"),
+    ],
+)
+def test_a_freeplay_file_has_no_start_and_no_length(tmp_path, name) -> None:
+    """Its ``Challenge Start:`` is the last challenge's, here 24.6 seconds back."""
+    run = _extract_named_file(
+        tmp_path, f"{name} - 2026.10.10-17.15.24 Stats.csv", "17:14:59.391"
+    )
+
+    assert run.datetime_object == datetime(2026, 10, 10, 17, 15, 24)
+    assert run.run_start is None
+    assert run.run_length is None
+
+
+@pytest.mark.parametrize(
+    "name", ["Pasu - Challenge - Small", "Challenge", "Pasu - Challenge"]
+)
+def test_a_challenge_of_a_scenario_named_like_the_token_keeps_its_length(
+    tmp_path, name
+) -> None:
+    run = _extract_named_file(
+        tmp_path, f"{name} - Challenge - 2026.10.10-17.15.24 Stats.csv", "17:14:24.500"
+    )
+
+    assert run.run_start == datetime(2026, 10, 10, 17, 14, 24, 500000)
+    assert run.run_length == timedelta(seconds=59.5)
+
+
+def test_a_freeplay_files_left_over_start_cannot_hold_a_session_together(
+    tmp_path,
+) -> None:
+    """It joins a session by its end, as any run with no start does.
+
+    Its left-over start is 20 minutes after the challenge before it ended,
+    and its end 35 minutes after.
+    """
+    challenge = _extract_named_file(
+        tmp_path, "1w4ts - Challenge - 2025.01.01-10.00.00 Stats.csv", "09:59:00.000"
+    )
+    freeplay = _extract_named_file(
+        tmp_path, "1w4ts - 2025.01.01-10.35.00 Stats.csv", "10:20:00.000"
+    )
+    soon_after = _extract_named_file(
+        tmp_path, "1w4ts - 2025.01.01-10.30.00 Stats.csv", "09:59:00.000"
+    )
+
+    assert len(split_into_play_sessions([challenge, freeplay])) == 2
+    assert len(split_into_play_sessions([challenge, soon_after])) == 1
+
+
 def test_a_missing_pause_duration_subtracts_nothing() -> None:
     # Files from 2020 and 2021 carry a start and no pause lines.
     run = _extract_timed_file("Challenge Start:,09:59:00.000")

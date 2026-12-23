@@ -236,8 +236,8 @@ SCENARIO_STATS_IDS = ScenarioStatsIds(
     relative_time_interval=RELATIVE_TIME_INTERVAL_ID,
     category_row="run-history-category-row",
     category="run-history-category",
-    num_runs_row="run-history-num-runs-row",
-    num_runs="run-history-num-runs",
+    time_in_runs_row="run-history-time-in-runs-row",
+    time_in_runs="run-history-time-in-runs",
     no_scenario="run-history-stats-no-scenario",
     run_events=RUN_EVENTS_STORE_ID,
     scenario_dropdown=SCENARIO_SELECTION_IDS.scenario_dropdown,
@@ -490,35 +490,31 @@ def build_run_list_rows(  # noqa: PLR0913
     Output(LATEST_RUN_CARD_IDS.played_at, "data"),
     Output(LATEST_RUN_CARD_IDS.body, "children"),
     Output(LATEST_RUN_STORE_ID, "data"),
-    # A run on another scenario can change which session the card's run is
-    # in: a new session makes the old one "last" or older. It leaves the
-    # ring's id alone, so a chart the run did not change keeps its zoom.
+    # Any run, on any scenario: one that lands late can join two sessions,
+    # and the card's session is then the longer one. It leaves the ring's id
+    # alone, so a chart the run did not change keeps its zoom.
     Input(RUN_LANDED_STORE_ID, "data"),
     Input(SCENARIO_SELECTION_IDS.scenario_dropdown, "value"),
     # The percentage decides the badge of a run that is not a new PB.
     Input(CHART_OPTIONS_IDS.score_threshold_percentage, "value"),
-    # The next two are read for nothing but their change. "This session"
-    # becomes "last session" with no run landing, and an older session's
-    # name leaves its year out only while it is this year's.
-    Input(SESSION_IN_PROGRESS_STORE_ID, "data"),
+    # Read for nothing but its change: the session's name leaves its year
+    # out only while it is this year's.
     Input(TODAY_STORE_ID, "data"),
     State(LATEST_RUN_STORE_ID, "data"),
 )
-def show_latest_run(  # noqa: PLR0913
+def show_latest_run(
     _run_landed: str | None,
     selected_scenario: str | None,
     score_threshold_percentage: float | str | None,
-    _held_in_progress: bool,
     _held_date: str,
     held_latest_run: str | None,
 ) -> tuple[float | None, list[Any], str | None | NoUpdate]:
     """Write what the latest-run card shows, from the run store.
 
     The card reports the selected scenario's latest run. The page load runs
-    it, so the card is right with no new run. It takes the scenario dropdown
-    and the session store, both written by callbacks a run that lands also
-    calls, so it waits for them and writes the card once per batch, for the
-    scenario the page ends up on.
+    it, so the card is right with no new run. It takes the scenario dropdown,
+    written by a callback a run that lands also calls, so it waits for it and
+    writes the card once per batch, for the scenario the page ends up on.
 
     The first output is when the run ended, which a script words as its age.
     The last is the id of the card's run, which the chart's ring also marks,

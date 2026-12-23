@@ -35,6 +35,7 @@ from source.components import (  # noqa: E402
 from source.components.columns_menu import choice_checkbox_id  # noqa: E402
 from source.config import settings_service  # noqa: E402
 from source.kovaaks.data_models import RunData  # noqa: E402
+from source.kovaaks.play_sessions import TimeInRuns  # noqa: E402
 from source.pages import home, run_history  # noqa: E402
 from tests.rendered_text import rendered_text  # noqa: E402
 
@@ -1081,7 +1082,7 @@ def test_the_page_registers_every_block_for_its_own_ids():
         return GLOBAL_CALLBACK_MAP[registration["output"]]["callback"].__name__
 
     stats, options = run_history.SCENARIO_STATS_IDS, run_history.CHART_OPTIONS_IDS
-    assert answering(f"{stats.num_runs}.children") == "get_scenario_num_runs"
+    assert answering(f"{stats.time_in_runs}.children") == "get_scenario_time_in_runs"
     assert answering(f"{options.graph}.figure") == "ring_latest_run_on_graph"
     assert answering(f"{options.panel}.className") == "toggle_chart_options"
     flushes = {
@@ -1850,10 +1851,12 @@ def _card_registration() -> dict:
     return _registration(f"{run_history.LATEST_RUN_CARD_IDS.body}.children")
 
 
-def test_the_card_is_written_by_these_five_inputs_and_on_load():
-    """The date among them: an older session's name leaves its year out only while it is this year's.
+def test_the_card_is_written_by_these_four_inputs_and_on_load():
+    """The date among them: a session's name leaves its year out only while it is this year's.
 
     The browser words the run's age, so the date is not read for that.
+    Neither the list's view nor whether the session is in progress is an
+    input: the card reads the same under both views and after a session ends.
     """
     registration = _card_registration()
     card = run_history.LATEST_RUN_CARD_IDS
@@ -1866,7 +1869,6 @@ def test_the_card_is_written_by_these_five_inputs_and_on_load():
         f"{run_history.RUN_LANDED_STORE_ID}.data",
         f"{run_history.SCENARIO_SELECTION_IDS.scenario_dropdown}.value",
         f"{run_history.CHART_OPTIONS_IDS.score_threshold_percentage}.value",
-        f"{run_history.SESSION_IN_PROGRESS_STORE_ID}.data",
         f"{run_history.TODAY_STORE_ID}.data",
     ]
     assert _keys(registration["state"]) == [f"{run_history.LATEST_RUN_STORE_ID}.data"]
@@ -1910,27 +1912,23 @@ def test_the_card_is_not_written_by_the_charts_summary_store():
     assert "run-events-batch.data" not in inputs
 
 
-def test_the_card_waits_for_the_selection_and_for_the_session_to_be_judged():
+def test_the_card_waits_for_the_selection():
     """As the run list does, so the card is written once per batch.
 
     A batch writes the summary and the run's id in one answer. The selection
-    callback is queued for the first and the session callback for the second,
-    and the card takes an output of each as an input.
+    callback is queued for the first, and the card takes its output as an
+    input.
     """
     card_inputs = set(_keys(_card_registration()["inputs"]))
     delivery = _registration(f"{run_history.RUN_EVENTS_STORE_ID}.data")
     selection = _selection_registration()
-    session = _registration(f"{run_history.SESSION_IN_PROGRESS_STORE_ID}.data")
 
     assert f"{run_history.RUN_LANDED_STORE_ID}.data" in delivery["output"]
     assert f"{run_history.RUN_EVENTS_STORE_ID}.data" in _keys(selection["inputs"])
-    assert f"{run_history.RUN_LANDED_STORE_ID}.data" in _keys(session["inputs"])
-    for writer in (selection, session):
-        assert "@" not in writer["output"]
-    assert {
-        f"{run_history.SCENARIO_SELECTION_IDS.scenario_dropdown}.value",
-        f"{run_history.SESSION_IN_PROGRESS_STORE_ID}.data",
-    } <= card_inputs
+    assert "@" not in selection["output"]
+    assert (
+        f"{run_history.SCENARIO_SELECTION_IDS.scenario_dropdown}.value" in card_inputs
+    )
 
 
 def test_the_card_is_worked_out_from_the_run_store_for_the_selection(monkeypatch):
@@ -1942,7 +1940,8 @@ def test_the_card_is_worked_out_from_the_run_store_for_the_selection(monkeypatch
         badge=None,
         typical=None,
         pb_comparison=None,
-        session="Run 1 this session · 4 min on this scenario",
+        session_time=TimeInRuns(seconds=240, run_count=4, without_length=0),
+        session_name="Oct 12, 10:45 PM",
         sensitivity_and_accuracy="50 cm/360 · Accuracy 55.00%",
     )
 
@@ -1954,7 +1953,7 @@ def test_the_card_is_worked_out_from_the_run_store_for_the_selection(monkeypatch
     monkeypatch.setattr(run_history, "datetime", _clock_at(2026, 10, 12, 22, 50))
 
     answer = run_history.show_latest_run(
-        "landed.csv", SCENARIO, 95, True, "2026-10-12", "held.csv"
+        "landed.csv", SCENARIO, 95, "2026-10-12", "held.csv"
     )
 
     # The batch only calls it: nothing of the run is read from the store that
@@ -1964,7 +1963,7 @@ def test_the_card_is_worked_out_from_the_run_store_for_the_selection(monkeypatch
     assert played_at == datetime(2026, 10, 12, 22, 49).timestamp()
     assert [rendered_text(line) for line in body] == [
         "812.4 ",
-        "Run 1 this session · 4 min on this scenario",
+        "Session: 4 min in 4 runs",
         "50 cm/360 · Accuracy 55.00%",
     ]
     # The card and ring identify the same selected-scenario run.
@@ -2014,7 +2013,7 @@ def test_with_no_run_to_report_the_card_says_why(
     )
 
     played_at, body, _latest_run_id = run_history.show_latest_run(
-        None, selected, 95, False, "2026-10-12", None
+        None, selected, 95, "2026-10-12", None
     )
 
     assert played_at is None
@@ -2058,9 +2057,19 @@ def _card_at(monkeypatch, moment: datetime, selected, held_latest_run=None):
     """
     monkeypatch.setattr(run_history, "datetime", _clock_at(*moment.timetuple()[:6]))
     _played_at, body, latest_run_id = run_history.show_latest_run(
-        None, selected, 95, True, moment.date().isoformat(), held_latest_run
+        None, selected, 95, moment.date().isoformat(), held_latest_run
     )
     return [rendered_text(line) for line in body], latest_run_id
+
+
+def _session_hover_at(monkeypatch, moment: datetime, selected) -> str:
+    """Read the first line of the session line's hover at ``moment``."""
+    monkeypatch.setattr(run_history, "datetime", _clock_at(*moment.timetuple()[:6]))
+    _played_at, body, _latest_run_id = run_history.show_latest_run(
+        None, selected, 95, moment.date().isoformat(), None
+    )
+    _label, readout = body[-2].children
+    return rendered_text(readout.label[0])
 
 
 B_SCENARIO = "Scenario B"
@@ -2080,7 +2089,7 @@ def test_a_change_of_scenario_rewrites_the_card_for_the_new_one(monkeypatch):
 
     assert on_a[0] == [
         "80 ",
-        "Run 1 this session · 1 min on this scenario",
+        "Session: 1 min in 1 run",
         "40.8 cm/360 · Accuracy 50.00%",
     ]
     assert on_b[0][0] == "612.5 "
@@ -2107,18 +2116,38 @@ def test_with_follow_off_a_run_on_another_scenario_keeps_the_ring_and_card(
     assert before[1] == run_history_list.run_id(store.runs[0])
 
 
-def test_a_run_that_starts_a_new_session_names_the_old_one(monkeypatch):
-    """With Follow off, a run on another scenario can change the session line's words."""
-    a_run = _record(SCENARIO, EVENING, score=80.0)
-    store = _Store(monkeypatch, a_run)
+def test_a_session_ending_and_a_new_one_starting_leave_the_card_as_it_was(
+    monkeypatch,
+):
+    """With Follow off, a run on another scenario starts a session of its own."""
+    store = _Store(monkeypatch, _record(SCENARIO, EVENING, score=80.0))
     an_hour_on = EVENING + timedelta(hours=1)
 
+    during = _card_at(monkeypatch, EVENING, SCENARIO)
     ended = _card_at(monkeypatch, an_hour_on, SCENARIO)
     store.runs.append(_record(B_SCENARIO, an_hour_on))
-    named = _card_at(monkeypatch, an_hour_on + timedelta(minutes=1), SCENARIO)
+    newer_session = _card_at(monkeypatch, an_hour_on + timedelta(minutes=1), SCENARIO)
 
-    assert ended[0][1] == "Run 1 last session · 1 min on this scenario"
-    assert named[0][1] == "Run 1 (Oct 12, 8:59 PM session) · 1 min on this scenario"
+    assert during[0][1] == "Session: 1 min in 1 run"
+    assert during == ended == newer_session
+
+
+def test_a_late_run_that_joins_two_sessions_adds_their_time(monkeypatch):
+    """The late run is on another scenario, so only the landed store calls the card."""
+    first = _record(SCENARIO, EVENING)
+    last = _record(SCENARIO, EVENING + timedelta(minutes=50))
+    store = _Store(monkeypatch, first, last)
+    now = EVENING + timedelta(minutes=51)
+
+    apart = _card_at(monkeypatch, now, SCENARIO)
+    store.runs.append(_record(B_SCENARIO, EVENING + timedelta(minutes=25)))
+    joined = _card_at(monkeypatch, now, SCENARIO)
+
+    assert apart[0][-2] == "Session: 1 min in 1 run"
+    assert joined[0][-2] == "Session: 2 min in 2 runs"
+    assert f"{run_history.RUN_LANDED_STORE_ID}.data" in _keys(
+        _card_registration()["inputs"]
+    )
 
 
 def test_the_date_moving_into_a_new_year_puts_the_year_in_an_older_sessions_name(
@@ -2131,13 +2160,11 @@ def test_the_date_moving_into_a_new_year_puts_the_year_in_an_older_sessions_name
         _record(B_SCENARIO, datetime(2026, 12, 31, 9, 0)),
     )
 
-    before = _card_at(monkeypatch, datetime(2026, 12, 31, 23, 59), SCENARIO)
-    after = _card_at(monkeypatch, datetime(2027, 1, 1, 0, 0), SCENARIO)
+    before = _session_hover_at(monkeypatch, datetime(2026, 12, 31, 23, 59), SCENARIO)
+    after = _session_hover_at(monkeypatch, datetime(2027, 1, 1, 0, 0), SCENARIO)
 
-    assert before[0][1] == "Run 1 (Dec 30, 9:00 PM session) · 1 min on this scenario"
-    assert (
-        after[0][1] == "Run 1 (Dec 30, 2026, 9:00 PM session) · 1 min on this scenario"
-    )
+    assert before == "1 run on this scenario · Dec 30, 9:00 PM session"
+    assert after == "1 run on this scenario · Dec 30, 2026, 9:00 PM session"
     assert f"{run_history.TODAY_STORE_ID}.data" in _keys(_card_registration()["inputs"])
 
 
@@ -2302,7 +2329,7 @@ def test_a_run_store_emptied_of_runs_takes_the_held_id_away(monkeypatch):
     )
 
     *_card, latest_run_id = run_history.show_latest_run(
-        None, SCENARIO, 95, False, "2026-10-12", "a.csv"
+        None, SCENARIO, 95, "2026-10-12", "a.csv"
     )
 
     assert latest_run_id is None

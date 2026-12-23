@@ -508,13 +508,15 @@ a.run-toast-link {
     line-height: 19px;
 }
 
-/* The typical phrase's hover: the value, and on an old value why it may
-   have been out of date, as two paragraphs. */
-.run-history-card-typical-hover p {
+/* The hovers of the typical phrase and of a time in runs, one paragraph per
+   sentence. */
+.run-history-card-typical-hover p,
+.time-in-runs-hover p {
     margin: 0 0 8px;
 }
 
-.run-history-card-typical-hover p:last-child {
+.run-history-card-typical-hover p:last-child,
+.time-in-runs-hover p:last-child {
     margin-bottom: 0;
 }
 

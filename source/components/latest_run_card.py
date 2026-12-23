@@ -3,8 +3,9 @@
 ``latest_run`` works out, from a copy of the run store, the selected
 scenario's latest run and what the card says about it: when it was played,
 its score, its verdict, how it measured up against the typical score at its
-session's start and the PB it was chasing, where it sits in its session, and
-its sensitivity and accuracy. The rest of the module draws that in the card.
+session's start and the PB it was chasing, its scenario's time in runs in its
+session, and its sensitivity and accuracy. The rest of the module draws that in
+the card.
 
 The card is worked out from the run store each time, never from the message a
 new run arrives in, so it is right on a page that has just been drawn, with
@@ -42,10 +43,10 @@ from source.kovaaks.data_service import get_all_runs, new_high_score_runs
 from source.kovaaks.pace import percent_faster
 from source.kovaaks.play_sessions import (
     PlaySession,
-    find_play_session_in_progress,
+    TimeInRuns,
     in_play_order,
     split_into_play_sessions,
-    split_into_scenario_visits,
+    time_in_runs,
 )
 from source.kovaaks.playlist_scenarios_service import personal_best_cm360
 from source.kovaaks.time_scored_service import (
@@ -61,10 +62,11 @@ from source.kovaaks.typical_score import (
     typical_score_recency,
 )
 from source.utilities.utilities import (
-    format_elapsed_duration,
+    format_count,
     format_percent,
     format_score,
     format_short_timestamp,
+    format_time_in_runs,
 )
 
 LATEST_RUN_LABEL = "Latest run"
@@ -73,6 +75,10 @@ TYPICAL_HOVER_LEAD = "Typical score when this run's session began: "
 TYPICAL_HOVER_OLD = (
     "Fewer than 10 of its runs were from the 30 days before the session "
     "began, so it may have been out of date."
+)
+SESSION_LABEL = "Session: "
+TIME_IN_RUNS_HELP = (
+    "Time in runs leaves out pauses, restarts, freeplay and breaks between runs."
 )
 # With no scenario selected and no runs at all. With Follow off a first run
 # leaves the selection empty, so "will show here" would promise what the card
@@ -99,6 +105,8 @@ OLD_MARK_CLASS = "typical-old-mark"
 HIDDEN_CLASS = "visually-hidden"
 TYPICAL_HOVER_CLASS = "run-history-card-typical-hover"
 TYPICAL_HOVER_WIDTH = 360
+TIME_IN_RUNS_HOVER_CLASS = "time-in-runs-hover"
+TIME_IN_RUNS_HOVER_WIDTH = 360
 _ARIA_HIDDEN: dict[str, Any] = {"aria-hidden": "true"}
 # The lines under the comparison, which support the score.
 QUIET_CLASS = "run-history-card-quiet"
@@ -183,8 +191,9 @@ class LatestRun:
     joins ``typical``, the run against the typical score at its session's
     start, and ``pb_comparison``, the run against the PB it was chasing; each
     is ``None`` with nothing to say, and with neither the line is left out.
-    ``session`` is its number in its session and the time on its scenario;
-    ``sensitivity_and_accuracy`` is the last line.
+    ``session_time`` is its scenario's time in runs in its session, over every
+    return to the scenario, and ``session_name`` is that session's name as the
+    run list names its row. ``sensitivity_and_accuracy`` is the last line.
     """
 
     run_id: str
@@ -193,7 +202,8 @@ class LatestRun:
     badge: CardBadge | None
     typical: TypicalPhrase | None
     pb_comparison: str | None
-    session: str
+    session_time: TimeInRuns
+    session_name: str
     sensitivity_and_accuracy: str
 
 
@@ -286,50 +296,6 @@ def _typical_phrase(
     )
 
 
-def _which_session(
-    sessions: list[PlaySession], session: PlaySession, now: datetime
-) -> str:
-    """Word which session a run is in, after its number.
-
-    The newest session is "this session" while it is in progress and "last
-    session" once it has ended. An older one is named as the run list names
-    its row, by when it began, with the year where it is not this one. The
-    word "session" stays inside the parentheses, or the time would read as
-    the run's own.
-    """
-    if session is not sessions[-1]:
-        return f"({format_short_timestamp(session.start, now.date())} session)"
-    if find_play_session_in_progress(sessions, now) is not None:
-        return "this session"
-    return "last session"
-
-
-def _session_line(session: PlaySession, scenario: str, which_session: str) -> str:
-    """Word the run's number in its session, then the time spent on its scenario.
-
-    The run is its scenario's last in the session, so its number is how many
-    of the session's runs were on its scenario. The time is the sum of the
-    scenario's visits, each from its first run's start to its last run's
-    end, so it includes the breaks between a visit's runs.
-
-    A visit whose first run has no usable start is counted from that run's
-    end, so a visit of one long run would add nothing and the time could
-    read ``<1 min``. The line says the time is unknown then, and never gives
-    a number.
-    """
-    visits = [
-        visit
-        for visit in split_into_scenario_visits(session)
-        if visit.scenario == scenario
-    ]
-    number = sum(len(visit.runs) for visit in visits)
-    run_line = f"Run {number} {which_session}"
-    if any(visit.runs[0].run_start is None for visit in visits):
-        return f"{run_line} · Time on this scenario unknown"
-    seconds = sum((visit.end - visit.start).total_seconds() for visit in visits)
-    return f"{run_line} · {format_elapsed_duration(seconds)} on this scenario"
-
-
 def sensitivity_and_accuracy(run: RunData) -> str:
     """Word a run's sensitivity and its hit accuracy: the last line of the PB card and this one.
 
@@ -403,10 +369,9 @@ def latest_run(
     ``all_runs`` is a copy of every run in the run store, on every scenario.
     ``scenario`` is the selected one, or nothing. ``goal_percentage`` is
     ``None`` while the percentage is empty. ``now`` is the app's own clock,
-    which decides whether the newest session is in progress and which year
-    an older session's name leaves out. ``version_pace_basis`` answers for
-    one version of one scenario. ``None`` with no scenario, or none of its
-    runs.
+    which decides which year the session's name leaves out.
+    ``version_pace_basis`` answers for one version of one scenario. ``None``
+    with no scenario, or none of its runs.
 
     The scenario's latest run is its last run in the newest session that
     holds one. The sessions are split from every run, as the run list splits
@@ -445,9 +410,8 @@ def latest_run(
         badge=line.badge,
         typical=line.typical,
         pb_comparison=line.pb_comparison,
-        session=_session_line(
-            session, scenario, _which_session(sessions, session, now)
-        ),
+        session_time=time_in_runs(played),
+        session_name=format_short_timestamp(session.start, now.date()),
         sensitivity_and_accuracy=sensitivity_and_accuracy(run),
     )
 
@@ -614,6 +578,47 @@ def _typical_target(phrase: TypicalPhrase) -> dmc.Tooltip:
     )
 
 
+def time_in_runs_readout(
+    total: TimeInRuns, opening: str | None = None, *, with_arrow: bool = False
+) -> dmc.Tooltip:
+    """Draw a time in runs with its hover, for this card and Scenario Stats.
+
+    The hover says what the time leaves out, and with a run of no length why
+    the time is a minimum or unknown. ``opening`` is a line ahead of both.
+    ``with_arrow`` matches the hover to the others on its card.
+    """
+    lines = [TIME_IN_RUNS_HELP] if opening is None else [opening, TIME_IN_RUNS_HELP]
+    if total.without_length:
+        runs = format_count(total.without_length, "run")
+        have = "has" if total.without_length == 1 else "have"
+        so = "the total isn't known" if total.is_unknown else "this is a minimum"
+        lines.append(f"{runs} {have} no recorded length, so {so}.")
+    return dmc.Tooltip(
+        html.Span(format_time_in_runs(total), className=TIME_CLASS),
+        # dmc wraps the target in a block box, which would break the line
+        # round it. The box is also what the tooltip describes, so it is the
+        # tab stop: with focus on the text inside it, the hover opens and a
+        # screen reader hears nothing of it.
+        boxWrapperProps={"className": TIME_TARGET_CLASS, "tabIndex": 0},
+        classNames={"tooltip": TIME_IN_RUNS_HOVER_CLASS},
+        events=TOOLTIP_EVENTS,
+        label=[html.P(line) for line in lines],
+        maw=TIME_IN_RUNS_HOVER_WIDTH,
+        multiline=True,
+        withArrow=with_arrow,
+    )
+
+
+def _session_line(shown: LatestRun) -> html.Div:
+    """Draw the scenario's time in runs in the run's session, its hover naming both."""
+    runs = format_count(shown.session_time.run_count, "run")
+    opening = f"{runs} on this scenario · {shown.session_name} session"
+    return html.Div(
+        [SESSION_LABEL, time_in_runs_readout(shown.session_time, opening)],
+        className=QUIET_CLASS,
+    )
+
+
 def score_badge(badge: CardBadge) -> dmc.Badge:
     """Draw the badge beside a run's score."""
     return dmc.Badge(
@@ -671,6 +676,6 @@ def latest_run_card_content(
     comparison = comparison_children(shown.typical, shown.pb_comparison)
     if comparison:
         body.append(html.Div(comparison, className=RESULT_CLASS))
-    body.append(html.Div(shown.session, className=QUIET_CLASS))
+    body.append(_session_line(shown))
     body.append(html.Div(shown.sensitivity_and_accuracy, className=QUIET_CLASS))
     return CardContent(played_at=shown.played_at.timestamp(), body=body)
