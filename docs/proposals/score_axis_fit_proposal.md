@@ -5,60 +5,71 @@ Date: 2026-12-22
 
 ## TL;DR
 
-A few low runs, usually a player's first attempts, can stretch the Run
-History chart until recent runs sit squashed in a thin band. This proposal
-adds a switch to Chart options, off to start, that fits the score axis to
-most of the runs when that makes the chart at least a quarter shorter. The
-chart then says how many runs are below the view, and marks each one with an
-arrow that hovers and opens like a run point. No run, score or saved file
-changes, and a player who leaves the switch off sees today's chart.
+One far lower run, usually an early attempt, can stretch the Run History
+chart until all the others sit squashed in a thin band. This proposal adds a
+switch to Chart options, off to start, that leaves the lowest 1% of runs out
+of view when that makes the chart at least 15% shorter. The PB, the typical
+score's bands and the newest 20 runs always stay in view, and the chart says
+how many runs are below it and marks each one with an arrow. No run, score or
+saved file changes, and a player who leaves the switch off sees today's chart.
 
 ## Decisions needed
 
-Three rulings, SA1 to SA3. Nothing is ratified. The maintainer set the
-direction on 2026-12-22, after closing
+Three rulings: SA4, SA2 and SA3. SA1 was replaced by SA4. Nothing is
+ratified. The maintainer set the direction on 2026-12-22, after closing
 [#480](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/480):
 "it is mostly simply a chart problem". Each row quotes their lean where they
 have given one. Everything else is author-owned, in [Design](#design), and
 open to challenge too.
 
-### SA1. What the fit may leave out of view
+### SA4. What the fit may leave out of view
 
-Status: open.
+Status: open. It replaces SA1. The maintainer's goal, 2026-12-22: "PBs are
+generally useful to show, and the bands of the chart (e.g. Middle 80%) are
+useful to show. But the few runs that fall below 1% are less useful to show,
+especially if there are only a few of them, and especially if hiding them
+would make the rest of the chart easier to read." They then tried this rule
+in a prototype beside today's chart, and asked for the proposal to be
+rewritten around it.
 
-The material consequence: with the switch on, a chart can open with runs out
-of view, and those runs are mostly early progress. On the maintainer's stats
-the rule hides 10 runs, and 9 of them are among the first five they ever
-played of that scenario.
+The material consequence: with the switch on, a chart can open with a run out
+of view, and that run is usually early progress. On the maintainer's stats the
+rule hides 12 runs, and 9 of them are among the first five they ever played of
+that scenario.
 
-**Recommendation: only runs far below the rest, only a few of them, and only
-where it clearly helps.**
+**Recommendation: the lowest 1% of the plotted runs, rounded up, and only when
+the chart gets at least 15% shorter. Never one of the newest 20. The bands,
+the PB line and the score threshold line always stay in view.**
 
-- **Far below:** more than 1.5 interquartile ranges under the first quartile
-  of the plotted runs, and not just under the lowest run in view.
-- **A few:** at least one run, and at most 10% of the plotted runs.
-- **Clearly helps:** the chart gets at least 25% shorter.
-- **Never:** the newest 20 plotted runs, the PB line, the score threshold
-  line, or the nearest rank line under the runs in view.
+- **What it gives.** It acts on 12 of the 71 scenarios the maintainer played
+  in the last 90 days with 10 runs or more, and hides one run on each. Ground
+  Plaza Sparky V3 gets 45% shorter, domiSwitch Easy 38% and 1w6ts reload v2
+  34%. The other nine get 16% to 21% shorter.
+- **What it can't fix.** B180T Voltaic Easy, one of the two charts that
+  started this, gets only 18% shorter. Its Middle 80% band starts at run 10
+  and counts the same two early runs that stretch the chart, so the band
+  reaches almost as low as they do. A chart like that stays tall as long as
+  its band is whole.
+- **1% is one run on most charts,** since it rounds up: one for up to 100
+  plotted runs, two for up to 200.
+- **15% is a judgment.** The goal names no number. At 10% the rule acts on 17
+  scenarios, and at 20% on 6.
+- **Why the newest 20 stay.** They are the runs the typical score counts, and
+  a run must not vanish as it lands. Without this, that would have happened
+  twice in the 90 days replayed below.
+- **Rank lines don't hold the chart open.** The rank line just under the runs
+  goes out of view when it is under the view's edge, as on a zoom. It does on
+  17 of the 43 fitted charts with a benchmark selected. SA1's rule kept it,
+  which stopped some fits whenever a benchmark was selected. **Show all
+  ranks** still shows every rank.
 
-On the maintainer's stats:
+### SA1. Pivoted to SA4
 
-- **It acts on 6 of the 71 scenarios** they played in the last 90 days with
-  10 runs or more. What is in view there spans 49% to 67% of what it did
-  before. Ground Plaza Sparky V3 and B180T Voltaic Easy, which started this,
-  halve.
-- **The 10% limit turns one chart down:** waldoTS Intermediate, where 6 of 42
-  runs would go. It is the chart with the most early low runs.
-- **It is steady while playing.** In a simplified replay of the 2,709 runs of
-  those 90 days, the fit switched on or off 18 times.
-- **The newest 20 are the runs the typical score counts,** so every run
-  behind the number on the card is in view. The other side of that: a stray
-  low run holds the chart open until 20 more runs have been played.
-- **Keeping the rank just passed costs some fits.** Those six scenarios have
-  33 different rank ladders between them. On 25 the chart is still fitted. On
-  the other 8, keeping that rank leaves too little gain, and the chart stays
-  as it is today. Letting the line go would fit all 33, but would
-  hide the rank the player has reached.
+The first rule hid runs under Q1 - 1.5 IQR, at most 10% of them, when the
+chart got at least 25% shorter. It brought near misses back into view, and
+kept the rank just passed. The maintainer, 2026-12-22: "This seems quite
+complicated." It also shortened charts mostly by cutting the bands, on 5 of
+the 6 charts it fitted, and nothing on the chart said so.
 
 ### SA2. A Fit to most runs switch, off to start
 
@@ -81,8 +92,8 @@ today's chart, with nothing added.**
   second, so it should be the player's choice.
 - **Why a switch at all.** Today a player can zoom, but every new run,
   scenario and chart option drops the zoom.
-- **If on to start,** the 6 charts above improve for everyone at once, and
-  each opens with runs out of view that nobody asked it to hide.
+- **If on to start,** charts like the 12 above improve for everyone at once,
+  and each opens with a run out of view that nobody asked it to hide.
 
 ### SA3. Runs below the view get a note, and arrows that answer a hover
 
@@ -94,10 +105,10 @@ arrows that hover like a run point.
 
 **Recommendation: the note and the hoverable arrows.**
 
-- **What they give.** The player sees where the hidden runs are and what they
-  scored without leaving the fitted view. They also keep the chart and the
-  run list linked: without an arrow, hovering a hidden run's row would
-  outline nothing on the chart.
+- **What they give.** The player sees where a hidden run is and what it
+  scored without leaving the fitted view. Under SA4 there is usually one.
+  They also keep the chart and the run list linked: without an arrow,
+  hovering a hidden run's row would outline nothing on the chart.
 - **The hover itself costs almost nothing.** Run points are recognized by a
   tag and their run ids
   ([`runHistoryHover.js`](../../assets/runHistoryHover.js)), and their hover
@@ -118,6 +129,12 @@ The chart sets no range for its score axis, so plotly fits it to everything
 drawn: the run points, both bands of the typical score, the PB line, the
 score threshold line, and any rank lines. One low run sets the bottom for all
 of them.
+
+A band can hold the chart open too. On B180T Voltaic Easy, two of the first
+ten runs scored 49.0 and 54.4, and no later run is under 62. The Middle 80%
+band starts at run 10, reaches down to 53.9, and climbs as more runs join and
+those two leave its 20. At "Last 50 runs" neither run is on the chart, and the
+band alone still stretches it.
 
 Zooming the x axis refits the score axis to the runs in view
 ([run_history.md](../specs/run_history.md#the-chart)), but any new figure
@@ -147,30 +164,35 @@ about others'.
 
 - **Rules compared,** at the default range:
 
-  | Rule | Scenarios fitted | Runs hidden | Switches in the replay |
-  | --- | --- | --- | --- |
-  | Every run under Q1 - 1.5 IQR, with no other test | 32 | 57 | not run |
-  | The same, only when the chart gets 25% shorter | 7 | 20 | 17 |
-  | As few of the lowest 10% as it takes to gain 25% | 26 | 102 | 43 |
-  | Those of the lowest 10% under the widest gap in scores, for 25% | 12 | 36 | 27 |
-  | **SA1's rule** | **6** | **10** | **18** |
+  | Rule | Scenarios fitted | Runs hidden | Fits that cut a band | Switches in the replay |
+  | --- | --- | --- | --- | --- |
+  | SA1's rule | 6 | 10 | 5 | 18 |
+  | The lowest 5%, never the newest 20 | 49 | 102 | 34 | 49 |
+  | SA4's rule, for 10% shorter | 17 | 17 | 0 | 24 |
+  | **SA4's rule, for 15% shorter** | **12** | **12** | **0** | **13** |
+  | SA4's rule, for 20% shorter | 6 | 6 | 0 | 9 |
 
-  The first row leaves the threshold line out, and counts every run under the
-  lowest one kept. The replay is simplified: it draws only the scores, the PB
-  as it stood, and a threshold line at 95% of the PB's score, with no bands or
-  ranks.
+  A switch is the fit going on or off from one run to the next. The replay
+  covers the 2,709 runs of the 90 days. It is simplified: it draws the scores,
+  the Middle 80% band, the PB as it stood, and a threshold line at 95% of the
+  PB's score, with no ranks.
 
-- **SA1's rule in each range:**
+- **SA4's rule in each range:**
 
   | Chart | Scenarios fitted | Runs hidden |
   | --- | --- | --- |
-  | Last 100 runs, Last 200 runs, All runs | 6 | 10 |
-  | Last 50 runs | 10 | 15 |
-  | Score vs Time, Last 90 days | 4 | 4 |
-  | Score vs Time, All time | 6 | 10 |
-  | Last 100 runs, one benchmark selected for each scenario | 3 | 5 |
-  | The same, Show all ranks on | 2 | 4 |
+  | Last 100 runs | 12 | 12 |
+  | Last 50 runs | 9 | 9 |
+  | Last 200 runs, All runs | 13 | 13 |
+  | Score vs Time, Last 90 days | 2 | 2 |
+  | Score vs Time, All time | 13 | 13 |
+  | Last 100 runs, one benchmark selected for each scenario | 8 | 8 |
+  | The same, Show all ranks on | 4 | 4 |
 
+- **With every benchmark that ranks them,** the 12 scenarios have 49 rank
+  ladders. On 43 the chart is still fitted. On the other 6, a rank line above
+  the PB leaves less than 15% to gain. Accuracy targets show on 7 of the 43,
+  and none of those charts has all of its targets out of view.
 - **Plotly remembers the wrong first view.** The graph starts as an empty
   placeholder, and plotly keeps that as the view its own double-click and
   "Reset axes" return to. Setting the axis's `_rangeInitial0`,
@@ -178,16 +200,17 @@ about others'.
   leaves "Autoscale" showing everything. Tested on the bundled plotly.js
   4.1.1.
 - **The view changes under [What the player sees](#what-the-player-sees)**
-  were each driven in a live prototype in headless Chromium: the legend
-  sequence, the arrows left out of the zoom refit, and both notes together on
-  a plot 287 px wide.
+  were each driven in a live prototype in headless Chromium, at this rule: the
+  legend sequence, the arrows left out of the zoom refit, and both notes
+  together on a plot 287 px wide. On all 12 fitted charts the bands, the PB
+  line and the threshold line were whole.
 
 ### Not checked
 
 - Firefox, and another player's stats.
 - **Point color** on the arrows.
-- Two arrows at one place on Score vs Time. The maintainer's stats have no
-  such pair.
+- A real chart with two hidden runs, and so two arrows at one place on Score vs
+  Time. Under this rule the maintainer's stats have none.
 
 ## Design
 
@@ -200,39 +223,32 @@ same second, so the order drawn is not the order played.
 
 1. With 20 plotted runs or fewer there is no fit, since the newest 20 always
    stay. A short history is always shown whole, first attempts included.
-2. The fence is Q1 - 1.5 IQR of the plotted scores, with inclusive quartiles,
-   as the typical score's bands use. With an IQR of 0 there is no fit: the
-   fence would be Q1 itself, and a run just under it isn't far below anything.
-3. The low end is the lowest of: the runs at or above the fence, the newest
-   20, and the PB and threshold lines while they are drawn. With **Show all
-   ranks** on, every rank line drawn counts too.
-4. Near misses come back. The next run down is brought into view while it is
-   within 15% of the view's height of the low end, and so on down.
-5. The view's bottom edge is 5% of its height below the low end, as the zoom
-   refit pads.
-6. The low end drops to the nearest rank line at or under the lowest run in
-   view, when one is drawn and is lower. That lowers the edge, which can show
-   one more run with a lower rank under it, so this repeats until the low end
-   stops moving. Step 4 isn't applied again.
-7. **A run is hidden when its score is under that edge,** and nothing else
-   decides it: the note, the arrows and the limits all use this one set. There
-   is a fit only if it holds at least one run and at most 10% of those
-   plotted.
-8. There is a fit only if the height from the low end to the top of
-   everything drawn is at most 75% of what it would be otherwise. That other
+2. The runs that may go are the lowest 1% of the plotted runs, rounded up,
+   less any of the newest 20.
+3. The low end is the lowest of everything else drawn: the other runs, the
+   typical score's line and both bands, faded stretches included, and the PB
+   and threshold lines. A line or band that is switched off isn't drawn, so it
+   holds nothing. Rank lines count only with **Show all ranks** on.
+4. There is a fit only if the height from the low end to the top of
+   everything drawn is at most 85% of what it would be otherwise. That other
    height leaves out rank lines at the bottom, except under Show all ranks,
-   so a far lower rank is never the reason for a fit. No height, no fit.
-9. When rank lines carry [accuracy targets](../glossary.md#accuracy-target),
-   there is a fit only if at least one of them is in view.
+   so a far lower rank is never the reason for a fit.
+5. The view's bottom edge is 5% of its height below the low end, as the zoom
+   refit pads. **A run is hidden when its score is under that edge,** and
+   nothing else decides it: the note and the arrows use this one set. If no
+   run is under it, there is no fit.
 
-The top is always the top of everything drawn, a threshold above the PB and
-the next rank up included.
+A run that ties one that stays is never hidden. Where two runs may go, one
+that sits close to the rest is inside the padding, and stays. The top is
+always the top of everything drawn, a threshold above the PB and the next rank
+up included.
 
 **Score vs Run and Score vs Time only.** Score vs Sensitivity compares
 sensitivities, and a low one is the comparison's result, not noise.
 
 The numbers are constants with no control of their own. They can change in a
-later release without touching anyone's stored choice.
+later release without touching anyone's stored choice, and the switch's help
+changes with them.
 
 ### What the player sees
 
@@ -257,11 +273,11 @@ else, so it leaves the view, the note and the arrows alone.
 
 The note and the arrows show in the fitted view and nowhere else.
 
-The typical score's line and bands may run off the bottom on the left, where
-hidden runs still count in them. Rank lines under the view go out with the
-runs, and so do their accuracy targets, as on a zoom. The rank just passed
-stays, and steps 6 and 9 mean a chart with targets never opens with none in
-view and no reason given.
+The typical score's line and bands are whole in the fitted view. A rank line
+under the view goes out with the run, and so does its accuracy target, as on
+a zoom. SA1's rule promised that the rank just passed and at least one target
+stay in view. SA4's doesn't: it is one of the parts dropped to keep the rule
+short, and a double-click brings them back.
 
 ### The note
 
@@ -313,9 +329,10 @@ view and no reason given.
 - Group heading: `Score Axis`. It is a group of its own, after Overlays,
   because the switch draws nothing over the chart.
 - Switch: `Fit to most runs`
-- Its help: `Fits the score axis to most of your runs when a few far lower
-  ones would stretch it. A note under the chart says how many are below the
-  view. **Score vs Sensitivity** isn't fitted.`
+- Its help: `Leaves your lowest run out of view when that makes the chart at
+  least 15% shorter. With more than 100 runs on the chart, that's the lowest
+  1%. Your newest 20 always stay in view. **Score vs Sensitivity** isn't
+  fitted.`
 - The note, for one run: `1 run is below this view. Double-click the chart to
   see it.`
 - The note, for more: `{n} runs are below this view. Double-click the chart
@@ -327,11 +344,11 @@ The arrows add no words: their tooltip is the run point's.
 
 > ### Fitted view
 >
-> A score range on the Run History chart that leaves a few far lower runs
-> below the view, so the rest have more room. Those runs are still plotted at
-> their own scores. While the run points show in the fitted view, the chart
-> counts and marks the ones below it. A chart that shows every run is not in a
-> fitted view ([run_history.md](../specs/run_history.md#the-chart)).
+> A score range on the Run History chart that leaves one far lower run, or a
+> few, below the view, so the rest have more room. Those runs are still
+> plotted at their own scores. While the run points show in the fitted view,
+> the chart counts and marks the ones below it. A chart that shows every run is
+> not in a fitted view ([run_history.md](../specs/run_history.md#the-chart)).
 >
 > - On screen: the **Fit to most runs** switch, and "below this view" in the
 >   note.
@@ -347,6 +364,22 @@ The arrows add no words: their tooltip is the run point's.
 
 ### Alternatives rejected
 
+- **Only "Last 50 runs", which the app already has.** On 6 of the 12 charts it
+  gets as much height back as the fit, or more, Sparky's and B180T's included,
+  with no rule and nothing hidden from the range. It does nothing on the other
+  6: five have fewer than 50 runs, and on one the low run is among the last
+  50. It also drops up to 50 runs on every scenario, to leave out one. A
+  player who only wants recent runs should still use it.
+- **Letting the start of the bands run off the bottom,** until 20 runs are
+  behind them, and 2% of the runs. B180T gets 48% shorter. It cuts data the
+  maintainer finds useful, and the note counts only runs.
+- **The lowest 5%, never the newest 20.** It cuts a band on 34 of the 49 charts
+  it changes. The maintainer, on B180T at "Last 50 runs": it "would cut off
+  data" from the band "without really saving much height in the chart".
+- **A statistical test for an outlier,** such as 1.5 IQR under the first
+  quartile. With the bands whole and the same 15%, it acts on 12 charts too.
+  A run whose absence makes the chart 15% shorter is already far below the
+  rest, so the test adds a term to explain and changes little.
 - **A button on the chart that offers the fit where it would help.** It would
   make an off switch easier to find. It also puts a permanent control on
   every stretched chart, for players who have not asked and may not want it.
@@ -354,15 +387,11 @@ The arrows add no words: their tooltip is the run point's.
 - **Never fitting "All runs".** It would matter if the fit were on to start.
   A player who has turned it on wants it, and on most scenarios "All runs" and
   "Last 100 runs" are the same runs.
-- **Make "Last 50 runs" the default range.** It hides up to 50 runs to fix a
-  problem that a handful cause, and does nothing for a scenario with fewer.
 - **Remember a zoom per scenario.** It needs a store, goes stale as scores
   rise, and has to be set by hand on each scenario.
 - **A broken axis, or low runs drawn at the bottom edge as ordinary points.**
   Both misstate a run's height. An arrow says "below here" and claims no
   height.
-- **Fitting where only a band is cut and no run is hidden.** It would help a
-  few more charts, but with no note and no arrow to say the axis was fitted.
 
 ## Out of scope
 
@@ -377,29 +406,28 @@ The arrows add no words: their tooltip is the run point's.
 One PR, which ships this proposal: the rule, the switch, the note, the arrows,
 the script, and the docs. The README's Features line and the user guide are
 where a player learns the switch exists, since it starts off, so both are part
-of it. It depends on nothing in flight. The arrows are the
-one piece that could be split off, and they are too small to be worth a PR of
-their own.
+of it. It depends on nothing in flight. The arrows are the one piece that
+could be split off, and they are too small to be worth a PR of their own.
 
 ## Testing
 
-- **The rule,** as a pure function: 20 plotted runs and 21; a gain of 25% and
-  one just short; a score exactly on the bottom edge, and one inside the
-  padding, neither hidden; 10% hidden and one run more; near misses, and a
-  chain of them; an IQR of 0, and no height left; a PB that ties another run in the same second at the edge of the
-  newest 20; each line holding the view open, and a hidden line holding
-  nothing; a far lower rank never causing a fit; the rank just passed staying,
-  and staying when the padding shows a lower run under it; accuracy targets
-  all out of view, and one in view; Show all ranks with a rank between the
-  lowest run and the low end. The promises in SA1 are also checked together on
-  random charts.
+- **The rule,** as a pure function: 20 plotted runs and 21; 100 and 101, so
+  one run may go and then two; a gain of 15% and one just short; the lowest
+  run among the newest 20; two runs tied for lowest; a score exactly on the
+  bottom edge, and one inside the padding, neither hidden; every score equal;
+  a PB that ties another run in the same second at the edge of the newest 20;
+  the bands and each line holding the view open, and one that isn't drawn
+  holding nothing; a far lower rank never causing a fit; Show all ranks
+  holding every rank. The promises in SA4 are also checked together on random
+  charts. In the prototype they held on 794,559, with bands worked out from
+  the random runs.
 - **The figure:** the range, the note for one run and for more, both notes'
   places and the margin, and the arrows' places, ids and hover text, in both
   modes. With the switch off, the figure equals today's.
 - **In a browser,** in the existing Run History browser suite: every row of
   the table under What the player sees; the points hidden, a double-click out
   and back, and the points shown again; a run on another scenario with Follow
-  off, in each view; a zoom onto a hidden run; an arrow's
-  hover and click, and its row's highlight both ways; two hidden runs at one
-  timestamp; both notes on a narrow plot.
+  off, in each view; a zoom onto a hidden run; an arrow's hover and click, and
+  its row's highlight both ways; two hidden runs, and two at one timestamp;
+  both notes on a narrow plot.
 - **By hand:** Firefox, light and dark, at 2560 px and at 1536 px.
