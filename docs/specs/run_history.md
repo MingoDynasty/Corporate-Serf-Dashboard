@@ -1158,11 +1158,13 @@ The card's lines, local-record scope and leaderboard presentation follow
   closes the sessions the view listed under other scenarios too. Each view has
   its own choice, and the browser remembers it. A press in one tab leaves the
   other view's choice as another tab last set it, and an open tab follows its
-  own presses until its page is drawn again. A press before the first rows
-  arrive is done when they do. Only the button changes the choice: opening
-  every session one at a time doesn't. After "Collapse all" the first
-  session still opens when the page is drawn again, and a run that lands still
-  opens its rows ([2026-12-22][sessions-start]).
+  own presses until its page is drawn again. A press is for the
+  view the switch shows, also while that view's rows are still on their way,
+  and does what the button reads. Before the page's first rows it reads "Expand
+  all". Only the button changes the choice: opening every session one at a time
+  doesn't. After "Collapse all" the first session still opens when the page is
+  drawn again, and a run that lands still opens its rows
+  ([2026-12-22][sessions-start]).
 - Under This scenario, selecting another scenario shows its list from the
   top, whatever selected it ([2026-12-22][list-top]). Under All scenarios a
   selection doesn't move the list.

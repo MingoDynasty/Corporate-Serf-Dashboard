@@ -196,6 +196,36 @@ def expect_sessions(page, opened, button):
     assert session_rows(page) == opened
 
 
+# Keeps the list's rows back until ``releaseTheRows`` is called. Held in the
+# page and not by Playwright's routing, which can let a request go by itself and
+# then refuses to be told to.
+HOLD_THE_ROWS = """() => {
+    const send = window.fetch;
+    const released = new Promise(resolve => { window.releaseTheRows = resolve; });
+    window.fetch = async (...request) => {
+        const asked = String(request[1]?.body);
+        if (asked.includes('"id":"run-history-list-model"')) await released;
+        return send(...request);
+    };
+}"""
+
+
+def reload_with_the_rows_held(page):
+    page.add_init_script(f"({HOLD_THE_ROWS})()")
+    page.reload()
+
+
+def press_ahead_of_the_rows(page):
+    """Press Expand all, and wait until the list's script has heard it."""
+    page.evaluate("""() => {
+        const list = window.runHistoryList;
+        const toggleAll = list.toggleAll;
+        list.toggleAll = (...args) => { toggleAll(...args); window.pressed = true; };
+    }""")
+    page.get_by_role("button", name="Expand all", exact=True).click()
+    page.wait_for_function("() => window.pressed")
+
+
 def click_session(page, number):
     """Press the toggle of one session row, counting from the newest."""
     page.locator("#run-history-list-grid .run-list-session .run-list-toggle").nth(
@@ -348,37 +378,61 @@ def test_two_open_tabs_keep_each_others_view(expand_page, expand_server):
 
 def test_a_press_while_the_first_rows_load_counts_once_they_arrive(expand_page):
     page = expand_page
-    held = []
+    reload_with_the_rows_held(page)
 
-    def hold_the_rows(route):
-        if '"id":"run-history-list-model"' in (route.request.post_data or ""):
-            held.append(route)
-        else:
-            route.continue_()
-
-    page.route("**/_dash-update-component*", hold_the_rows)
-    with page.expect_request(
-        lambda request: '"id":"run-history-list-model"' in (request.post_data or "")
-    ):
-        page.reload()
-    # The press reaches the script once the new grid is up, ahead of its rows.
-    page.evaluate("""() => {
-        const list = window.runHistoryList;
-        const toggleAll = list.toggleAll;
-        list.toggleAll = (...args) => { toggleAll(...args); window.pressed = true; };
-    }""")
-    page.get_by_role("button", name="Expand all", exact=True).click()
-    page.wait_for_function("() => window.pressed")
-    assert held
+    press_ahead_of_the_rows(page)
     assert page.evaluate("() => window.runHistoryList.api") is None
-    for route in held:
-        route.continue_()
-    page.unroute("**/_dash-update-component*")
+    page.evaluate("() => window.releaseTheRows()")
 
     wait_for_list(page, FIRST)
     expect_sessions(page, [True] * 3, "Collapse all")
     select(page, SECOND)
     expect_sessions(page, [True] * 4, "Collapse all")
+
+
+@pytest.mark.parametrize("pressed_view", ["scenario", "all"])
+def test_a_press_while_the_first_rows_load_is_for_the_view_it_was_made_in(
+    expand_page, pressed_view
+):
+    page = expand_page
+    reload_with_the_rows_held(page)
+
+    if pressed_view == "scenario":
+        press_ahead_of_the_rows(page)
+    page.get_by_text("All scenarios", exact=True).click()
+    if pressed_view == "all":
+        press_ahead_of_the_rows(page)
+    page.evaluate("() => window.releaseTheRows()")
+
+    page.wait_for_function(
+        "() => window.runHistoryList.view === 'all'"
+        " && window.runHistoryList.sessionIds.length > 0"
+    )
+    pressed, other = "Collapse all", "Expand all"
+    in_all, in_scenario = (
+        (pressed, other) if pressed_view == "all" else (other, pressed)
+    )
+    playwright.expect(page.locator(EXPAND_BUTTON)).to_have_text(in_all)
+    assert session_rows(page)[:2] == [True, pressed_view == "all"]
+    show_view(page, "This scenario", "scenario")
+    rest = pressed_view == "scenario"
+    expect_sessions(page, [True, rest, rest], in_scenario)
+
+
+def test_a_press_just_after_a_change_of_view_is_for_the_new_view(expand_page):
+    page = expand_page
+    page.evaluate(HOLD_THE_ROWS)
+    page.get_by_text("All scenarios", exact=True).click()
+
+    press_ahead_of_the_rows(page)
+    assert page.evaluate("() => window.runHistoryList.view") == "scenario"
+    page.evaluate("() => window.releaseTheRows()")
+
+    page.wait_for_function("() => window.runHistoryList.view === 'all'")
+    playwright.expect(page.locator(EXPAND_BUTTON)).to_have_text("Collapse all")
+    assert all(session_rows(page))
+    show_view(page, "This scenario", "scenario")
+    expect_sessions(page, [True, False, False], "Expand all")
 
 
 def test_a_newly_selected_scenarios_list_starts_at_its_top(expand_page):

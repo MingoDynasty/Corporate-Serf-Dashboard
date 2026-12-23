@@ -49,9 +49,11 @@ session split.
   replaces its own view's choice in what the browser holds at that moment, and
   not in the copy its tab read when it was drawn, which would undo what another
   tab had set for the other view.
-- **A press before the first rows arrive is done when they do.** The button
-  shows for up to a second before them and reads **Expand all**. Turning it off
-  until then would flash it gray on every visit.
+- **A press is for the view the switch shows, and does what the button reads.**
+  That holds while the view's rows are on their way: just after a change of
+  view, and for up to a second after the page is drawn, when the button reads
+  **Expand all**. The rows arrive as the press left them. Turning the button off
+  until they are in would flash it gray on every visit.
 - **What opens on its own still opens.** After Collapse all, the first row
   opens when the page is drawn again, and a run that lands opens its rows. A
   session's count opens its session, and the PB card's **Open run** the PB's.

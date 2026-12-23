@@ -114,8 +114,9 @@
     columns: null,
     // A session asked for from its count, opened when the tree arrives.
     jump: null,
-    // The grid whose Expand all was pressed before its first rows arrived.
-    expandAsked: null,
+    // The browser's record as a press left it before a grid's first rows.
+    // Those rows can come with the record as it was before the press.
+    early: null,
     // The run open in the run viewer, whose row is marked. Not the grid's: a
     // run stays open while the list is rebuilt or switches view.
     openRun: null,
@@ -176,11 +177,12 @@
     }
   }
 
-  function setOpen(api, ids, open) {
+  // `view` is the view the rows are of, where that isn't the one on screen.
+  function setOpen(api, ids, open, view) {
     if (window.runHistoryHover) {
       window.runHistoryHover.clear();
     }
-    var rows = openRows();
+    var rows = viewState(view || state.view).open;
     ids.forEach(function (id) {
       if (open) {
         rows.add(id);
@@ -825,7 +827,9 @@
     if (state.api !== api) {
       state.api = api;
       state.linkedRow = null;
-      state.sessionsOpen = sessionsOpen || {};
+      state.sessionsOpen =
+        (state.early && state.early.api === api ? state.early.sessionsOpen : sessionsOpen) || {};
+      state.early = null;
       state.views = {};
       state.view = undefined;
       state.started = false;
@@ -937,10 +941,6 @@
       }
     }
     updateExpandLabel(context);
-    if (state.expandAsked === api) {
-      state.expandAsked = null;
-      setAll(api, true, sessionsOpen);
-    }
   };
 
   // Choose one row exposed by expansion. An off-screen Run stays the target;
@@ -1041,23 +1041,7 @@
     return true;
   };
 
-  // `remembered` is the browser's current value, which another open tab may
-  // have written since this one read it: a press replaces its own view's
-  // choice there and keeps the other view's.
-  function setAll(api, opening, remembered) {
-    var context = contextOf(api);
-    var choice = {};
-    choice[state.view] = opening;
-    state.sessionsOpen = Object.assign({}, state.sessionsOpen, choice);
-    window.dash_clientside.set_props(context.sessionsOpenStoreId, {
-      data: Object.assign({}, remembered, choice),
-    });
-    setOpen(api, Array.from(viewState(state.view).listed), opening);
-    var labels = context.labels || {};
-    announce(context, opening ? labels.expanded : labels.collapsed);
-  }
-
-  // Expand all opens every loaded session of the view on screen, down to its
+  // Expand all opens every loaded session of the view shown, down to its
   // scenario rows under All scenarios, and closes them all once every one is
   // open. It leaves the scenario rows' own state alone. The sessions listed
   // under another scenario change too, or the ones this scenario doesn't
@@ -1065,16 +1049,29 @@
   // so through the live region: the press changes the button's own name,
   // which Chrome and Edge do not report to a screen reader, so there the
   // press would be silent.
-  state.toggleAll = function (api, remembered) {
-    // Until a new grid's first rows arrive, the view and its sessions are the
-    // last grid's, and a press would be remembered for the wrong view. The
-    // button reads Expand all until then, so that is what the press asks for,
-    // and it is done when the rows are in.
-    if (state.api !== api) {
-      state.expandAsked = api;
-      return;
+  // `remembered` is the browser's current value, which another open tab may
+  // have written since this one read it: a press replaces its own view's
+  // choice there and keeps the other view's. `view` is the one the switch
+  // shows, which the press is for. While its rows are on their way it isn't
+  // `state.view`, and what it did is on screen when they arrive.
+  state.toggleAll = function (api, view, remembered) {
+    var context = contextOf(api);
+    var labels = context.labels || {};
+    // Until a new grid's first rows arrive, everything held here is the last
+    // grid's, and the button still reads Expand all.
+    var early = state.api !== api;
+    var opening = early || !allOpen();
+    var choice = {};
+    choice[view] = opening;
+    var stored = Object.assign({}, remembered, choice);
+    window.dash_clientside.set_props(context.sessionsOpenStoreId, { data: stored });
+    if (early) {
+      state.early = { api: api, sessionsOpen: stored };
+    } else {
+      state.sessionsOpen = Object.assign({}, state.sessionsOpen, choice);
+      setOpen(api, Array.from(viewState(view).listed), opening, view);
     }
-    setAll(api, !allOpen(), remembered);
+    announce(context, opening ? labels.expanded : labels.collapsed);
   };
 
   // Median and best turned on or off. The figures are always in the rows, so

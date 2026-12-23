@@ -1295,11 +1295,14 @@ def test_a_key_that_opens_or_closes_a_row_is_said_through_the_live_region():
 def test_expand_all_is_said_through_the_live_region_too():
     """Its press changes the button's name, which Chrome and Edge do not report."""
     script = LIST_SCRIPT.read_text(encoding="utf-8")
-    setting = _function(script, "setAll")
+    toggling = script[script.index("state.toggleAll = function (") :]
 
-    assert "setAll(api, !allOpen(), remembered);" in script
-    assert "setOpen(api, Array.from(viewState(state.view).listed), opening);" in setting
-    assert "announce(context, opening ? labels.expanded : labels.collapsed);" in setting
+    assert (
+        "setOpen(api, Array.from(viewState(view).listed), opening, view);" in toggling
+    )
+    assert (
+        "announce(context, opening ? labels.expanded : labels.collapsed);" in toggling
+    )
 
 
 def test_a_session_rows_parts_end_with_a_space_a_screen_reader_is_given():
@@ -1363,11 +1366,15 @@ def test_expand_all_is_a_script_and_makes_no_request():
     source = _inline_script(registration)
 
     assert _keys(registration["inputs"]) == [f"{IDS.expand_all}.n_clicks"]
-    # A press is written over the browser's current value, which another tab
-    # may have changed since this page was drawn.
-    assert _keys(registration["state"]) == [f"{IDS.sessions_open}.data"]
+    # The view is for a press ahead of the first rows. A press is written over
+    # the browser's current value, which another tab may have changed since
+    # this page was drawn.
+    assert _keys(registration["state"]) == [
+        f"{IDS.view}.value",
+        f"{IDS.sessions_open}.data",
+    ]
     assert registration["prevent_initial_call"] is True
-    assert "window.runHistoryList.toggleAll(gridApi, sessionsOpen);" in source
+    assert "window.runHistoryList.toggleAll(gridApi, view, sessionsOpen);" in source
 
 
 def test_nothing_on_the_server_hears_which_rows_are_open():

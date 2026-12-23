@@ -1238,10 +1238,10 @@ _APPLY_RUN_LIST = """
 """
 
 _EXPAND_ALL = """
-async (clicks, sessionsOpen) => {
+async (clicks, view, sessionsOpen) => {
     if (clicks && window.runHistoryList && window.dash_ag_grid) {
         const gridApi = await window.dash_ag_grid.getApiAsync(GRID_ID);
-        window.runHistoryList.toggleAll(gridApi, sessionsOpen);
+        window.runHistoryList.toggleAll(gridApi, view, sessionsOpen);
     }
     return window.dash_clientside.no_update;
 }
@@ -1331,6 +1331,8 @@ def register_run_list(ids: RunListIds, *, follow_switch: str, page: str) -> None
         _EXPAND_ALL.replace("GRID_ID", grid_id),
         Output(ids.expand_all_sink, "data"),
         Input(ids.expand_all, "n_clicks"),
+        # The view a press is for while the first rows are still on their way.
+        State(ids.view, "value"),
         # Kept current by the browser when another tab writes it.
         State(ids.sessions_open, "data"),
         prevent_initial_call=True,
