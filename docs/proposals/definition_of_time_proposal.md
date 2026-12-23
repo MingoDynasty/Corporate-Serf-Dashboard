@@ -14,10 +14,11 @@ beside its run count.
 
 ## Decisions needed
 
-Five rows, TD1 to TD5. **Nothing is ratified.** The maintainer discussed all
-of this on 2026-12-22, and their words are quoted where they took a position.
-A position is a lean until they ratify it. Reviewers may challenge any row,
-and anything in [Design](#design), which is author-owned.
+Five rulings: TD1 to TD5. The maintainer ratified them on 2026-12-22 at
+`d67b363b`: "Ratify all five". That settles each row as its recommendation,
+TD3, TD4 and TD5 as amended in review. Each row keeps what was said before
+that, for the record. Everything else is author-owned, in [Design](#design).
+The maintainer took one position there: "Keep the half-second fix".
 
 This replaces the proposal in
 [PR #473](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/473),
@@ -25,8 +26,9 @@ which allowed only one kind of total.
 
 ### TD1. A run's time is its play time
 
-Status: open. The maintainer asked whether a run's time can be determined
-objectively. It can ([What was measured](#what-was-measured)).
+Status: Ratified (user), 2026-12-22: accept the recommendation below. The
+maintainer had asked whether a run's time can be determined objectively. It
+can ([What was measured](#what-was-measured)).
 
 The material consequence: nothing before a run's timer starts or after it
 ends counts. The countdown, the results screen, restarted attempts and
@@ -49,8 +51,9 @@ up ([The half-second correction](#the-half-second-correction)).
 
 ### TD2. Two lengths, each with its own total
 
-Status: open. The maintainer: "I think both definitions are useful. We just
-need to be careful where we use each definition."
+Status: Ratified (user), 2026-12-22: accept the recommendation below. The
+maintainer before that: "I think both definitions are useful. We just need to
+be careful where we use each definition."
 
 The material consequence: the app can show two totals of the same play, about
 two to one apart. The maintainer's are 171 hours in runs and 341 hours in
@@ -110,9 +113,10 @@ the second total.
 
 ### TD3. Scenario Stats shows the scenario's time in runs with its run count
 
-Status: open. The maintainer first leaned to the time alone, with the count in
-a hover. After the first reviews they chose to keep the count visible on both
-cards.
+Status: Ratified (user), 2026-12-22: accept the recommendation below, as
+amended in review. The maintainer first leaned to the time alone, with the
+count in a hover. After the first reviews they chose to keep the count visible
+on both cards.
 
 The material consequence: the time comes first on the line, and `Total runs`
 is no longer its label.
@@ -143,9 +147,10 @@ over every run of the scenario.**
 
 ### TD4. The latest-run card shows the scenario's time in runs in the session
 
-Status: open. The maintainer asked for the scenario's time in the session in
-place of the run's number, with the rest in a hover. After the first reviews
-they chose to keep the count visible beside it.
+Status: Ratified (user), 2026-12-22: accept the recommendation below, as
+amended in review. The maintainer first asked for the scenario's time in the
+session in place of the run's number, with the rest in a hover. After the first
+reviews they chose to keep the count visible beside it.
 
 The material consequence: the card no longer counts the breaks between runs. It
 no longer says whether the session is still going.
@@ -182,17 +187,17 @@ says what isn't counted.**
 
 ### TD5. On Run History's cards, the words and a hover are enough
 
-Status: open. The maintainer's lean: for. They chose "Time in runs" over "Time
-played", and asked whether the words "in runs" and a hover are enough on these
-two cards, answered "Yes, that's enough". The lines read `in runs` then, and
-read `in 6 runs` now.
+Status: Ratified (user), 2026-12-22: accept the recommendation below, as
+amended in review. The maintainer's lean before that: they chose "Time in runs"
+over "Time played", and asked whether the words "in runs" and a hover are
+enough on these two cards, answered "Yes, that's enough". The lines read `in
+runs` then, and read `in 6 runs` now.
 
 The material consequence: this narrows a ruling. D2 of
 [2026-10-04](../decision_log/2026/2026-10-04-skill-is-judged-by-the-typical-run-with-honest-uncertainty-in-verdicts-not-advice.md)
 says a figure that can only be a minimum "is labelled one wherever it's
-shown, such as time spent in runs". Ruled as recommended, D2 is superseded in
-part: on these two cards the words and the hover are that label. D2 stands
-everywhere else.
+shown, such as time spent in runs". D2 is now superseded in part: on these two
+cards the words and the hover are that label. D2 stands everywhere else.
 
 **Recommendation: on Scenario Stats and the latest-run card, `in {n} runs` says
 what is counted and the hover says what isn't. Neither card adds a visible
@@ -479,7 +484,7 @@ single run's length keeps its error.
 
 ## Delivery plan
 
-Stated intent, not a contract.
+Stated intent, not a contract. The PR can start once this proposal merges.
 
 1. **One PR.** The freeplay rule in the parser, `time_in_runs` with its
    correction and display rule, Scenario Stats, the latest-run card, the
