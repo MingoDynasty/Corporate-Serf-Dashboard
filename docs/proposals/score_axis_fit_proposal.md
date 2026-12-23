@@ -16,17 +16,21 @@ the switch off sees today's chart.
 
 ## Decisions needed
 
-Three rulings: SA4, SA2 and SA3. SA1 was replaced by SA4. Nothing is
-ratified. The maintainer set the direction on 2026-12-22, after closing
+Three rulings: SA4, SA2 and SA3. The maintainer ratified them on 2026-12-23 at
+`51259696`: "I ratify all three". That settles each row as its recommendation,
+SA4 and SA2 as amended in review. SA1 had been replaced by SA4. Each row keeps
+what was said before the ruling, for the record. Everything else is
+author-owned, in [Design](#design).
+
+The maintainer set the direction on 2026-12-22, after closing
 [#480](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/480):
-"it is mostly simply a chart problem". Each row quotes their lean where they
-have given one. Everything else is author-owned, in [Design](#design), and
-open to challenge too.
+"it is mostly simply a chart problem".
 
 ### SA4. What the fit may leave out of view
 
-Status: open. It replaces SA1. The maintainer's goal, 2026-12-22: "PBs are
-generally useful to show, and the bands of the chart (e.g. Middle 80%) are
+Status: Ratified (user), 2026-12-23: accept the recommendation below, as
+amended in review. It replaces SA1. The maintainer's goal, 2026-12-22: "PBs
+are generally useful to show, and the bands of the chart (e.g. Middle 80%) are
 useful to show. But the few runs that fall below 1% are less useful to show,
 especially if there are only a few of them, and especially if hiding them
 would make the rest of the chart easier to read." They then tried this rule
@@ -83,9 +87,10 @@ complicated." It also got most of its height by cutting the bands, on 5 of the
 
 ### SA2. A Fit to most runs switch, off to start
 
-Status: open. The maintainer's lean, 2026-12-22: "keep the switch, but start
-it off by default". Before that they had asked for "an option to always show
-the full chart, without any data points cut off".
+Status: Ratified (user), 2026-12-23: accept the recommendation below, as
+amended in review. The maintainer's lean before that, 2026-12-22: "keep the
+switch, but start it off by default". They had first asked for "an option to
+always show the full chart, without any data points cut off".
 
 The material consequence: no chart changes until a player opts in, and few
 players will find the switch on their own. The default can't change after
@@ -107,8 +112,9 @@ today's chart, with nothing added.**
 
 ### SA3. Runs below the view get a note, and arrows that answer a hover
 
-Status: open. The maintainer, 2026-12-22, on hoverable arrows: "we'd have to
-weigh the tradeoffs if it's worth it".
+Status: Ratified (user), 2026-12-23: accept the recommendation below. The
+maintainer before that, 2026-12-22, on hoverable arrows: "we'd have to weigh
+the tradeoffs if it's worth it".
 
 The choice is between a note alone, a note with plain arrows, and a note with
 arrows that hover like a run point.
@@ -433,8 +439,9 @@ The arrows add no words: their tooltip is the run point's.
 One PR, which ships this proposal: the rule, the switch, the note, the arrows,
 the script, and the docs. The README's Features line and the user guide are
 where a player learns the switch exists, since it starts off, so both are part
-of it. It depends on nothing in flight. The arrows are the one piece that
-could be split off, and they are too small to be worth a PR of their own.
+of it. It can start once this proposal merges, and depends on nothing else in
+flight. The arrows are the one piece that could be split off, and they are too
+small to be worth a PR of their own.
 
 ## Testing
 
