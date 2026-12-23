@@ -12,6 +12,7 @@ import statistics
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from itertools import pairwise
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -24,6 +25,7 @@ from source.components.run_history_chart import (
     SCORE_VS_TIME,
     build_run_history_figure,
     first_moment_of_day_range,
+    fit_run_history_figure,
 )
 from source.kovaaks import data_service
 from source.kovaaks.data_models import Rank, RunData
@@ -41,8 +43,14 @@ from source.plot.plot_service import (
     MIDDLE_80_TRACE_NAME,
     NEW_PB_TRACE_NAME,
     RUN_DATA_POINT_TRACE_NAME,
+    RUNS_BELOW_VIEW_NOTE_NAME,
+    RUNS_BELOW_VIEW_TRACE_NAME,
+    SCORE_AXIS_FIT_META_KEY,
     TYPICAL_SCORE_TRACE_NAME,
+    add_high_score_overlay,
+    add_score_threshold_overlay,
 )
+from source.plot.score_axis_fit import PADDING
 
 SCENARIO = "1w4ts"
 TODAY = date(2026, 10, 12)
@@ -1639,11 +1647,14 @@ def _fitted_scores(
 
     Mirrors ``assets/homeGraphZoomFit.js``: every trace's points inside the
     window and, unless ``crossings`` is off, the part inside it of each
-    segment of a trace drawn as lines. The live check runs the asset itself.
+    segment of a trace drawn as lines. The arrows of a fitted view are the
+    one trace it skips. The browser tests run the asset itself.
     """
     low, high = start.timestamp(), end.timestamp()
     scores: list[float] = []
     for trace in figure.data:
+        if trace.name == RUNS_BELOW_VIEW_TRACE_NAME:
+            continue
         xs = [x.timestamp() if x else None for x in trace.x]
         ys = list(trace.y)
         scores += [
@@ -1671,3 +1682,329 @@ def test_a_zoom_inside_a_hold_keeps_its_line_and_bands_in_view(load_runs) -> Non
     value = _values(runs)[19]
     assert _fitted_scores(figure, *window, crossings=False) is None
     assert _fitted_scores(figure, *window) == (value.p10, value.p90)
+
+
+# --- The fitted view ------------------------------------------------------------
+
+ZOOM_SCRIPT = Path(__file__).resolve().parents[1] / "assets" / "homeGraphZoomFit.js"
+
+FITTED_MODES = pytest.mark.parametrize("mode", [SCORE_VS_RUN, SCORE_VS_TIME])
+
+
+def _runs_after(*first_scores: float, count: int = 40) -> list[RunData]:
+    """Return the scores given and then steady ones near 500, a run an hour.
+
+    The last hour is today's first, so every range holds them all.
+    """
+    scores = [*first_scores, *[500.0 + index % 2 for index in range(count)]]
+    return [
+        _run(
+            score,
+            MIDNIGHT_TODAY - timedelta(hours=len(scores) - 1 - index),
+            file_name=f"run {index}",
+        )
+        for index, score in enumerate(scores)
+    ]
+
+
+def _fit(figure, mode: str, *, show_all_ranks: bool = False, high_score: float = 501.0):
+    """Finish a figure as the page does: its two lines, and then the fit."""
+    add_high_score_overlay(figure, high_score)
+    add_score_threshold_overlay(figure, 0.95 * high_score)
+    return fit_run_history_figure(
+        figure, mode, SCENARIO, show_all_ranks_switch=show_all_ranks
+    )
+
+
+def _fitted(mode: str, **switches):
+    figure, _supports_overlays = _figure(mode, day_range="all", **switches)
+    return _fit(figure, mode, show_all_ranks=switches.get("show_all_ranks", False))
+
+
+def _arrows(figure):
+    return next(
+        (trace for trace in figure.data if trace.name == RUNS_BELOW_VIEW_TRACE_NAME),
+        None,
+    )
+
+
+def _notes(figure) -> list[tuple[str | None, str, float, str]]:
+    return [
+        (note.name, note.xanchor, note.yshift, note.text)
+        for note in figure.layout.annotations
+        if note.yref == "paper"
+    ]
+
+
+@FITTED_MODES
+def test_a_far_lower_run_goes_below_the_view_with_an_arrow_and_a_note(
+    load_runs, mode
+) -> None:
+    runs = _runs_after(100.0)
+    load_runs(*runs)
+
+    figure = _fitted(mode, middle_50=False, middle_80=False)
+
+    # From the threshold line at 475.95 to the PB at 501, padded by 5%.
+    height = 501 - 475.95
+    view = pytest.approx([475.95 - 0.05 * height, 501 + 0.05 * height])
+    assert figure.layout.yaxis.range == view
+    assert figure.layout.yaxis.autorange is False
+    assert figure.layout.meta == {"scoreAxisFit": list(figure.layout.yaxis.range)}
+    # Every run is still plotted, at its own score.
+    points = _points(figure)
+    assert list(points.y) == [run.score for run in runs]
+    # The arrow is that run's: its place, id, tag and tooltip.
+    arrows = _arrows(figure)
+    assert list(arrows.x) == [points.x[0]]
+    assert list(arrows.ids) == ["run 0"]
+    assert arrows.meta == points.meta == "run-history-run"
+    assert list(arrows.customdata) == [points.customdata[0]]
+    assert arrows.hovertemplate == points.hovertemplate
+    assert arrows.hoverlabel == points.hoverlabel
+    assert arrows.showlegend is False
+    # It points down at the view's edge from a few pixels over it.
+    assert list(arrows.y) == [figure.layout.yaxis.range[0]]
+    assert arrows.marker.symbol == "triangle-up"
+    # plotly keeps an angle from -180 up to 180.
+    assert abs(arrows.marker.angle) == 180
+    assert arrows.marker.size / 2 < arrows.marker.standoff < arrows.marker.size
+    assert _notes(figure) == [
+        (
+            RUNS_BELOW_VIEW_NOTE_NAME,
+            "left",
+            -82,
+            "1 run is below this view. Double-click the chart to see it.",
+        )
+    ]
+    assert figure.layout.margin.b == 112
+
+
+@FITTED_MODES
+def test_two_hidden_runs_get_an_arrow_each_and_one_note(load_runs, mode) -> None:
+    load_runs(*_runs_after(100.0, 500.0, 120.0, count=120))
+
+    figure = _fitted(mode, run_range="all", middle_50=False, middle_80=False)
+
+    points, arrows = _points(figure), _arrows(figure)
+    assert list(arrows.ids) == ["run 0", "run 2"]
+    assert list(arrows.x) == [points.x[0], points.x[2]]
+    assert arrows.y[0] == arrows.y[1]
+    ((_name, _anchor, _shift, text),) = _notes(figure)
+    assert text == "2 runs are below this view. Double-click the chart to see them."
+
+
+@ALL_MODES
+def test_a_figure_with_no_fit_is_left_exactly_as_it_was(load_runs, mode) -> None:
+    load_runs(*_runs_after(500.0))
+    figure, _supports_overlays = _figure(mode, day_range="all")
+    add_high_score_overlay(figure, 501.0)
+    before = figure.to_json()
+
+    fitted = fit_run_history_figure(figure, mode, SCENARIO, show_all_ranks_switch=False)
+
+    assert fitted.to_json() == before
+
+
+def test_score_vs_sensitivity_is_never_fitted(load_runs) -> None:
+    load_runs(*_runs_after(100.0))
+
+    figure = _fitted(SCORE_VS_SENSITIVITY)
+
+    assert figure.layout.yaxis.range is None
+    assert _arrows(figure) is None
+    assert _notes(figure) == []
+
+
+@FITTED_MODES
+def test_the_view_reaches_to_the_bands_lowest_point_and_no_further(
+    load_runs, mode
+) -> None:
+    """The first ten runs' P10 leans on the lowest of them, here under every line."""
+    load_runs(*_runs_after(100.0))
+    figure = _fitted(mode)
+
+    lowest = min(_band_heights(figure))
+    assert 100 < lowest < 475.95
+    bottom = lowest - 0.05 * (501 - lowest)
+    assert figure.layout.yaxis.range[0] == pytest.approx(bottom)
+
+
+@FITTED_MODES
+def test_a_band_holds_the_view_open_and_one_switched_off_holds_nothing(
+    load_runs, mode
+) -> None:
+    """Two runs may go, and the Middle 80% starts as low as they are."""
+    load_runs(*_runs_after(100.0, 110.0, count=118))
+
+    drawn = _fitted(mode, run_range="all")
+    switched_off = _fitted(mode, run_range="all", middle_80=False)
+
+    assert _arrows(drawn) is None
+    assert drawn.layout.yaxis.range is None
+    assert list(_arrows(switched_off).ids) == ["run 0", "run 1"]
+
+
+@pytest.mark.parametrize("gap", [None, float("nan")])
+def test_a_gap_in_the_typical_score_has_no_height(load_runs, gap) -> None:
+    load_runs(*_runs_after(100.0))
+    view = _fitted(SCORE_VS_RUN).layout.yaxis.range
+    figure, _supports_overlays = _figure(SCORE_VS_RUN)
+    band = _typical_traces(figure)[0]
+    band.update(x=[*band.x, None], y=[*band.y, gap])
+
+    assert _fit(figure, SCORE_VS_RUN).layout.yaxis.range == view
+
+
+@pytest.mark.parametrize(("runs_after", "hidden"), [(18, False), (19, True)])
+def test_the_newest_20_runs_are_counted_in_the_order_played(
+    load_runs, runs_after, hidden
+) -> None:
+    """Score vs Time draws a new PB after a run that ties it in the same second.
+
+    Three runs end together: the new PB, a far lower run, and a tie with the
+    PB. Drawn, the PB moves last, so the trace has the low run a place further
+    back than it was played, and would hide it as the 21st newest.
+    """
+    steady = [
+        _run(500.0 + index % 2, MIDNIGHT_TODAY - timedelta(hours=40 - index))
+        for index in range(11 + runs_after)
+    ]
+    together = steady[10].datetime_object + timedelta(minutes=30)
+    trio = [
+        _run(score, together, seconds=seconds, file_name=name)
+        for score, seconds, name in (
+            (510.0, 60, "new PB"),
+            (100.0, 50, "low"),
+            (510.0, 40, "tie"),
+        )
+    ]
+    load_runs(*steady[:11], *trio, *steady[11:])
+    figure, _supports_overlays = _figure(
+        SCORE_VS_TIME, day_range="all", middle_50=False, middle_80=False
+    )
+    ids = [name for name in _points(figure).ids if name in ("new PB", "low", "tie")]
+    assert ids == ["low", "tie", "new PB"]
+
+    _fit(figure, SCORE_VS_TIME, high_score=510.0)
+
+    assert (_arrows(figure) is not None) is hidden
+
+
+def _at_1000_when_full(runs: list[RunData]) -> list[RunData]:
+    """Give each run the accuracy that puts its score at 100% at 1,000."""
+    return [replace(run, accuracy=run.score / 1000, scenario_hash="v2") for run in runs]
+
+
+def _ladder(monkeypatch, *thresholds: float) -> None:
+    ranks = [
+        Rank(name=f"Rank {place}", color="#aaaaaa", threshold=threshold)
+        for place, threshold in enumerate(thresholds)
+    ]
+    monkeypatch.setattr(
+        run_history_chart, "get_rank_data_from_playlist_code", lambda *_args: ranks
+    )
+
+
+@FITTED_MODES
+def test_a_rank_line_and_its_target_can_go_below_the_view_while_another_stays(
+    load_runs, ladder_and_pace_basis, mode
+) -> None:
+    load_runs(*_at_1000_when_full(_runs_after(100.0)))
+
+    figure = _fitted(mode, playlist="KovaaKsTestCode", accuracy_targets=True)
+
+    assert _target_texts(figure) == [
+        (400, "40.0%"),
+        (600, "60.0%"),
+        # The note's place is the plot's left edge, so this helper finds it too.
+        (0, "1 run is below this view. Double-click the chart to see it."),
+    ]
+    bottom, top = figure.layout.yaxis.range
+    assert 400 < bottom
+    assert top > 600
+    assert len(_arrows(figure).ids) == 1
+
+
+@FITTED_MODES
+@pytest.mark.parametrize("accuracy_targets", [False, True])
+def test_a_fit_that_would_leave_no_target_in_view_is_turned_down(
+    load_runs, monkeypatch, ladder_and_pace_basis, mode, accuracy_targets
+) -> None:
+    """The rank above has a target over 100%, which is not drawn."""
+    load_runs(*_at_1000_when_full(_runs_after(100.0)))
+    _ladder(monkeypatch, 400, 1100)
+
+    figure = _fitted(
+        mode, playlist="KovaaKsTestCode", accuracy_targets=accuracy_targets
+    )
+
+    assert (_arrows(figure) is None) is accuracy_targets
+
+
+@FITTED_MODES
+@pytest.mark.parametrize("show_all_ranks", [False, True])
+def test_a_far_lower_rank_holds_the_view_only_under_show_all_ranks(
+    load_runs, monkeypatch, mode, show_all_ranks
+) -> None:
+    load_runs(*_runs_after(100.0))
+    _ladder(monkeypatch, 20, 600)
+
+    figure = _fitted(mode, playlist="KovaaKsTestCode", show_all_ranks=show_all_ranks)
+
+    assert (_arrows(figure) is None) is show_all_ranks
+
+
+@FITTED_MODES
+def test_the_accuracy_targets_note_takes_a_second_line(
+    load_runs, ladder_and_pace_basis, mode
+) -> None:
+    load_runs(*_at_1000_when_full(_runs_after(100.0)))
+    ladder_and_pace_basis.basis["answer"] = PaceBasis(constant=60.0, scenario_hash="v2")
+
+    figure = _fitted(mode, playlist="KovaaKsTestCode", accuracy_targets=True)
+
+    accuracy_note, below_note = _notes(figure)
+    assert accuracy_note[:3] == (None, "right", -100)
+    assert accuracy_note[3].startswith("This scenario has no accuracy targets")
+    assert below_note[:3] == (RUNS_BELOW_VIEW_NOTE_NAME, "left", -82)
+    assert figure.layout.margin.b == 130
+
+
+def test_the_zoom_script_knows_the_fitted_view_by_the_figures_own_names() -> None:
+    """CI skips the browser tests, and no other test would miss a renamed trace."""
+    script = ZOOM_SCRIPT.read_text(encoding="utf-8")
+
+    for name in (
+        RUN_DATA_POINT_TRACE_NAME,
+        RUNS_BELOW_VIEW_TRACE_NAME,
+        RUNS_BELOW_VIEW_NOTE_NAME,
+    ):
+        assert f' = "{name}";' in script
+    assert f"gd.layout.meta.{SCORE_AXIS_FIT_META_KEY};" in script
+    # And it pads a refit as the fit pads its view.
+    assert f"(high - low) * {PADDING} " in script
+
+
+def test_a_run_that_lands_after_the_figure_is_built_is_not_counted(load_runs) -> None:
+    """The fit reads the store again, and by then it can hold a run not drawn.
+
+    Counted, it would push the low run out of the newest 20 the chart shows.
+    """
+    runs = _runs_after(*[500.0] * 11, 100.0, count=19)
+    load_runs(*runs)
+    figure, _supports_overlays = _figure(SCORE_VS_RUN)
+    late = _run(500.0, MIDNIGHT_TODAY + timedelta(hours=1), file_name="late")
+    load_runs(late)
+    assert len(data_service.get_runs_in_play_order(SCENARIO)) == len(runs) + 1
+
+    assert _arrows(_fit(figure, SCORE_VS_RUN)) is None
+
+
+def _band_heights(figure) -> list[float]:
+    return [
+        score
+        for trace in _typical_traces(figure)
+        for score in trace.y
+        if score is not None
+    ]

@@ -35,6 +35,7 @@ from source.plot.plot_service import (
     POINT_SIZE_OPTIONS,
     apply_light_dark_mode,
     apply_point_appearance,
+    apply_runs_below_view_color,
     apply_typical_score_colors,
     generate_placeholder_plot,
     generated_point_color,
@@ -92,6 +93,15 @@ SETTINGS_HELP_TEXT: dict[str, str | list] = {
         "lighter shade than the middle 50%. ",
         control_name("Score vs Sensitivity"),
         " doesn't show this band.",
+    ],
+    # The numbers are ``source/plot/score_axis_fit.py``'s own.
+    "fit-to-most-runs": [
+        "Leaves your lowest run out of view when that narrows the range of "
+        "scores shown by at least 15%. With more than 100 runs on the chart, up "
+        "to the lowest 1% can go, rounded up. Your newest 20, the typical score "
+        "and its bands always stay in view. ",
+        control_name("Score vs Sensitivity"),
+        " isn't fitted.",
     ],
     "score-threshold-overlay": (
         "Shows a score goal line based on the selected percentage of your "
@@ -167,6 +177,7 @@ class ChartOptionsIds(NamedTuple):
     typical_score_overlay: str
     middle_50_overlay: str
     middle_80_overlay: str
+    fit_to_most_runs: str
     point_size: str
     point_size_label: str
     point_color: str
@@ -236,6 +247,7 @@ def apply_graph_appearance(
         plot_json = generate_placeholder_plot().to_json()
     figure = apply_light_dark_mode(go.Figure(json.loads(plot_json)), color_scheme)
     apply_typical_score_colors(figure, color_scheme)
+    apply_runs_below_view_color(figure, color_scheme)
     return apply_point_appearance(figure, point_size, point_color)
 
 
@@ -419,6 +431,24 @@ def chart_options_panel(ids: ChartOptionsIds) -> dmc.Paper:
                             SETTINGS_HELP_TEXT["middle-80-overlay"],
                         ),
                         checked=True,
+                        persistence=True,
+                    ),
+                ],
+            ),
+            # A group of its own: the switch draws nothing over the chart.
+            _chart_options_group(
+                "Score Axis",
+                [
+                    # Off to start, and its default never changes, for the
+                    # reason the Accuracy targets switch gives.
+                    dmc.Switch(
+                        id=ids.fit_to_most_runs,
+                        labelPosition="right",
+                        label=settings_help_label(
+                            "Fit to most runs",
+                            SETTINGS_HELP_TEXT["fit-to-most-runs"],
+                        ),
+                        checked=False,
                         persistence=True,
                     ),
                 ],

@@ -68,6 +68,7 @@ def _threshold_line_annotation(monkeypatch, *, basis, pb_hash) -> str:
         False,
         True,
         95,
+        False,
     )
 
     plot = json.loads(plot_json)

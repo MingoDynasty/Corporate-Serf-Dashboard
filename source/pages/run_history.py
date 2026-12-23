@@ -68,6 +68,7 @@ from source.components.run_history_chart import (
     RUN_RANGE_OPTIONS,
     SCORE_VS_RUN,
     build_run_history_figure,
+    fit_run_history_figure,
 )
 from source.components.run_history_list import (
     SESSIONS_PER_LOAD,
@@ -185,6 +186,7 @@ CHART_OPTIONS_IDS = ChartOptionsIds(
     typical_score_overlay="run-history-typical-score-overlay-switch",
     middle_50_overlay="run-history-middle-50-overlay-switch",
     middle_80_overlay="run-history-middle-80-overlay-switch",
+    fit_to_most_runs="run-history-fit-to-most-runs-switch",
     point_size="run-history-point-size",
     point_size_label="run-history-point-size-label",
     point_color="run-history-point-color",
@@ -571,6 +573,7 @@ clientside_callback(
     Input(CHART_OPTIONS_IDS.middle_80_overlay, "checked"),
     Input(CHART_OPTIONS_IDS.score_threshold_overlay, "checked"),
     Input(CHART_OPTIONS_IDS.score_threshold_percentage, "value"),
+    Input(CHART_OPTIONS_IDS.fit_to_most_runs, "checked"),
 )
 def generate_graph(  # noqa: PLR0913
     _run_events: RunEventsPayload | None,
@@ -589,6 +592,7 @@ def generate_graph(  # noqa: PLR0913
     middle_80_overlay_switch: bool,
     score_threshold_overlay_switch: bool,
     score_threshold_percentage: float | str | None,
+    fit_to_most_runs_switch: bool,
 ) -> str:
     """Build the chart, and return the figure serialized to JSON.
 
@@ -631,6 +635,15 @@ def generate_graph(  # noqa: PLR0913
                 score_threshold_goal_percentage,
             )
             plot = add_score_threshold_overlay(plot, score_threshold)
+
+        # Last, because the view has to hold every line drawn.
+        if fit_to_most_runs_switch:
+            plot = fit_run_history_figure(
+                plot,
+                chart_mode,
+                selected_scenario,
+                show_all_ranks_switch=show_all_ranks_switch,
+            )
     return plot.to_json()
 
 

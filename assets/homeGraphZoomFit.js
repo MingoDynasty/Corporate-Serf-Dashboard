@@ -2,11 +2,97 @@
 // x-only zoom never recomputes it, so the runs in a zoomed slice sit squashed
 // in a thin band. plotly.js has no option to autorange y over the visible x
 // window, so refit the score axis to the points in view whenever x is zoomed.
+//
+// With Fit to most runs on, a figure can also open on a fitted view, which
+// leaves a far lower run or a few below it. The server works out that range and
+// draws an arrow for each of those runs and a note that counts them
+// (``fit_score_axis_to_most_runs`` in source/plot/plot_service.py). This asset
+// makes it the view that Plotly's own resets return to, and shows the arrows
+// and the note in it and nowhere else. A chart with no fitted view is left to
+// Plotly.
 (() => {
     const attached = new WeakSet();
     // The y range each plot's last refit applied, so resetting x undoes only
     // a y range this asset set and never one the user dragged themselves.
     const lastFit = new WeakMap();
+    // The plots whose first view this asset has told Plotly.
+    const toldFirstView = new WeakSet();
+
+    // The names plot_service.py gives them.
+    const RUN_POINTS = "Run data point";
+    const ARROWS = "Runs below the view";
+    const NOTE = "runs-below-the-view";
+
+    // The score range of the figure's fitted view, or undefined without one.
+    function fittedRange(gd) {
+        return gd.layout.meta && gd.layout.meta.scoreAxisFit;
+    }
+
+    function sameRange(a, b) {
+        return a[0] === b[0] && a[1] === b[1];
+    }
+
+    // Plotly records a graph's first view when it first plots it, which here
+    // is an empty placeholder, so its double-click and "Reset axes" would
+    // return to a full autorange. These three fields of the axis are that
+    // record (plotly.js internals, read in 4.1.1). Without them a double-click
+    // still shows every run, and only the way back is lost.
+    function tellFirstView(gd) {
+        const range = fittedRange(gd);
+        const yaxis = gd._fullLayout.yaxis;
+        if (range) {
+            [yaxis._rangeInitial0, yaxis._rangeInitial1] = range;
+            yaxis._autorangeInitial = false;
+            toldFirstView.add(gd);
+        } else if (toldFirstView.has(gd)) {
+            // Plotly carries the fields over to the next figure. It leaves
+            // them unset on an autoranged axis, so that is what to put back.
+            yaxis._rangeInitial0 = undefined;
+            yaxis._rangeInitial1 = undefined;
+            yaxis._autorangeInitial = undefined;
+            toldFirstView.delete(gd);
+        }
+    }
+
+    // The one writer of whether the arrows and the note show. In the fitted
+    // view the arrows take the run points' own visibility, so they never stand
+    // in for points hidden from the legend, and anywhere else they are off.
+    function showRunsBelow(gd) {
+        const range = fittedRange(gd);
+        if (!range) {
+            return;
+        }
+        const {xaxis, yaxis} = gd._fullLayout;
+        const inFittedView = xaxis.autorange === true && sameRange(yaxis.range, range);
+        const shown = (item) => (item.visible === undefined ? true : item.visible);
+        const arrows = gd.data.findIndex((trace) => trace.name === ARROWS);
+        const note = gd.layout.annotations.findIndex((item) => item.name === NOTE);
+        const points = gd.data.find((trace) => trace.name === RUN_POINTS);
+        const visible = inFittedView && shown(points);
+        const noteVisible = visible === true;
+        if (
+            shown(gd.data[arrows]) === visible &&
+            shown(gd.layout.annotations[note]) === noteVisible
+        ) {
+            return;
+        }
+        // One update and not a restyle and a relayout. dcc.Graph copies every
+        // relayout into its figure prop from props that can predate the
+        // user's zoom, and it doesn't listen for an update's event.
+        window.Plotly.update(
+            gd,
+            {visible},
+            {[`annotations[${note}].visible`]: noteVisible},
+            [arrows],
+        );
+    }
+
+    // After every draw: each new figure starts the axis and the arrows over,
+    // and every zoom, reset and legend click ends in one.
+    function onAfterPlot(gd) {
+        tellFirstView(gd);
+        showRunsBelow(gd);
+    }
 
     // Only traces are fitted: the run points; the New PB stars and the latest
     // run's ring, which repeat run points and so never move the fit; and the
@@ -14,9 +100,10 @@
     // outline, so they count where they cross the window as well as their
     // points inside it: on Score vs Time a value held flat across the whole
     // window has no point in it, and a refit keeps it in view rather than
-    // clipping it. Overlay lines are shapes and stay out on purpose: the PB
-    // score line sits at or above every run, so fitting it would pin the axis
-    // top there and undo most of the refit.
+    // clipping it. The arrows of a fitted view are skipped: they sit at that
+    // view's edge and not at a score. Overlay lines are shapes and stay out on
+    // purpose: the PB score line sits at or above every run, so fitting it
+    // would pin the axis top there and undo most of the refit.
     function visibleScoreRange(gd) {
         // _fullLayout, _fullData, and the axis converters are plotly.js
         // internals, unchanged through plotly.js 4. The in-range test
@@ -34,7 +121,7 @@
         let high = -Infinity;
         for (const trace of gd._fullData) {
             // A legend-hidden trace is "legendonly", which autorange skips too.
-            if (trace.visible !== true || !trace.x || !trace.y) {
+            if (trace.visible !== true || !trace.x || !trace.y || trace.name === ARROWS) {
                 continue;
             }
             const length = Math.min(trace.x.length, trace.y.length);
@@ -106,11 +193,22 @@
             // keys and ends here.
             const fit = lastFit.get(gd);
             const current = gd._fullLayout.yaxis.range;
-            const yStillFit = fit && fit[0] === current[0] && fit[1] === current[1];
+            const yStillFit = fit && sameRange(fit, current);
             if (!event["yaxis.autorange"] && yStillFit) {
+                // A chart with a fitted view goes back to that. A refit pads
+                // as the fit does, so a zoom that leaves out only the hidden
+                // run can land on that very range, and y is then already there.
+                // Sending it again would raise this same event again, without
+                // end.
+                const opening = fittedRange(gd);
+                if (opening && sameRange(opening, current)) {
+                    return;
+                }
                 window.Plotly.relayout(gd, {
                     "xaxis.autorange": true,
-                    "yaxis.autorange": true,
+                    ...(opening
+                        ? {"yaxis.range": opening.slice()}
+                        : {"yaxis.autorange": true}),
                 });
             }
             return;
@@ -142,6 +240,9 @@
                 attached.add(gd);
                 gd.on("plotly_relayout", (event) => onRelayout(gd, event));
                 gd.on("plotly_restyle", (event) => onRestyle(gd, event));
+                gd.on("plotly_afterplot", () => onAfterPlot(gd));
+                // The plot that brought the div here has already been drawn.
+                onAfterPlot(gd);
             }
         }
     }).observe(document.documentElement, {childList: true, subtree: true});

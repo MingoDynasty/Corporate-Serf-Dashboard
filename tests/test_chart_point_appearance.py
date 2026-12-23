@@ -29,8 +29,11 @@ from source.plot.plot_service import (  # noqa: E402
     NEW_PB_TRACE_NAME,
     POINT_SIZE_PRESET_PX,
     RUN_DATA_POINT_TRACE_NAME,
+    RUNS_BELOW_VIEW_NOTE_NAME,
+    RUNS_BELOW_VIEW_TRACE_NAME,
     RunPointContext,
     apply_light_dark_mode,
+    fit_score_axis_to_most_runs,
     generate_empty_plot,
     generate_score_vs_run_plot,
     generate_score_vs_sensitivity_plot,
@@ -163,7 +166,9 @@ def _new_pb_trace(figure: go.Figure):
     return next(trace for trace in figure.data if trace.name == NEW_PB_TRACE_NAME)
 
 
-def test_run_data_points_group_sits_between_overlays_and_score_threshold(components):
+def test_run_data_points_group_sits_between_score_axis_and_score_threshold(
+    components,
+):
     panel = components[IDS.panel]
 
     titles = [
@@ -172,10 +177,7 @@ def test_run_data_points_group_sits_between_overlays_and_score_threshold(compone
         if isinstance(component, dmc.Title)
     ]
 
-    # A trailing Notifications group now follows Score Threshold, so this pins
-    # the order these three hold at the front of the panel rather than the
-    # panel's entire group list.
-    assert titles[:3] == ["Overlays", "Run Data Points", "Score Threshold"]
+    assert titles == ["Overlays", "Score Axis", "Run Data Points", "Score Threshold"]
 
 
 def test_point_controls_are_mounted_with_the_defaults_persistence_relies_on(
@@ -358,6 +360,66 @@ def test_point_color_changes_the_run_points_and_never_the_new_pb_stars(starred_p
         assert stars.marker.line.color == "#5f3d00"
         assert stars.marker.line.width == 1
         assert stars.hovertemplate == _run_trace(figure).hovertemplate
+
+
+@pytest.fixture
+def fitted_plot() -> str:
+    """A cached payload whose first run is below the fitted view."""
+    runs = [
+        RunData(
+            datetime_object=datetime(2025, 1, 1, 10, minute),
+            score=10.0 if minute == 0 else 100.0 + minute % 2,
+            sens_scale="Overwatch",
+            horizontal_sens=2.0,
+            scenario="1w4ts",
+            accuracy=0.5,
+        )
+        for minute in range(30)
+    ]
+    figure = generate_score_vs_run_plot(
+        runs, 1, "1w4ts", False, [], False, (), date(2025, 1, 2),
+        run_context=_context(runs),
+    )  # fmt: skip
+    fit_score_axis_to_most_runs(figure, _run_trace(figure).ids, show_all_ranks=False)
+    assert figure.data[-1].name == RUNS_BELOW_VIEW_TRACE_NAME
+    return figure.to_json()
+
+
+@pytest.mark.parametrize("color_scheme", ["light", "dark"])
+@pytest.mark.parametrize("point_size", ["Small", "Default", "Large"])
+def test_a_fitted_views_arrows_take_the_run_points_color_and_keep_their_size(
+    fitted_plot, color_scheme, point_size
+):
+    """An arrow isn't the figure's first trace, so left alone it gets another color."""
+    default, chosen = (
+        chart_options.apply_graph_appearance(
+            color_scheme, fitted_plot, point_size, color
+        ).data[-1]
+        for color in ("", "#f03e3e")
+    )
+
+    assert default.marker.color == generated_point_color(color_scheme)
+    assert chosen.marker.color == "#f03e3e"
+    assert default.marker.size == chosen.marker.size == 11
+
+
+def test_a_restyled_figure_keeps_its_fitted_view(fitted_plot):
+    """A theme or point change restyles the cached figure and never refits it."""
+    cached = json.loads(fitted_plot)
+
+    styled = json.loads(
+        chart_options.apply_graph_appearance(
+            "dark", fitted_plot, "Large", "#f03e3e"
+        ).to_json()
+    )
+
+    assert styled["layout"]["yaxis"] == cached["layout"]["yaxis"]
+    assert styled["layout"]["yaxis"]["autorange"] is False
+    assert styled["layout"]["meta"] == cached["layout"]["meta"]
+    assert styled["layout"]["margin"] == cached["layout"]["margin"] == {"b": 112}
+    (note,) = styled["layout"]["annotations"]
+    assert note["name"] == RUNS_BELOW_VIEW_NOTE_NAME
+    assert styled["data"][-1]["ids"] == cached["data"][-1]["ids"]
 
 
 def test_a_figure_with_no_new_pb_trace_passes_through_the_star_sizing(cached_plot):

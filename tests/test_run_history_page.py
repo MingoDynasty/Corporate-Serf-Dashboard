@@ -243,6 +243,7 @@ def test_the_ids_are_the_ones_browsers_store_values_under():
         options.show_all_ranks,
         options.accuracy_targets,
         options.high_score_overlay,
+        options.fit_to_most_runs,
         options.point_size,
         options.point_color,
         options.score_threshold_overlay,
@@ -252,6 +253,7 @@ def test_the_ids_are_the_ones_browsers_store_values_under():
         "run-history-show-all-ranks-switch",
         "run-history-accuracy-targets-switch",
         "run-history-high-score-overlay-switch",
+        "run-history-fit-to-most-runs-switch",
         "run-history-point-size",
         "run-history-point-color",
         "run-history-score-threshold-overlay-switch",
@@ -607,6 +609,7 @@ def test_each_help_text_has_one_wording():
         "typical-score-overlay",
         "middle-50-overlay",
         "middle-80-overlay",
+        "fit-to-most-runs",
         "score-threshold-overlay",
         "score-threshold-percentage",
     }
@@ -1137,6 +1140,7 @@ def test_the_chart_rebuilds_on_the_mode_both_ranges_the_date_and_the_playlist_fi
         f"{options.middle_80_overlay}.checked",
         f"{options.score_threshold_overlay}.checked",
         f"{options.score_threshold_percentage}.value",
+        f"{options.fit_to_most_runs}.checked",
     ]
     # It reads no notification setting and no toast registry: the shell sends
     # the run toast.
@@ -1170,6 +1174,7 @@ def _graph(
     typical_score_overlays=(True, True, True),
     threshold_overlay=False,
     percentage=95,
+    fit_to_most_runs=False,
     supports_overlays=True,
 ):
     """Call the chart callback with the data layer stood in for."""
@@ -1197,6 +1202,7 @@ def _graph(
         *typical_score_overlays,
         threshold_overlay,
         percentage,
+        fit_to_most_runs,
     )
     return plot, built
 
@@ -1211,7 +1217,7 @@ def _annotations(plot_json: str) -> list[str]:
 def test_with_no_scenario_selected_the_chart_says_so():
     plot = run_history.generate_graph(
         None, None, None, "score_vs_run", "100", "90", "2026-10-12", True, False,
-        False, True, True, True, True, True, 95,
+        False, True, True, True, True, True, 95, True,
     )  # fmt: skip
 
     assert _annotations(plot) == [
@@ -1225,7 +1231,7 @@ def test_a_scenario_with_no_local_runs_says_so(monkeypatch):
 
     plot = run_history.generate_graph(
         None, "Never Played", None, "score_vs_run", "100", "90", "2026-10-12",
-        True, False, False, True, True, True, True, True, 95,
+        True, False, False, True, True, True, True, True, 95, True,
     )  # fmt: skip
 
     assert _annotations(plot) == [
@@ -1281,6 +1287,41 @@ def test_the_pb_score_and_score_threshold_lines_are_drawn_on_the_figure(monkeypa
     plot, _built = _graph(monkeypatch, high_score_overlay=True, threshold_overlay=True)
 
     assert _annotations(plot) == ["PB score (830.00)", "Score threshold (788.50)"]
+
+
+@pytest.mark.parametrize("switch", [False, True])
+def test_the_score_axis_is_fitted_last_and_only_with_its_switch_on(monkeypatch, switch):
+    """The view has to hold the page's own lines, so they are on the figure first."""
+    asked = []
+
+    def fit(figure, mode, scenario, *, show_all_ranks_switch):
+        lines = [line.name for line in figure.layout.shapes]
+        asked.append((lines, mode, scenario, show_all_ranks_switch))
+        return figure.update_layout(meta="fitted")
+
+    monkeypatch.setattr(run_history, "score_threshold_line", lambda *_args: 788.5)
+    monkeypatch.setattr(run_history, "fit_run_history_figure", fit)
+
+    plot, _built = _graph(
+        monkeypatch,
+        high_score_overlay=True,
+        threshold_overlay=True,
+        fit_to_most_runs=switch,
+    )
+
+    lines = ["PB Score", "Score Threshold"]
+    assert asked == ([(lines, "score_vs_run", SCENARIO, False)] if switch else [])
+    assert json.loads(plot)["layout"].get("meta") == ("fitted" if switch else None)
+
+
+def test_a_chart_with_nothing_plotted_is_never_fitted(monkeypatch):
+    monkeypatch.setattr(
+        run_history,
+        "fit_run_history_figure",
+        lambda *_args, **_kwargs: pytest.fail("fitted an empty state"),
+    )
+
+    _graph(monkeypatch, fit_to_most_runs=True, supports_overlays=False)
 
 
 @pytest.mark.parametrize("empty_percentage", [None, ""])
