@@ -7,8 +7,9 @@ Date: 2026-12-23
 
 The app can tell a player where they stand on a scenario, but not what good
 play on it looks like. This proposal adds a page, Leaderboards, that takes any
-scenario and shows the accuracy and the sensitivity its top 100 players set
-their scores with, as two charts and a table. It works without a KovaaK's
+scenario whose leaderboard the app knows and shows the accuracy and the
+sensitivity its top 100 players set their scores with, as two charts and a
+table. It works without a KovaaK's
 username, so the promise that such an install stays offline becomes a narrower
 one: the app contacts KovaaK's only when the player asks it to.
 
@@ -17,7 +18,8 @@ one: the app contacts KovaaK's only when the player asks it to.
 Six rulings: LB1 to LB6. Nothing is ratified. Each row says where the
 maintainer leans, from the design discussion of 2026-12-22 and 2026-12-23,
 which went through seven versions of a mockup built from real leaderboards.
-The mockups are local only (`ignore/mockups/top-runs/`, newest `v7.html`).
+The mockups are local only (`ignore/mockups/top-runs/`). The newest,
+`v8.html`, draws the chart rules as amended after the first reviews.
 Everything else is author-owned, in [Design](#design), and open to challenge
 too.
 
@@ -34,14 +36,22 @@ for that reason still gets no request they didn't ask for, but the app is no
 longer silent whatever they click.
 
 **Recommendation: the page works with no username. The promise becomes: with
-no KovaaK's username set, the app contacts KovaaK's only when you ask it to.
-On this page, asking means picking a scenario or clicking Refresh. Opening the
-page sends nothing.**
+no KovaaK's username in effect, the app makes no network request on its own,
+and contacts KovaaK's only when you ask it to. On this page, asking means
+picking a scenario or clicking Refresh. Opening the page sends nothing.**
 
 - **The old wording is already untrue.** Detect my accounts in Settings and
   importing a playlist both contact KovaaK's, with or without a username. The
   user guide's What it talks to section says it more carefully: the app "makes
-  no network requests on its own". This row makes that the promise everywhere.
+  no network requests on its own". This row makes that sentence the promise
+  everywhere.
+- **The player is told before the first pick.** Until a scenario is picked,
+  the page reads `Select a scenario to load its top 100 players from
+  KovaaK's.`, so nobody asks without knowing it. The alternative is a load
+  button, which adds a click to every comparison.
+- **"In effect" means the username the app is running with.** One cleared in
+  Settings stays in use until the app restarts, as the page's restart notice
+  already says, and the docs say it beside the promise.
 - **What stays off.** Position, percentile and total player lookups still need
   a username, and so does the background worker that fills percentiles.
 - **What stays rejected.** The
@@ -66,7 +76,8 @@ the field, not the best of it.
 
 **Recommendation: always the first 100 entries, or all of them on a smaller
 leaderboard. The line above the charts always says out of how many: `Top 100
-of 40,381 players`. No choice of group in the first version.**
+of 40,381 players`. Both numbers are what KovaaK's sent, never assumed. No
+choice of group in the first version.**
 
 - **Why top players at all.** The first analysis compared with players at the
   next rank line. The maintainer turned it down: how to balance speed and
@@ -114,10 +125,13 @@ lookup.**
 - **Why unplayed ones.** The page is for deciding how to approach a scenario,
   which is most useful before playing it. In the maintainer's words, it's "not
   guaranteed to be related to any of your runs".
-- **A scenario missing from the list** is one the app has no ID for. The page
-  does no name search of its own: KovaaK's search is slow and often times
-  out, and an ID arrives by itself once the app looks up the player's
-  position on that scenario.
+- **With no username, the list is the bundled scenarios only.** That is 669 of
+  the 886 scenarios the maintainer has ever played, and 80 of the 90 played in
+  the last 90 days. With a username, an ID arrives by itself once the app
+  looks up the player's position on a scenario.
+- **A scenario missing from the list** is one the app has no ID for, and the
+  dropdown says so when a search finds nothing. The page does no name search
+  of its own: KovaaK's search is slow and often times out.
 - **The alternative** is the scenarios with local runs, as on Run History.
   The list would be shorter, and empty on a new install.
 
@@ -130,10 +144,11 @@ sensitivity, later that day: "I did like the sensitivity chart, so let's do
 something with sensitivity as well."
 
 The material consequence: on click scenarios the page can read as "be more
-accurate" when the player's larger gap is speed. The maintainer's best runs
-are below the top 100's median accuracy on all 13 one-hit click scenarios of
-Viscose S2 Medium. On 6 of the 13 they miss no more often per run than the
-middle half of the top 100 does, which points to speed.
+accurate" when the player's larger gap is speed. The maintainer's five best
+runs are below the top 100's median accuracy on all 13 one-hit click scenarios
+of Viscose S2 Medium. On 9 of the 13 those runs average no more misses than
+the upper end of the top 100's middle half, so accuracy alone can't say which
+gap is the larger.
 
 **Recommendation: the first version shows the two figures KovaaK's stores with
 each leaderboard entry, and works nothing out from them but medians and
@@ -142,6 +157,18 @@ ranges. It doesn't show the player's own runs or say what to train.**
 - **Both come straight from KovaaK's.** Speed doesn't: shots per second needs
   a one-hit scenario and a known run length, and time to first shot also needs
   a guess at what a miss costs.
+- **What the accuracy chart says depends on the scenario.** Inside the top
+  100 of the 39 scenarios:
+  - On tracking, accuracy is nearly the score itself. The two correlate at
+    0.82 or more on 15 of the 18, so the chart shows how far the top is, and
+    there is no speed to trade against it.
+  - On one-hit clicking, accuracy hardly follows score (-0.07 to 0.27 on all
+    13). The width of the bands is the useful part: on CatClick Medium the
+    middle 80% runs from 70.9% to 82.0%, so a range of styles reaches the top.
+  - Multi-hit switching sits between, at 0.33 to 0.88.
+
+  The spec and the product text say this at ship. The page doesn't: a sentence
+  about accuracy against speed would be wrong on a tracking scenario.
 - **Misses per run is the first follow-up.** It is what separates "more
   accurate" from "faster" on one-hit click scenarios. It needs the kill count,
   and a rule for telling one-hit scenarios apart
@@ -198,6 +225,12 @@ own position on a page with that name, and the first version has none of them.
 - **It uses the app's own word.** The app already says leaderboard for a
   scenario's global KovaaK's list, and says Position for a place on it. Rank
   keeps meaning the benchmark tier.
+- **The strongest alternative is `Leaderboard Stats`.** It describes the
+  first version more exactly: figures about a leaderboard, not a place to look
+  up a name or one's own standing. `Leaderboards` is recommended over it for
+  the room to grow and the shorter navbar entry, and because the table is the
+  scenario's leaderboard, in order, with its scores. Only the label is at
+  stake: the address and the code name are the same either way.
 - **The other candidates.** `Top Players` suggests a page about people, and
   this one names none. `Top Scores` points at the score, when the page is
   about how it was made. `Top Runs`, the first working name, reads as the
@@ -246,12 +279,26 @@ random outside it.
   stats file on all 17 personal bests probed for that entry.
 - **Sensitivity is sometimes missing.** `cm360` was absent or 0 on 2.4% of the
   Viscose entries and 8.5% of the random ones, most often on the
-  Quake/Source scale. It is uneven: 24 of the top 100 on B180T Voltaic Easy,
-  and 50 of 100 on the worst scenario of the 80. For the Viscose players who
-  set their sensitivity in cm/360, it equals the value they set on all 3,051
-  entries.
-- **A few sensitivities can't be real,** such as 0.4 cm/360 at position 6 on
-  ww4t Voltaic.
+  Quake/Source scale. For the Viscose players who set their sensitivity in
+  cm/360, it equals the value they set on all 3,051 entries.
+- **Some sensitivities can't be real,** such as 0.4 cm/360 at position 6 on
+  ww4t Voltaic. Of the 10,844 values above 0, 160 are under 5 cm/360, and only
+  19 more are under 8. They are rare on the Viscose scenarios (8 values) and
+  common on some others: counted in, they move one of the numbers on the chart
+  by more than 5 cm on 17 of the 80 random leaderboards, and put the middle
+  80%'s lower limit at about 1 cm/360 on 6.
+- **With those left out as well,** sensitivity is unknown for 2.6% of the
+  Viscose entries and 10.5% of the random ones. It is uneven: 27 of the top 100
+  on B180T Voltaic Easy, and 56 of 100 on the worst of the 80.
+- **Every response was whole:** 100 entries, or all of them on a smaller
+  leaderboard, on all 119. The app's models don't check that, and accept a
+  response with fewer.
+- **A leaderboard can mix versions of its scenario.** On 5 of the 39, the top
+  100 holds runs from two versions: 24, 21, 18, 15 and 1 of them from the
+  older one. On the four with 15 or more, the two groups' median accuracy is
+  less than 1 point apart.
+- **A response the models reject names players.** The text of the validation
+  error includes part of the entry, Steam ID and country included.
 - **The app's own models read every entry.** `RankingPlayer` accepted all
   11,596, and `Attributes` already has `accuracyDamage` and `cm360`.
 
@@ -259,9 +306,9 @@ random outside it.
 
 - How the scenario dropdown feels with 3,668 names. Run History's holds 886 on
   the maintainer's install.
-- How the charts look below 1600 px wide, or with a screen reader.
-- Whether a leaderboard holds scores from older versions of its scenario. If
-  it does, an old, easier version would count beside the current one.
+- How the page looks below 1500 px wide, or with a screen reader.
+- Whether an older version of a scenario is easier than the current one, and
+  how many leaderboards outside Viscose S2 Medium mix versions.
 
 ## Design
 
@@ -271,6 +318,9 @@ From the top:
 
 1. **The scenario dropdown,** searchable, with the leaderboard line beside it:
    `Top 100 of 40,381 players · Last updated 3 days ago`, then **Refresh**.
+   Where the entries come from more than one version of the scenario, the line
+   adds how many are from another version than most:
+   ` · 24 from another version of the scenario`.
 2. **Two charts side by side,** Accuracy and Sensitivity.
 3. **The table** to their right: Position, Score, Accuracy and cm/360 for each
    of the players, best first, sortable by any column. It names nobody.
@@ -288,31 +338,70 @@ then the charts go one under the other.
   Run History's dropdown does. The page draws its stored copy however old it
   is, and the line says how old. This keeps LB1's promise true of a page that
   is opened by a link, a reload or the Back button.
+- **Telling an open from a pick.** For some callbacks, Dash reports a
+  remembered value arriving on a page load the same way it reports a pick.
+  This was measured on Run History, which has never needed to tell them apart.
+  So the page doesn't go by what Dash says triggered it: the browser also keeps
+  the scenario the player last asked for, and the page fetches only when the
+  dropdown's value differs from it. The build may find a better way. The test
+  on a real page load is what holds the rule ([Testing](#testing)).
+- **A remembered scenario the app no longer has an ID for** is cleared, and the
+  page starts as if none was picked. One whose ID has changed has no stored copy
+  under the new ID, so it shows the message for that.
 - **Nothing is fetched ahead,** in the background or for a scenario that
   wasn't picked. A pick or a Refresh counts as player activity, so the
   percentile worker makes way for it as it does for a position lookup.
-- **Only the selected scenario is drawn.** An answer that arrives after the
-  player has picked another scenario is stored and not shown.
+
+### While it loads
+
+KovaaK's usually answers in well under a second, and in a slow spell takes up
+to 28 seconds.
+
+- **After a pick,** the previous scenario's charts, table and line go at once,
+  and `Loading…` stands in their place.
+- **After a Refresh,** what is on screen stays. The button shows that it is
+  working and can't be clicked again until the answer is in, which is also how
+  a second Refresh within a minute shows it has finished.
+- **Refresh is off** while no scenario is picked. It is on for a remembered
+  scenario with no stored copy, and for an empty leaderboard.
+- **Only the newest request is drawn.** An answer to an earlier one, a failure
+  included, changes nothing on screen, even when the player has come back to
+  the same scenario since. A stored copy is replaced only by the answer to a
+  later request than the one it came from.
 
 ### What is stored
 
 One file per leaderboard under `data/cache/leaderboard/`, beside the totals:
 the time it was fetched, the player count, and each entry's position, score,
-accuracy and cm/360 as KovaaK's sent them. Medians and ranges are worked out
-on reading. Player names, Steam IDs and countries are in the response and are
-not stored or logged, because the page doesn't use them. A missing, malformed
-or half-written file counts as no copy, and writes are atomic, as for the
-other caches.
+accuracy, cm/360 and scenario version as KovaaK's sent them. Medians and ranges
+are worked out on reading. A missing, malformed or half-written file counts as
+no copy, and writes are atomic, as for the other caches.
+
+Player names, Steam IDs and countries are in the response and are not stored
+or logged, because the page doesn't use them. That includes a response the app
+can't read: its log line names the fields that were wrong and how, and carries
+no value, no exception text and no traceback.
 
 ### The charts
 
-- **Accuracy** has bars 1 point wide. When that would take more than 35 bars,
-  they are 2 points wide, or 5. No bar goes past 100%.
-- **Sensitivity** has bars 5 cm wide, or 10 when 5 would take more than 35. The
-  axis runs from 10 cm under the 3rd percentile to 10 cm over the 97th, each
-  rounded outward to a ten and never under 0. Values beyond it are counted in
-  one end bar on each side, marked such as `<20` and `110+`, so an impossible
-  value can't flatten the chart and nobody is left out.
+- **Which values count.** An accuracy from 0% to 100% does. A cm/360 of 5 or
+  more does. Anything else is unknown: missing, 0, not a number, or a
+  sensitivity under 5, where the values that can't be real are. High ones stay
+  in, since a real 250 can't be told from a wrong one, and no median among the
+  119 leaderboards moves by 2 cm without them.
+- **Accuracy** has bars 1 point wide, or 2 or 5 when that would take more than
+  35 bars. The axis covers every value and never goes past 0% or 100%.
+- **Sensitivity** has bars 5 cm wide, or 10, 20, 50 and so on, until there are
+  at most 35. The axis runs from 10 cm under the 3rd percentile to 10 cm over
+  the 97th, each rounded outward to a ten, or to a whole bar when bars are wider
+  than that, and never under 0. Values beyond it are counted in one end bar on
+  each side, marked such as `<20` and `110+`. So a few far values can't flatten
+  the chart, and nobody is left out. With only a handful of known values, one
+  far value can still widen every bar, which the first version accepts.
+- **Every known value is in exactly one bar.** A bar holds its lower edge and
+  not its upper one, but the last accuracy bar holds 100%, and a sensitivity
+  equal to the axis's end is in the end bar. An axis is at least five bars
+  long, so a leaderboard where everyone has the same value still draws a chart.
 - **Why 35.** Every Viscose scenario keeps the mockup's bar width, with at
   most 31. The widest of the 80 random ones would take 63 bars of 1 point, and
   43 of 5 cm.
@@ -322,13 +411,21 @@ other caches.
 - **The numbers** sit in three rows over the bars: the median on top, the
   middle 50%'s limits under it, the middle 80%'s under that. Each limit is
   written outward from its edge, so no two can overlap however narrow the
-  bands get. In the mockup none did, on all 39 scenarios at 2560 and 1600 px
-  wide. Writing each range out in full over its band was tried first, and the
-  text was often wider than the band.
-- **Fewer than 10 known values** draw as bars alone, with no median or bands.
+  bands get. Both sides of the chart keep a margin wide enough for the longest
+  of them, because an edge can be at the end of the axis: on VT 1w1ts
+  Advanced the 90th percentile is 100%. Writing each range out in full over
+  its band was tried first, and the text was often wider than the band.
+- **Fewer than 10 known values** draw as bars alone, with no median, bands or
+  legend.
 - **Unknown values** are left out of the bars and the numbers, and the axis
-  title says so: `cm/360 · known for 76 of 100 players`. A `cm360` of 0 is
-  unknown. In the table they read `N/A` and sort last.
+  title says so: `cm/360 · known for 73 of 100 players`. In the table they read
+  `N/A` and sort last.
+- **These rules were drawn** on all 119 leaderboards and 8 made-up worst cases,
+  such as ten players at 100% and nine at 50 cm/360 beside one at 5,000, at
+  2560, 1600 and 1500 px wide. Every value was in one bar, and no label was cut
+  off or overlapped.
+- **For a screen reader,** each chart has a description with its median and
+  four limits, which are nowhere else as text.
 - **Hovering a bar** gives its range and its number of players.
 
 ### When there is nothing to draw, or a fetch fails
@@ -340,11 +437,15 @@ other caches.
   with ` · from cache`, the app's mark for this.
 - **When the failed fetch was a click on Refresh,** a toast says so as well,
   under the app's rule that a failed click is answered. It is yellow with a
-  stored copy and red without, as for a position refresh.
+  stored copy and red without, as for a position refresh. The next Refresh that
+  works, or a pick of another scenario, takes it down.
 - **A Refresh that works** needs no toast: the line changes to `Last updated
   just now`.
-- **None of the entries has a figure:** that chart's place says so, and the
-  other chart and the table draw as usual.
+- **A response with fewer entries than expected** is drawn as what it is. Every
+  count on the page is of the entries that came: `Top 97 of 1,000 players`. A
+  response with no entries on a leaderboard that has players is a failed fetch.
+- **None of the entries has a usable figure:** that chart's place says so, and
+  the other chart and the table draw as usual.
 
 ### Copy
 
@@ -354,51 +455,65 @@ Every string this adds. **Bold** marks a control's name.
 |---|---|
 | Navbar, page title | `Leaderboards` |
 | Dropdown label | `Scenario` |
-| Dropdown placeholder | `Select a scenario` |
+| Dropdown placeholder | `Scenario name` |
+| Dropdown, nothing found | `No scenario found. The list holds the scenarios whose leaderboard the app knows.` |
 | Leaderboard line | `Top 100 of 40,381 players · Last updated 3 days ago` |
 | Leaderboard line, 100 players or fewer | `All 28 players · Last updated 3 days ago` |
 | Leaderboard line, one player | `1 player · Last updated 3 days ago` |
+| Leaderboard line, none | `0 players · Last updated 3 days ago` |
+| Added when versions are mixed | ` · 24 from another version of the scenario` |
 | Added after a failed fetch | ` · from cache` |
 | Button | `Refresh` |
 | Button's tooltip | `Fetch this leaderboard live from KovaaK's.` |
 | Chart titles | `Accuracy`, `Sensitivity` |
 | Axis titles | `Accuracy (%)`, `cm/360`, `Players` |
-| Axis titles, some unknown | `Accuracy (%) · known for 97 of 100 players`, `cm/360 · known for 76 of 100 players` |
+| Axis titles, some unknown | `Accuracy (%) · known for 97 of 100 players`, `cm/360 · known for 73 of 100 players` |
 | On the charts | `Median: 77.3%`, `Median: 52.0`, and limits such as `74.8%` and `47.0` |
 | Legend | `Middle 50%`, `Middle 80%` |
 | End bars | `<20`, `110+` |
 | Bar tooltip, Accuracy | `77% to under 78%`, or `99% to 100%` for the last, over `Players: 5` |
 | Bar tooltip, Sensitivity | `50 to under 55 cm/360`, `Under 20 cm/360` or `110 cm/360 or more`, over `Players: 41` |
+| A chart's description, for a screen reader | `Accuracy of 100 players. Median 77.3%. Middle 50%: 74.8% to 79.5%. Middle 80%: 70.9% to 82.0%.`, or the first sentence alone under 10 known values |
 | Table headers | `Position`, `Score`, `Accuracy`, `cm/360` |
 | Table, unknown value | `N/A` |
-| No scenario picked | `Select a scenario to see its top 100 players.` |
+| No scenario picked | `Select a scenario to load its top 100 players from KovaaK's.` |
+| Loading after a pick | `Loading…` |
 | Remembered scenario, no stored copy | `This leaderboard isn't loaded yet. Click` **Refresh** `to load it.` |
 | Fetch failed, no stored copy | `Couldn't load this leaderboard. Click` **Refresh** `to try again.` |
 | Empty leaderboard | `This leaderboard has no scores yet.` |
-| No accuracy at all | `KovaaK's sent no accuracy for these players.` |
-| No sensitivity at all | `KovaaK's sent no sensitivity for these players.` |
+| No accuracy at all | `No usable accuracy is available for these players.` |
+| No sensitivity at all | `No usable sensitivity is available for these players.` |
 | Toast, failed Refresh with a stored copy | `Refresh failed · data from cache` over `Couldn't refresh. The leaderboard shown is from cache.` |
 | Toast, failed Refresh with none | `Leaderboard refresh failed` over `Couldn't load this leaderboard.` |
 
 No existing string on screen changes. The setup card and Settings say that a
-username turns position lookups on, which stays true.
+username turns position lookups on, which stays true. Run History's dropdown
+has the placeholder `Select a scenario`, which is older than the rule that
+placeholders are bare noun phrases. This page follows the rule and leaves that
+one alone.
 
 ### Terms
 
-One new entry for [the glossary](../glossary.md), and two it makes untrue:
+One new entry for [the glossary](../glossary.md), and four it makes untrue:
 
-- **Leaderboards** (new). The page that shows how a scenario's top players
-  set their scores: the accuracy and sensitivity of the first 100 entries on
-  its global KovaaK's leaderboard, or of all of them when there are fewer. It
-  isn't about the player's own runs, and the player needn't have played the
-  scenario.
-  - Not Position, the player's own place on a leaderboard, which this page
-    doesn't show.
+- **Leaderboards** (new). The page that shows the accuracy and sensitivity a
+  scenario's top players set their scores with: the first 100 entries on its
+  global KovaaK's leaderboard, or all of them when there are fewer. It isn't
+  about the player's own runs, and the player needn't have played the scenario.
   - In code: `leaderboards`.
+- **Position** (changed). It is defined today as the player's own placement on
+  a scenario's leaderboard. It becomes a player's placement there: the
+  player's own everywhere else in the app, and each listed player's in the
+  table on Leaderboards, which doesn't show the player's own.
+- **Last updated** (changed). It is defined today by the player's position. It
+  becomes when the app last stored what it is beside: the position on Run
+  History, or the top 100 on Leaderboards. A failed attempt leaves it as it was
+  in both.
 - **Middle 50%** and **Middle 80%** (changed). Each is defined today by the
-  runs behind a typical score. They become the range the middle half, or the
-  middle 80%, of a set of values falls in, with its two uses: the runs behind a
-  typical score on Run History, and the top players on Leaderboards.
+  runs behind a typical score. They become the range from P25 to P75, or from
+  P10 to P90, of a set of known values, with its two uses: the runs behind a
+  typical score on Run History, and one figure of the top players on
+  Leaderboards.
 
 ### Decisions this changes
 
@@ -413,9 +528,18 @@ One new entry for [the glossary](../glossary.md), and two it makes untrue:
   two places, the opening summary and one rule of the scenario rank spec, and
   one rule of the settings spec. Comments in `app.py` and
   `percentile_warmup_service.py` say it too.
-- **What it talks to** in the user guide gets a row for this page, and its
-  sentence about no username becomes the new promise. The README's summary
+- **Docs that say "leaderboard features" need a username:** the user guide in
+  two more places, its Settings section and its entry on a missing position.
+  Both mean position lookups, and say so once a page called Leaderboards works
+  without one.
+- **What it talks to** in the user guide gets a row for this page. Its sentence
+  "With no KovaaK's username set, the running app makes no network requests on
+  its own" is already the new promise and stays, with a note that a username
+  cleared in Settings is in use until the app restarts. The README's summary
   names the page.
+- **The [API notes](../kovaaks_api_notes.md)** list `accuracyDamage` as
+  observed and not relied on. It moves to the fields the app relies on, with
+  `cm360` and its quirks, `total` as the player count, and `scenarioVersion`.
 - **The roadmap's Accuracy guideline** ships with this and leaves the Future
   list.
 
@@ -434,13 +558,19 @@ One new entry for [the glossary](../glossary.md), and two it makes untrue:
 Each is a possible follow-up. None is needed for the first version.
 
 - **Misses per run, then speed,** on one-hit click scenarios. The leaderboard
-  itself shows which scenarios those are: kills divided by accuracy is a whole
-  number of shots on every entry of the 13 in Viscose S2 Medium, and on at
-  most 8% of entries elsewhere.
+  itself hints at which scenarios those are: kills divided by accuracy comes
+  within 0.02 of a whole number of shots on every entry that has a kill count
+  in the 13 of Viscose S2 Medium, and on at most 9% of them elsewhere. Some
+  entries have none (5 of 100 on 1w6ts reload v2), and it is untested outside
+  that benchmark.
 - **Top 1%, top 1,000 and top rank** as a choice of group (LB2).
 - **Player names,** so that a top player's videos can be looked up.
 - **The player's own runs** on the charts, and any verdict drawn from them.
-- **Links to this page** from Run History or a playlist's table.
+- **Links to this page** from Run History or a playlist's table. A link would
+  open the page, which sends nothing, so LB1's rule has to say then whether
+  following one counts as asking.
+- **Leaving out runs from older versions** of a scenario, if they turn out to
+  differ enough to matter.
 - **A whole playlist's scenarios side by side.** That is a request per
   scenario, and where a box plot would earn its place.
 
@@ -461,25 +591,41 @@ It depends on LB1 to LB6 being ruled, and on no other work in flight.
 
 ## Testing
 
-- **The promise.** With no username, opening the page sends no request, with
-  and without a remembered scenario, and with a stored copy over a week old.
-  Picking a scenario and clicking Refresh send one each. The requests carry no
-  username.
+- **The promise.** With no username, opening the page sends no request: with
+  and without a remembered scenario, with a stored copy over a week old, with
+  none, and with a remembered scenario the app no longer knows. This runs on a
+  real page load, in a browser or by replaying a recorded one, because a test
+  that calls the callback passes whatever the page load sends. Typing in the
+  dropdown sends nothing. A pick with no fresh copy and a click on Refresh send
+  one request each, before the app's usual retry, and a pick with a fresh copy
+  sends none. No request carries a username.
+- **The order of answers.** A slow answer to A arrives after a pick of B, and
+  after a pick of B and then A again. A late failure changes nothing on screen
+  and raises no toast. An older answer never replaces a newer stored copy.
 - **The stored copy.** Fresh, over a week old, missing and malformed. A failed
-  fetch leaves it untouched. No name, Steam ID or country is written.
+  fetch leaves it untouched.
+- **No player is named.** A good response and one the app can't read, both with
+  a made-up name, Steam ID and country in them, leave none of the three in the
+  cache, the logs or the page.
+- **The counts.** No entries on an empty leaderboard, no entries on one with
+  players, fewer than expected, 1, 28 and 100.
 - **The charts.** Every bar's count against an independent count of the raw
-  values, on generated data: exactly 100% accuracy, values on a bar's edge, a
-  sensitivity of exactly 100, zeros, missing values, end bars on neither, one
-  and both sides, and the switch to wider bars. An earlier mockup put
-  everyone at 100 cm/360 or more in the bar below, so that edge gets a test
-  by name.
+  values, on generated data: exactly 0% and 100%, values on a bar's edge, a
+  sensitivity equal to the axis's end, every value the same, one value, one far
+  value among ten, end bars on neither, one and both sides, and each wider bar.
+  An earlier mockup put everyone at 100 cm/360 or more in the bar below, so
+  that edge gets a test by name.
+- **Unknown values.** Missing, 0, 4.99 and 5 cm/360, negative, not a number, and
+  an accuracy outside 0% to 100%. The axis title, the table and the bars agree
+  on which are unknown.
 - **The numbers.** The median and four limits against a second calculation. At
-  9 and 10 known values, bands off and on.
-- **Each empty and failed state** shows its own string, and an answer for a
-  scenario no longer selected is not drawn.
+  9 and 10 known values, bands off and on. None is cut off with every value at
+  one end of the axis.
+- **Each empty, loading and failed state** shows its own string.
 - **By hand, in the browser:** light and dark, at 2560, 1920 and 1200 px wide,
-  on CatClick Medium, B180T Voltaic Easy (24 unknown sensitivities), ww4t
-  Voltaic (an impossible one) and a leaderboard under 100 players. Then how the
-  dropdown opens and filters with every known scenario in it. If it is slow,
-  Mantine's `limit` caps how many options it draws at once.
+  on CatClick Medium, B180T Voltaic Easy (27 unknown sensitivities), VT
+  Bounceshot Viscose Medium (two versions), VT 1w1ts Advanced (a number at the
+  end of its axis) and a leaderboard under 100 players. Then how the dropdown
+  opens and filters with every known scenario in it. If it is slow, Mantine's
+  `limit` caps how many options it draws at once.
 - The standard gates, and the instance of the build that AGENTS.md asks for.
