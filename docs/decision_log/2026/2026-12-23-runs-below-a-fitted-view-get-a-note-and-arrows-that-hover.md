@@ -47,6 +47,11 @@ score axis's `_rangeInitial0`, `_rangeInitial1` and `_autorangeInitial` (read in
 the bundled 4.1.1). If a later plotly.js drops them, a double-click still shows
 every run, and only the way back is lost.
 
+A double-click on the x axis alone never reaches the score axis in plotly, so
+the script sends that one back itself, unless the player dragged it. It does so
+from every run as well as from a refit, because a zoom onto a stretch with no
+runs refits nothing.
+
 **A loop the prototype had.** The zoom refit pads by 5%, as the fit does. A zoom
 that leaves out only the hidden run can therefore land on exactly the fitted
 range, and does on Ground Plaza Sparky V3. A double-click on the x axis then

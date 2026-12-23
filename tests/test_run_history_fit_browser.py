@@ -403,6 +403,45 @@ def test_a_zoom_refits_to_its_runs_and_the_x_axis_leads_back_to_the_fitted_view(
     assert chart.state() == {**EVERY_RUN, "view": "other"}
 
 
+def test_a_zoom_onto_no_runs_leads_back_to_the_fitted_view_too(open_chart):
+    """Such a zoom refits nothing, so the score axis is still where it was."""
+    chart = open_chart()
+    page = chart.page
+    page.get_by_text("Score vs Time", exact=True).click()
+    page.wait_for_function(
+        f"document.querySelector('{GRAPH}')._fullLayout.xaxis.type === 'date'"
+    )
+    chart.settle()
+    opened = chart.ranges()
+    # The night after the first ten runs, before the typical score's line starts.
+    night = page.evaluate(
+        f"""() => {{
+        const times = document.querySelector('{GRAPH}').data[0].x;
+        const at = hours => new Date(new Date(times[9]).getTime() + hours * 3600000)
+            .toISOString();
+        return [at(6), at(12)];
+    }}"""
+    )
+
+    chart.double_click()
+    every_run = chart.ranges()["y"]
+    chart.show_x(*night)
+    assert chart.state() == ZOOMED
+    assert chart.ranges()["y"] == every_run
+    chart.double_click(".ewdrag")
+    assert chart.state() == FITTED
+    assert chart.ranges() == opened
+
+    # A score range the player dragged is still theirs.
+    chart.double_click()
+    chart.drag((0.5, 0.5), (0.5, 0.6), ".nsdrag")
+    dragged = chart.ranges()["y"]
+    chart.show_x(*night)
+    chart.double_click(".ewdrag")
+    assert chart.state() == {**EVERY_RUN, "view": "other"}
+    assert chart.ranges()["y"] == dragged
+
+
 def test_a_zoom_that_lands_on_the_fitted_range_leads_back_once(open_chart):
     """The refit pads as the fit does, so the two ranges can be the same.
 

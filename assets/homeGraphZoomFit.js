@@ -192,15 +192,18 @@
             // refit re-sends x. The event that relayout sends carries both
             // keys and ends here.
             const fit = lastFit.get(gd);
-            const current = gd._fullLayout.yaxis.range;
+            const {range: current, autorange} = gd._fullLayout.yaxis;
             const yStillFit = fit && sameRange(fit, current);
-            if (!event["yaxis.autorange"] && yStillFit) {
-                // A chart with a fitted view goes back to that. A refit pads
-                // as the fit does, so a zoom that leaves out only the hidden
-                // run can land on that very range, and y is then already there.
-                // Sending it again would raise this same event again, without
-                // end.
-                const opening = fittedRange(gd);
+            // A chart with a fitted view goes back to that, and from every run
+            // too: a zoom onto a stretch with no runs refits nothing, and
+            // leaves y on the autorange a double-click had put it on.
+            const opening = fittedRange(gd);
+            const yUntouched = yStillFit || (opening && autorange === true);
+            if (!event["yaxis.autorange"] && yUntouched) {
+                // A refit pads as the fit does, so a zoom that leaves out only
+                // the hidden run can land on that very range, and y is then
+                // already there. Sending it again would raise this same event
+                // again, without end.
                 if (opening && sameRange(opening, current)) {
                     return;
                 }

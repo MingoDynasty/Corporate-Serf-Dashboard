@@ -1789,8 +1789,8 @@ flowchart LR
   fitted range, and unsets it on the next figure without one. It is the one
   writer of whether the arrows and the note show, through `Plotly.update`,
   whose event dcc.Graph doesn't copy from. And that x-only autorange sends y to
-  the fitted range. Its refit skips the arrows. A figure with no fitted view
-  gets none of this.
+  the fitted range, from a full autorange as well as from the last fit. Its
+  refit skips the arrows. A figure with no fitted view gets none of this.
 - `assets/pbCelebration.js` — the personal best celebration's animation:
   a name-keyed style registry (`confetti`, `fireworks`, `cannons`, `stars`)
   behind `window.pbCelebration.play(style)` and `celebrate(batch, style)`. It

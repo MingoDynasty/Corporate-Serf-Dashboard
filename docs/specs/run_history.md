@@ -989,7 +989,7 @@ The card's lines, local-record scope and leaderboard presentation follow
   | "Reset axes" | The fitted view |
   | "Autoscale" | Every run |
   | A zoom of the x axis | The score axis refits to that window, as on any chart |
-  | A double-click on the x axis alone, after a zoom | The fitted view, but a score range the player dragged stays |
+  | A double-click on the x axis alone | The fitted view, but a score range the player dragged stays |
   | A drag of the score axis | That range |
   | A series hidden or shown in the legend, in the fitted view | The same view |
 

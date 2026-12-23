@@ -116,11 +116,6 @@ _TYPICAL_SCORE_LINE_WIDTH_PX = 2.5
 # about a New PB star's width.
 _TYPICAL_SCORE_MOMENT_WIDTH_PX = 14
 
-# The names of the two lines the page adds. A rank line carries its rank's name,
-# so these tell the player's own two lines from the ladder's.
-_PB_SCORE_LINE_NAME = "PB Score"
-_SCORE_THRESHOLD_LINE_NAME = "Score Threshold"
-
 # What marks the runs a fitted view leaves out: a series of arrows and a note.
 # ``assets/homeGraphZoomFit.js`` finds both by these names, and the fitted
 # range by its key in the layout's ``meta``. The chart shows none of the three.
@@ -267,7 +262,7 @@ def generate_empty_plot(title: str, message: str) -> go.Figure:
 def add_high_score_overlay(figure: go.Figure, high_score: float) -> go.Figure:
     """Add a labeled high-score line to a figure."""
     figure.add_hline(
-        name=_PB_SCORE_LINE_NAME,
+        name="PB Score",
         annotation_text=f"PB score ({format_decimal(high_score):.2f})",
         y=high_score,
         line_dash="dash",
@@ -278,7 +273,7 @@ def add_high_score_overlay(figure: go.Figure, high_score: float) -> go.Figure:
 def add_score_threshold_overlay(figure: go.Figure, score_threshold: float) -> go.Figure:
     """Add a labeled score-threshold line to a figure."""
     figure.add_hline(
-        name=_SCORE_THRESHOLD_LINE_NAME,
+        name="Score Threshold",
         annotation_text=f"Score threshold ({format_decimal(score_threshold):.2f})",
         y=score_threshold,
         line_dash="dash",
@@ -418,15 +413,17 @@ def fit_score_axis_to_most_runs(
     # after the runs that tie it in the same second, so counting back along the
     # trace can take the wrong runs for the newest ones.
     played = [drawn_at[run] for run in run_ids_in_play_order if run in drawn_at]
+    # A rank line is drawn in its rank's color, and the PB and threshold lines
+    # in none of their own. Never by name: a playlist file names its ranks, and
+    # one can be called "PB Score".
     lines = figure.layout.shapes
-    own_lines = (_PB_SCORE_LINE_NAME, _SCORE_THRESHOLD_LINE_NAME)
     fit = fit_score_axis(
         [runs.y[place] for place in played],
         held=[
             *_typical_score_heights(figure),
-            *(line.y0 for line in lines if line.name in own_lines),
+            *(line.y0 for line in lines if line.line.color is None),
         ],
-        rank_lines=[line.y0 for line in lines if line.name not in own_lines],
+        rank_lines=[line.y0 for line in lines if line.line.color is not None],
         accuracy_targets=[
             annotation.y
             for annotation in figure.layout.annotations

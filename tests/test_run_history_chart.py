@@ -1896,10 +1896,11 @@ def _at_1000_when_full(runs: list[RunData]) -> list[RunData]:
     return [replace(run, accuracy=run.score / 1000, scenario_hash="v2") for run in runs]
 
 
-def _ladder(monkeypatch, *thresholds: float) -> None:
+def _ladder(monkeypatch, *thresholds: float, lowest: str = "Rank 0") -> None:
+    names = [lowest, *(f"Rank {place}" for place in range(1, len(thresholds)))]
     ranks = [
-        Rank(name=f"Rank {place}", color="#aaaaaa", threshold=threshold)
-        for place, threshold in enumerate(thresholds)
+        Rank(name=name, color="#aaaaaa", threshold=threshold)
+        for name, threshold in zip(names, thresholds, strict=True)
     ]
     monkeypatch.setattr(
         run_history_chart, "get_rank_data_from_playlist_code", lambda *_args: ranks
@@ -1944,11 +1945,13 @@ def test_a_fit_that_would_leave_no_target_in_view_is_turned_down(
 
 @FITTED_MODES
 @pytest.mark.parametrize("show_all_ranks", [False, True])
+@pytest.mark.parametrize("name", ["Bronze", "PB Score", "Score Threshold"])
 def test_a_far_lower_rank_holds_the_view_only_under_show_all_ranks(
-    load_runs, monkeypatch, mode, show_all_ranks
+    load_runs, monkeypatch, mode, show_all_ranks, name
 ) -> None:
+    """A playlist file can give a rank any name, the player's own lines' included."""
     load_runs(*_runs_after(100.0))
-    _ladder(monkeypatch, 20, 600)
+    _ladder(monkeypatch, 20, 600, lowest=name)
 
     figure = _fitted(mode, playlist="KovaaKsTestCode", show_all_ranks=show_all_ranks)
 
