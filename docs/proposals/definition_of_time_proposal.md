@@ -34,8 +34,9 @@ freeplay are in no total of runs.
 
 **Recommendation: a run's time is the real seconds from its timer's start to
 its end, with paused time left out.** The app already works a run's length
-out this way, to within a second. One correction makes those lengths accurate
-enough to add up ([The half-second correction](#the-half-second-correction)).
+out this way. It reads up to a second low, and further off when a file holds a
+wrong start or pause. One correction makes the lengths accurate enough to add
+up ([The half-second correction](#the-half-second-correction)).
 
 - **Real seconds, not the scenario's own.** A scenario can run faster or
   slower than real time. 824 of the 3,733 runs with a performance file do, and
@@ -53,8 +54,9 @@ need to be careful where we use each definition."
 
 The material consequence: the app can show two totals of the same play, about
 two to one apart. The maintainer's are 171 hours in runs and 341 hours in
-sessions. The first would read `at least 169 hr 39 min`, because 509 old runs
-have no length ([The display rule](#the-display-rule)).
+sessions. The 171 hours are the corrected sum of the runs that have a length.
+On screen that total would read `at least 169 hr 39 min`, because 509 old runs
+have none ([The display rule](#the-display-rule)).
 
 **Recommendation: time in runs is the sum of run lengths. Time in sessions is
 the sum of session lengths, breaks included. A figure about what was played
@@ -86,15 +88,16 @@ the second total.
   break of more than 30 minutes ends a session, and the total moves with that
   limit:
 
-  | Break limit | Sessions | Time in sessions | Time in runs |
+  | Break limit | Sessions | Time in sessions | Time in runs, of runs with a length |
   |---|---|---|---|
   | 10 min | 507 | 305 h | 171 h |
   | 30 min, as shipped | 375 | 341 h | 171 h |
   | 60 min | 340 | 366 h | 171 h |
 
-- **It also splits by scenario.** A day's time in runs is the sum of its
-  scenarios'. A break between two scenarios belongs to neither, so a
-  session's length can't be split that way.
+- **It also splits by scenario.** Every run belongs to one scenario, so any set
+  of runs divides between its scenarios with nothing left over. A break between
+  two scenarios belongs to neither, so a session's length can't be split that
+  way.
 - **Session length is a span between runs, not a record of sitting there.** It
   misses whatever came before the first run and after the last, and it counts a
   break of up to 30 minutes even if the player walked away. When the first
@@ -251,8 +254,8 @@ runs up. A total would:
 - All runs come to 169.7 hours instead of 171.1, which is 86 minutes low.
 - VT DotTS Intermediate S5 reads 7 hr 50 min for 474 one-minute runs, not
   7 hr 54 min.
-- Of the 45 one-minute scenarios with 50 or more runs, 36 would show minutes
-  that don't match the run count beside them.
+- Of the 45 one-minute scenarios with 50 or more runs, all with a length, 36
+  would show minutes that don't match the run count beside them.
 
 **509 runs have no length,** all from 2019 to 2021. 29 scenarios would read
 `at least` and 56 `unknown` under [the display rule](#the-display-rule).
@@ -274,11 +277,18 @@ hours, and the 36 mismatches become none.
   never too high for that reason, and a corrected one could be. The cost is half
   a second a run: a scenario of 100 runs reads about a minute less once a run
   with no length joins it.
-- **What error is left.** The dropped fraction leaves each run at most half a
-  second off either way, and over 474 runs those errors typically leave about 6
-  seconds. That is the only error the correction addresses. A file with a wrong
-  start or pause stays wrong, such as the 127.7 seconds read from one 60-second
-  run whose `Challenge Start:` repeats the previous run's.
+- **A total is always worked out from its own runs, never by adding up other
+  totals.** Whether it gets the correction depends on every run it holds, so
+  shown totals don't have to add up. The maintainer's 886 scenario totals come
+  to 171.1 hours, and their lifetime total to 169.7, which is 84 minutes less.
+  Adding up the scenario totals would bring the correction into a minimum.
+- **What error is left.** Where a file's start and pause are right, the dropped
+  fraction leaves each run at most half a second off either way. Over 474 runs
+  that typically leaves about 6 seconds, as long as the fractions are spread
+  evenly, which they are on this folder. The correction addresses no other
+  error. A file with a wrong start or pause stays wrong, such as the 127.7
+  seconds read from one 60-second run whose `Challenge Start:` repeats the
+  previous run's.
 - **Rejected: adding it to each run's length in the parser.** A total held as a
   minimum would have to take it out again.
 - **Rejected: the file's modified time.** It is exact on this machine, and a
@@ -291,7 +301,8 @@ hours, and the 36 mismatches become none.
 
 - **Every run the app imports,** as Total runs counts them today. With the
   game's Statistics Export on Always that includes restarted attempts and
-  freeplay, which add to the count and never to the time.
+  freeplay. They add to the count and not to the time, apart from the one kind
+  of file named below.
 - **A freeplay file gets no start and no length.** Its name lacks the
   ` - Challenge - ` that a challenge's has directly before the timestamp. Its
   `Challenge Start:` is left over from the last challenge, so the app can read
@@ -299,8 +310,10 @@ hours, and the 36 mismatches become none.
   still loads and counts, and joins a session by its end. The maintainer's
   folder holds no such file.
 - **The rule looks only directly before the timestamp,** so a scenario with
-  ` - Challenge - ` inside its own name is read correctly. One whose name ends
-  in ` - Challenge` can't be told apart, and keeps today's behavior.
+  ` - Challenge - ` inside its own name is read correctly. Freeplay on a
+  scenario whose own name ends in ` - Challenge` can't be told apart, so its
+  file can still get a wrong length. No scenario in the bundled benchmark
+  library or the maintainer's folder has such a name.
 - **A run with no length adds no time,** and its total says so. None is
   estimated: a scenario's fixed length could fill in about 385 of the 509, and
   the lifetime total would still read `at least`.
@@ -328,7 +341,8 @@ length.
   token. Nothing else in the parser changes.
 - `time_in_runs(runs)` in `source/kovaaks/play_sessions.py` returns the
   unrounded seconds and the number of runs with no length. It adds the half
-  seconds only when that number is zero.
+  seconds only when that number is zero. A wider total calls it on all of its
+  runs, and never adds up its results.
 - `format_time_in_runs` in `source/utilities/utilities.py` applies the display
   rule and words the readout, count included. Every surface that shows a time
   in runs calls both.
@@ -367,8 +381,11 @@ as it reads today.
 - `Session:` already labels a line of the chart's point tooltip, where its value
   is the session's name. Here its value is a time and a count.
 - The session row's hover doesn't mention a first run with no known start. It
-  shows on the newest session only, and is off by at most that run's length.
-  The glossary and the spec say so instead.
+  shows on the newest session only, and such a length leaves out only that
+  run's own time. The glossary and the spec say so instead.
+- Both hovers name restarts and freeplay plainly. The one file that can slip
+  through is in the spec and the glossary, because no known scenario has such a
+  name.
 - Reserved for a later page: the label `Time in runs`, `{duration} in sessions`
   and the label `Time in sessions`.
 
@@ -378,18 +395,21 @@ For [the glossary](../glossary.md).
 
 **Run** gains: "With the game's Statistics Export on Always, a restarted
 attempt or freeplay writes a stats file too. The app counts each as a run with
-no length."
+no length. It can't recognize freeplay on a scenario whose name ends in
+` - Challenge`, and may give that one a length."
 
 **Run length** gains: "It is real time, from the moment the run's timer starts
-to its end. It leaves out the countdown before it. It is an estimate that reads
-up to a second low, because the end is recorded in whole seconds. A total adds
-that back."
+to its end. It leaves out the countdown before it. It is an estimate: it reads
+up to a second low, because the end is recorded in whole seconds, and further
+off when the file holds a wrong start or pause."
 
 **Time in runs** (new, after Session length). The run lengths of a set of runs
 added up: a scenario's, a session's, or all of them. It leaves out pauses,
 restarts, freeplay and the breaks between runs. A run with no length adds no
 time, so a total that holds one reads `at least`, or `unknown time` when under
-a minute is recorded.
+a minute is recorded. A total whose runs all have a length adds half a second
+for each, the average their file names drop. Each total is worked out from its
+own runs, so totals don't have to add up to a wider one.
 - On screen: `Total: 3 hr 8 min in 188 runs` in Scenario Stats, and `Session: 11
   min in 6 runs` in the latest-run card. Both hovers name it.
 - In code: `time_in_runs`.
@@ -424,6 +444,9 @@ Each is superseded in part and gains a dated note:
   and [2026-10-25](../decision_log/2026/2026-10-25-the-latest-run-card-ends-with-the-runs-cm360-and-accuracy.md):
   the card's session line loses its session's words, its number becomes a count
   of runs, and its time becomes the scenario's time in runs in that session.
+- [2026-10-25](../decision_log/2026/2026-10-25-run-historys-three-score-cards-line-up-from-the-top.md):
+  the narrow window's floor for the latest-run card, which counted two lines for
+  the session line.
 - [2026-10-12](../decision_log/2026/2026-10-12-the-run-list-is-a-second-column-beside-the-chart.md):
   the session row's length hover is reworded.
 - [2026-10-13](../decision_log/2026/2026-10-13-a-measured-time-rounds-to-the-nearest-minute.md):
@@ -446,8 +469,8 @@ single run's length keeps its error.
   proposal, which follows TD2 and keeps D2 unless it amends it.
 - **Which day a run or session past midnight counts toward:** the first page
   that shows a day's total. Counting each on the day it started has a cost: on
-  10 of the maintainer's 201 days the time in runs would exceed the time in
-  sessions, and 8 of those days have no session at all.
+  10 of the maintainer's 201 days the time in runs, in shown minutes, would
+  exceed the time in sessions, and 8 of those days have no session at all.
 - **A break divider in the run list:** its own proposal.
 - **Counting restarts or freeplay.** Current game versions keep no record of
   restarts by default.
@@ -488,6 +511,9 @@ card line has no hover, it has no half-second correction, and it conflicts with
   run with no length: 59.7 seconds read `unknown time`, 60.3 and 90 seconds
   read `at least 1 min`, and 200 runs of 59.9 seconds read `at least 3 hr 19
   min`.
+- **Totals over different runs:** 200 runs of 59.9 seconds on one scenario read
+  `3 hr 21 min in 200 runs`, one run with no length on another reads `unknown
+  time in 1 run`, and the two together read `at least 3 hr 19 min in 201 runs`.
 - **Scenario Stats:** no scenario, no runs, and each form of the line and its
   hover, singulars included. A run landing updates the line.
 - **Latest-run card:** each form of the line and its hover, singulars and an
@@ -498,7 +524,7 @@ card line has no hover, it has no half-second correction, and it conflicts with
 - **Session row:** the newest session's length when its first run has no start.
 - **Browser,** both themes, wide and at 900 px or less: both lines fit on one
   line at the widths under TD3, and an `at least` line of 1,000 runs wraps
-  without clipping. Both hovers open on keyboard focus.
+  without clipping or raising the top row. Both hovers open on keyboard focus.
 - **Gates:** as AGENTS.md lists.
 
 **Not checked:** another player's folder. All of these figures come from one
