@@ -551,9 +551,9 @@ flowchart LR
   The first column (`_top_row`, `_dropdown_column`) is a
   wrapping row of the dropdowns' column, the scenario note card, and a
   `run-history-score-pair` wrapper holding Scenario Stats then the PB card.
-  The wrapper carries `margin-left: auto`, so spare room sits before both
-  scores and they wrap together to the column's right end, beside the
-  latest-run card. At a page area of 900px or less both wrappers become
+  The note card takes the line's spare room, and the wrapper carries
+  `margin-left: auto`, so the scores wrap together to the column's right end,
+  beside the latest-run card. At a page area of 900px or less both wrappers become
   `display: contents`, leaving one wrapping row in DOM order. Each dropdown's
   field is a grid in which the Select's own box lays out nothing, so the
   stylesheet places the Select's siblings, never in its label: the link on the playlist filter label's line,

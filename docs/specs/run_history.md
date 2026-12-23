@@ -105,9 +105,10 @@ times that name or order runs remain absolute ([T4][card-order]).
   the top row ([2026-10-22][list-minimum]). The first holds,
   in DOM order, the dropdowns' column, the scenario note card
   ([below](#the-scenario-note-card)), then Scenario Stats and the PB card in
-  one score pair at its right end, beside the latest-run card. Spare room
-  sits before the score pair, never between its cards. Every card stretches
-  to its line's height ([2026-10-21][score-strip]).
+  one score pair at its right end, beside the latest-run card. The note card
+  takes the line's spare room, so none is left between the cards
+  ([2026-12-22][note-fills]). Every card stretches to its line's height
+  ([2026-10-21][score-strip]).
 - Scenario Stats, the PB card and the latest-run card start their lines 12px
   below their top edge, 2px apart, in room the row already has: the 12px is
   never added to a card's height, so no card's content makes the row taller
@@ -206,10 +207,14 @@ The player's own plain-text note on the selected scenario, read in place and
 edited with Save and Cancel ([2026-10-18][note-card]). What a note is and how
 it is saved is in [2026-10-18][note-store].
 
-- The card sits after the dropdowns and before the score pair, taking the
-  room the row leaves, from 240px to 800px wide; past 800px the rest sits
-  before the score pair. It is as tall as its line and never less than
-  132px ([2026-10-21][score-strip], [2026-10-18][note-card]).
+- The card sits after the dropdowns and before the score pair, taking all the
+  room its line leaves, from 240px wide with no upper limit. The note's text
+  runs the card's full width. Both follow the page's width as it changes.
+  Collapsing the navbar widens them while the same cards stay on the note's
+  line, and narrows them where it brings the dropdowns or the score pair back
+  onto that line ([2026-12-22][note-fills]). The card is as tall as its line
+  and never less than 132px ([2026-10-21][score-strip],
+  [2026-10-18][note-card]).
 - What it shows while reading is out of the layout's flow, so its contents
   never set its height: a note, a long note, no note, a broken file and no
   scenario. Its minimum height and the other pieces on its line set its box
@@ -2007,6 +2012,7 @@ it.
 [note-card]: ../decision_log/2026/2026-10-18-run-historys-top-row-shows-the-selected-scenarios-note.md
 [long-note]: ../decision_log/2026/2026-10-19-a-long-scenario-note-scrolls-in-its-card.md
 [note-aligned]: ../decision_log/2026/2026-10-28-the-scenario-note-lines-up-with-the-score-cards.md
+[note-fills]: ../decision_log/2026/2026-12-22-the-scenario-note-fills-the-room-its-row-leaves.md
 [note-unsaved]: ../decision_log/2026/2026-10-18-unsaved-note-text-is-never-lost-to-a-change-of-scenario-or-page.md
 
 [typical-definition]: ../decision_log/2026/2026-10-15-typical-score-uses-the-last-twenty-runs-and-counts-every-version.md

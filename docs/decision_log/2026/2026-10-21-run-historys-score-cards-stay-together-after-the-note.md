@@ -1,6 +1,8 @@
 # 2026-10-21: Run History's Score Cards Stay Together After The Note
 
-Status: Accepted
+Status: Superseded in part, 2026-12-22, by
+[the card without a cap](2026-12-22-the-scenario-note-fills-the-room-its-row-leaves.md):
+the note card takes the spare room. The order and the wrapping stand.
 
 Run History keeps its three score cards together so their figures compare
 at a glance. The scenario note sits beside the selectors, with spare room
@@ -8,6 +10,11 @@ between the note and the scores. The personal best stays next to the latest
 run, and the first two score cards wrap together as space narrows. The
 score pair keeps a minimum height when it wraps, reducing the chart's
 movement as scenarios change.
+
+**Superseded in part (2026-12-22).** [The scenario note fills the room its row leaves](2026-12-22-the-scenario-note-fills-the-room-its-row-leaves.md):
+the note card has no 800 px cap, so it takes the room that sat between the
+note and Scenario Stats. The order, the score pair, how it wraps, and its
+132px floor stand.
 
 **Ruling, 2026-10-21.** The maintainer, after the layout discussion and an
 advisory consult with `claude-fable-5-1`: "I rule L1 and L2 as option A: the
