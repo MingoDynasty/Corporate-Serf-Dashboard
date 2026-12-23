@@ -55,6 +55,15 @@ session split.
 - **What opens on its own still opens.** After Collapse all, the first row
   opens when the page is drawn again, and a run that lands opens its rows. A
   session's count opens its session, and the PB card's **Open run** the PB's.
+  The maintainer kept the first of these on 2026-12-23, after review asked for
+  a remembered **Collapse all** to close the first row too: "Leave it opening
+  for now", to be looked at again after some use. The button reads **Collapse
+  all** only once every session is open, so a press is mostly the way back from
+  **Expand all**, and closing the first row on every later visit would leave no
+  way back to a list with only the newest session open. It would also hide the
+  runs just played from a player who opens the page to see them. Moving to it
+  later needs no change to what is stored: the browser keeps **Collapse all**
+  as its own value, apart from a button never pressed.
 - **Before the first press nothing changes.** The first session is open and
   the rest are closed.
 
