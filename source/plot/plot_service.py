@@ -3,6 +3,7 @@ This module handles functions around plots.
 """
 
 import logging
+import math
 import re
 from collections.abc import Callable, Collection, Mapping, Sequence
 from datetime import date, datetime
@@ -24,6 +25,7 @@ from source.kovaaks.typical_score import (
     typical_score_fade_time,
     typical_score_recency,
 )
+from source.plot.score_axis_fit import ScoreAxisFit, fit_score_axis
 from source.utilities.utilities import (
     format_absolute_timestamp,
     format_decimal,
@@ -114,6 +116,17 @@ _TYPICAL_SCORE_LINE_WIDTH_PX = 2.5
 # about a New PB star's width.
 _TYPICAL_SCORE_MOMENT_WIDTH_PX = 14
 
+# What marks the runs a fitted view leaves out: a series of arrows and a note.
+# ``assets/homeGraphZoomFit.js`` finds both by these names, and the fitted
+# range by its key in the layout's ``meta``. The chart shows none of the three.
+RUNS_BELOW_VIEW_TRACE_NAME = "Runs below the view"
+RUNS_BELOW_VIEW_NOTE_NAME = "runs-below-the-view"
+SCORE_AXIS_FIT_META_KEY = "scoreAxisFit"
+_RUNS_BELOW_VIEW_ARROW_SIZE_PX = 11
+# How far an arrow's middle sits over the view's bottom edge: just more than
+# half the arrow, so the edge doesn't cut its tip.
+_RUNS_BELOW_VIEW_ARROW_STANDOFF_PX = 6
+
 # The legend of every score chart, laid out horizontally above the plot
 # instead of in Plotly's default right-hand column: a few entries never
 # earned a reserved column, and the plot is the scarce thing on the page. It
@@ -136,12 +149,15 @@ _LEGEND_ABOVE_PLOT = {
 # "100.0%". The chart sets no right margin of its own, so the plot keeps its
 # width with or without the figures.
 _ACCURACY_TARGET_SHIFT_PX = 6
-# The note under the x axis's title when no figure shows. Plotly's default
+# A note under the x axis's title: the one for accuracy targets when no figure
+# shows, and the one that counts the runs below a fitted view. Plotly's default
 # bottom margin is 80 px with the title inside it, and Score vs Time's date
 # ticks take two lines, which puts its title lowest. Beside the title, the
 # longest note ran into it in a 1,536 px window.
-_ACCURACY_TARGETS_NOTE_DROP_PX = 82
-_ACCURACY_TARGETS_NOTE_BOTTOM_MARGIN_PX = 112
+_NOTE_DROP_PX = 82
+_NOTE_BOTTOM_MARGIN_PX = 112
+# What a second note adds to both: side by side they overlap on a narrow chart.
+_NOTE_LINE_PX = 18
 ACCURACY_TARGETS_NOTES = {
     NoFullAccuracyScore.TIME_SCORED: (
         "This scenario has no accuracy targets, because it's scored by completion time."
@@ -367,12 +383,161 @@ def _add_accuracy_targets_note(figure: go.Figure, note: str) -> None:
         y=0,
         yref="paper",
         yanchor="top",
-        yshift=-_ACCURACY_TARGETS_NOTE_DROP_PX,
+        yshift=-_NOTE_DROP_PX,
         showarrow=False,
         font={"size": 12},
         opacity=0.8,
     )
-    figure.update_layout(margin={"b": _ACCURACY_TARGETS_NOTE_BOTTOM_MARGIN_PX})
+    figure.update_layout(margin={"b": _NOTE_BOTTOM_MARGIN_PX})
+
+
+def fit_score_axis_to_most_runs(
+    figure: go.Figure,
+    run_ids_in_play_order: Sequence[str],
+    *,
+    show_all_ranks: bool,
+) -> go.Figure:
+    """Leave a far lower run, or a few, out of view where that helps the rest, in place.
+
+    Call it once the PB and threshold lines are on the figure: the view has to
+    hold them. ``fit_score_axis`` decides, and a figure it turns down is left
+    exactly as it was. Otherwise the score axis gets the range, an arrow marks
+    each run below it, and a note counts them. ``run_ids_in_play_order`` may
+    name runs the figure doesn't plot.
+    """
+    runs = next(
+        trace for trace in figure.data if trace.name == RUN_DATA_POINT_TRACE_NAME
+    )
+    drawn_at = {run: place for place, run in enumerate(runs.ids)}
+    # In the order played, never the order drawn. Score vs Time draws a new PB
+    # after the runs that tie it in the same second, so counting back along the
+    # trace can take the wrong runs for the newest ones.
+    played = [drawn_at[run] for run in run_ids_in_play_order if run in drawn_at]
+    # A rank line is drawn in its rank's color, and the PB and threshold lines
+    # in none of their own. Never by name: a playlist file names its ranks, and
+    # one can be called "PB Score".
+    lines = figure.layout.shapes
+    fit = fit_score_axis(
+        [runs.y[place] for place in played],
+        held=[
+            *_typical_score_heights(figure),
+            *(line.y0 for line in lines if line.line.color is None),
+        ],
+        rank_lines=[line.y0 for line in lines if line.line.color is not None],
+        accuracy_targets=[
+            annotation.y
+            for annotation in figure.layout.annotations
+            if _is_accuracy_target(annotation)
+        ],
+        show_all_ranks=show_all_ranks,
+    )
+    if fit is None:
+        return figure
+    _add_runs_below_view_arrows(
+        figure, runs, sorted(played[place] for place in fit.hidden), fit
+    )
+    _add_runs_below_view_note(figure, len(fit.hidden))
+    view = [fit.bottom, fit.top]
+    figure.update_layout(
+        yaxis={"range": view, "autorange": False},
+        meta={SCORE_AXIS_FIT_META_KEY: view},
+    )
+    return figure
+
+
+def _typical_score_heights(figure: go.Figure) -> list[float]:
+    """Return every height the typical score's line and bands are drawn at.
+
+    Found by trace name, which takes in the faded stretches and Score vs
+    Time's holds. A gap between two stretches has no height.
+    """
+    return [
+        height
+        for trace in figure.data
+        if trace.name in _TYPICAL_SCORE_LEGEND_RANKS
+        for height in trace.y
+        if height is not None and not math.isnan(height)
+    ]
+
+
+def _is_accuracy_target(annotation: go.layout.Annotation) -> bool:
+    """Tell a rank line's accuracy target from the chart's other annotations.
+
+    By what it is anchored to, never by its text: only a target hangs off the
+    plot's edge at a score's height. A line's own label sits inside the plot,
+    and a note is at no score.
+    """
+    return annotation.xref == "paper" and annotation.yref == "y"
+
+
+def _add_runs_below_view_arrows(
+    figure: go.Figure, runs: go.Scatter, hidden: list[int], fit: ScoreAxisFit
+) -> None:
+    """Draw an arrow at the view's bottom edge under each run below it.
+
+    ``hidden`` is those runs' places in the run trace. An arrow carries its
+    run's tag, id and tooltip, which is all ``assets/runHistoryHover.js`` needs
+    to answer for it as it does for the run's own point.
+    """
+    figure.add_scatter(
+        x=[runs.x[place] for place in hidden],
+        y=[fit.bottom] * len(hidden),
+        mode="markers",
+        name=RUNS_BELOW_VIEW_TRACE_NAME,
+        showlegend=False,
+        ids=[runs.ids[place] for place in hidden],
+        meta=runs.meta,
+        customdata=[runs.customdata[place] for place in hidden],
+        hovertemplate=runs.hovertemplate,
+        hoverlabel=runs.hoverlabel,
+        # Its color is the run points', which the styling step knows
+        # (``apply_runs_below_view_color``). With none of its own a trace that
+        # isn't the figure's first gets another entry of the colorway.
+        marker={
+            # Turned to point down at the edge, because the standoff is what is
+            # in pixels: a height over the edge could only be a share of the
+            # view's, which on a short plot is too little for the arrow. And
+            # plotly.js 4.1.1 ignores ``cliponaxis`` on a figure with a
+            # ``zorder``, as the typical score has.
+            "symbol": "triangle-up",
+            "angle": 180,
+            "standoff": _RUNS_BELOW_VIEW_ARROW_STANDOFF_PX,
+            "size": _RUNS_BELOW_VIEW_ARROW_SIZE_PX,
+        },
+    )
+
+
+def _add_runs_below_view_note(figure: go.Figure, count: int) -> None:
+    """Say how many runs are below the view and how to see them.
+
+    It takes the line right under the x axis's title. An accuracy targets note
+    moves down to a second one.
+    """
+    margin = _NOTE_BOTTOM_MARGIN_PX
+    for annotation in figure.layout.annotations:
+        # Only that note hangs from the plot alone, at no score.
+        if annotation.xref == annotation.yref == "paper":
+            annotation.yshift -= _NOTE_LINE_PX
+            margin += _NOTE_LINE_PX
+    figure.add_annotation(
+        name=RUNS_BELOW_VIEW_NOTE_NAME,
+        text=(
+            "1 run is below this view. Double-click the chart to see it."
+            if count == 1
+            else f"{count} runs are below this view. Double-click the chart to see them."
+        ),
+        x=0,
+        xref="paper",
+        xanchor="left",
+        y=0,
+        yref="paper",
+        yanchor="top",
+        yshift=-_NOTE_DROP_PX,
+        showarrow=False,
+        font={"size": 12},
+        opacity=0.8,
+    )
+    figure.update_layout(margin={"b": margin})
 
 
 def _runs_ago_text(count: int) -> str:
@@ -1305,6 +1470,21 @@ def generated_point_color(color_scheme: str) -> str:
     return str(colorway[0])
 
 
+def apply_runs_below_view_color(figure: go.Figure, color_scheme: str) -> go.Figure:
+    """Color a fitted view's arrows as a scheme colors the run points, in place.
+
+    The run points carry no color of their own under Default: plotly gives the
+    figure's first trace the template's first color. An arrow is a run point
+    that is out of view and is never the first trace, so it is given that color.
+    ``apply_point_appearance`` follows with the player's own, if there is one.
+    """
+    figure.update_traces(
+        marker={"color": generated_point_color(color_scheme)},
+        selector={"name": RUNS_BELOW_VIEW_TRACE_NAME},
+    )
+    return figure
+
+
 def apply_point_appearance(
     figure: go.Figure,
     point_size: str | None,
@@ -1313,9 +1493,10 @@ def apply_point_appearance(
     """Apply the Run Data Points preferences to a themed figure, in place.
 
     ``point_size`` is a value from ``POINT_SIZE_OPTIONS`` and ``point_color``
-    a hex color string. Both restyle the raw-run trace, and the size also
-    sizes the New PB stars and the latest run's ring, which keep their own
-    colors whatever the color. Runs after the theme template, so an explicit
+    a hex color string. Both restyle the raw-run trace. The size also sizes
+    the New PB stars and the latest run's ring, which keep their own colors
+    whatever the color. The color reaches a fitted view's arrows too, which
+    keep their own size. Runs after the theme template, so an explicit
     color wins over the colorway the template just applied. Everything
     unrecognized falls through to the generated appearance: the Default size,
     an empty or malformed color, a figure whose traces are the empty state's
@@ -1327,6 +1508,10 @@ def apply_point_appearance(
         marker["size"] = size
     if isinstance(point_color, str) and _HEX_COLOR_PATTERN.fullmatch(point_color):
         marker["color"] = point_color
+        figure.update_traces(
+            marker={"color": point_color},
+            selector={"name": RUNS_BELOW_VIEW_TRACE_NAME},
+        )
     # Each update merges into whatever marker its trace already carries, and
     # selects nothing at all on a figure without a trace of that name.
     if marker:

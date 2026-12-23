@@ -320,6 +320,7 @@ flowchart LR
         RunViewer["kovaaks/<br/>run_viewer.py"]
         ScenarioNotes["kovaaks/<br/>scenario_notes_service.py"]
         PlotService["plot/<br/>plot_service.py"]
+        ScoreAxisFit["plot/<br/>score_axis_fit.py"]
     end
 
     subgraph Infra["Infrastructure"]
@@ -387,6 +388,7 @@ flowchart LR
     RunHistoryChart --> TimeScored
     PlotService --> TypicalScore
     PlotService --> AccuracyTarget
+    PlotService --> ScoreAxisFit
     RunHistoryList --> RunMarks
     RunHistoryList --> ColumnsMenu
     RunHistoryList --> DataService
@@ -613,7 +615,9 @@ flowchart LR
   the new date, and a tick inside one date rebuilds nothing.
   `generate_graph` asks `components/run_history_chart.py` for the figure,
   adds the PB score and Score threshold lines (the threshold's score comes
-  from `components/score_threshold.py`). The figure is its one output: the
+  from `components/score_threshold.py`), and last, with the Fit to most runs
+  switch on, hands it to `fit_run_history_figure`, since the fitted view has to
+  hold every line drawn. The figure is its one output: the
   page builds no toast for a run, which the shell's drain sends on every
   page. The stars come from the same
   rebuild: `build_run_history_figure` asks `data_service.new_high_score_runs`
@@ -622,7 +626,8 @@ flowchart LR
   plot, matched by run, in a second trace
   ([decision log](decision_log/2026/2026-10-05-the-score-vs-time-chart-marks-each-new-pb-with-a-star.md)).
   The Chart options panel is a collapsible in-flow column beside the chart
-  holding the overlay, run-point, and score-threshold preferences. It is
+  holding the overlay, score-axis, run-point, and score-threshold
+  preferences. It is
   built by `components/chart_options.py` from this page's
   `CHART_OPTIONS_IDS`, and `register_chart_options` wires that module's
   callbacks to the same ids. The panel starts closed on every visit and its
@@ -630,17 +635,21 @@ flowchart LR
   state as a CSS class, which hides the controls without unmounting them.
   Each control's own value is browser-persisted (`persistence=True`)
   independently of the panel. Most of those controls show their change on
-  the live chart: the overlay switches, the score-threshold overlay, and its
+  the live chart: the overlay switches, Fit to most runs, the score-threshold
+  overlay, and its
   percentage are inputs to `generate_graph`, which rebuilds the figure. The
   *Run Data Points* size and color are inputs to the graph's one styling
   callback instead, `ring_latest_run_on_graph`, which themes the cached
   figure with `apply_graph_appearance` and hands it to
   `plot_service.apply_point_appearance` — appearance never reruns the data
   read or the overlays. That function restyles
-  traces selected by name: the size and color go to the run trace, and the
-  size alone to the New PB stars and the latest run's ring. Before it,
+  traces selected by name: the size and color go to the run trace, the
+  size alone to the New PB stars and the latest run's ring, and the color alone
+  to a fitted view's arrows. Before it,
   `apply_graph_appearance` recolors the typical score's line and bands for
-  the theme (`plot_service.apply_typical_score_colors`).
+  the theme (`plot_service.apply_typical_score_colors`) and gives those arrows
+  the run points' Default color (`plot_service.apply_runs_below_view_color`).
+  The cached figure carries the fitted range, so a restyle never refits.
   The Scenario Stats card (the typical-score lead, Category and the
   scenario's time in runs, or "No scenario selected") is built
   by `components/scenario_stats.py` from this page's `SCENARIO_STATS_IDS`, and
@@ -1132,6 +1141,9 @@ flowchart LR
   version, and passes the score or the reason there is none to the
   builder. `plot_service._add_rank_overlays` writes each drawn rank line's
   figure, or the note, from it.
+  `fit_run_history_figure()` takes the finished figure on Score vs Run and
+  Score vs Time to `plot_service.fit_score_axis_to_most_runs()`, with the
+  scenario's run ids in play order.
 - `components/run_marks.py` — the check and the star a past run carries, with
   no component ids. A run that lands is judged from three facts the watchdog
   works out then, and a past run has no message to carry them.
@@ -1557,6 +1569,16 @@ flowchart LR
   default right margin (`accuracy_target.accuracy_target`), and given a
   reason, or no figure at or under 100%, one note under the x axis's title
   with a 112 px bottom margin.
+  `fit_score_axis_to_most_runs()` reads a finished figure's heights back off
+  it, puts the run points in play order by their ids, and asks
+  `score_axis_fit.fit_score_axis()`. With a fit it sets the score axis's range,
+  keeps a copy in the layout's `meta` for `assets/homeGraphZoomFit.js`, and
+  adds the arrows (`RUNS_BELOW_VIEW_TRACE_NAME`) and the note
+  (`RUNS_BELOW_VIEW_NOTE_NAME`). Without one it returns the figure untouched.
+- `plot/score_axis_fit.py` — the rule for a fitted view, a pure function of
+  heights with no plotly: which plotted runs may go below the view, whether
+  that narrows the range of scores enough, and the range. Its constants are the
+  numbers the switch's help text states.
 
 ### Infrastructure
 - `my_watchdog/file_watchdog.py` — `NewFileHandler`: parse new CSV, list its
@@ -1764,6 +1786,14 @@ flowchart LR
   the user's zoom, so a y-only relayout would snap x back to the full range. An
   x-only autorange (a double-click on the x-axis drag handle) also
   autoranges y, in the same relayout, when y still holds the last fit.
+  On a figure with a fitted view (`layout.meta.scoreAxisFit`) it does three
+  more things after each draw or reset. It sets plotly.js's private record of
+  the score axis's first view, so a double-click and Reset axes return to the
+  fitted range, and unsets it on the next figure without one. It is the one
+  writer of whether the arrows and the note show, through `Plotly.update`,
+  whose event dcc.Graph doesn't copy from. And that x-only autorange sends y to
+  the fitted range, from a full autorange as well as from the last fit. Its
+  refit skips the arrows. A figure with no fitted view gets none of this.
 - `assets/pbCelebration.js` — the personal best celebration's animation:
   a name-keyed style registry (`confetti`, `fireworks`, `cannons`, `stars`)
   behind `window.pbCelebration.play(style)` and `celebrate(batch, style)`. It
@@ -1826,6 +1856,7 @@ flowchart LR
 | A KovaaK's endpoint, rank logic, or caching | `kovaaks/api_service.py` (+ `docs/kovaaks_api_notes.md`) |
 | Background playlist percentile cache warming | `kovaaks/percentile_warmup_service.py` + status/interval wiring in `pages/playlists.py` |
 | Any plot/figure | `plot/plot_service.py` |
+| What Fit to most runs leaves out of view, its note and arrows, or what a zoom or double-click does on the Run History chart | `plot/score_axis_fit.py` for the rule and its numbers; `plot/plot_service.py` (`fit_score_axis_to_most_runs`) for the range, the note and the arrows; `assets/homeGraphZoomFit.js` for the browser half; the rules are in `docs/specs/run_history.md` under The fitted view |
 | The playlist-level overview table at `/playlists` | `pages/playlists.py` + `kovaaks/playlist_overview_service.py`; client-side grid functions in `assets/dashAgGridFunctions.js`, cell renderer components in `assets/dashAgGridComponentFunctions.js` |
 | Playlist show/hide visibility, or which playlists appear in dropdowns | `kovaaks/playlist_visibility_service.py` (+ the overview page's visibility controls in `pages/playlists.py`); `playlist_filter_options()` in `components/scenario_selection.py` for the hidden playlist the Run History filter holds |
 | The per-playlist scenario table, or its column sorting/formatting | `pages/playlist_scenarios.py` + `kovaaks/playlist_scenarios_service.py`; client-side grid functions in `assets/dashAgGridFunctions.js`, cell renderer components in `assets/dashAgGridComponentFunctions.js`, the typical columns' cells and hovers in `assets/typicalScoreCells.js` |

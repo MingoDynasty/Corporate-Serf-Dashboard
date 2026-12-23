@@ -77,6 +77,15 @@ the same form as the finished ones under it.
   all, and a whole day's runs shared one position. Score vs Sensitivity lost
   its summaries in the same change: it shows every run at each sensitivity
   and nothing yet that sums a sensitivity up.
+- **A chart that fits most runs** (Run History page, PR #495; design in
+  #490). With Fit to most runs on, the chart leaves one far lower run, or a
+  few, below the view, says how many, and marks each with an arrow that hovers
+  and opens like a run point. The PB, the typical score's bands and the newest
+  runs always stay in view, and a double-click shows every run. *Problem
+  solved:* one early attempt could squash a whole history into a thin band, so
+  the chart answered *how far have I come?* and hid *how am I doing now?* A
+  zoom fixed it only until the next run. It starts off, because leaving a run
+  out of view should be the player's choice.
 - **Runs listed by session** (Run History page, PR #371; design in #356).
   Beside the chart, a list shows the scenario's runs under the session each
   was played in, newest first: each run's time, score, accuracy, shots

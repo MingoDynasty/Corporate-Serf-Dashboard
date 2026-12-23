@@ -24,6 +24,7 @@ from source.components import chart_options, scenario_selection
 from source.kovaaks.data_models import RunData
 from source.kovaaks.play_sessions import split_into_play_sessions
 from source.kovaaks.typical_score import build_typical_scores
+from source.plot import score_axis_fit
 from source.plot.plot_service import (
     MIDDLE_50_TRACE_NAME,
     MIDDLE_80_TRACE_NAME,
@@ -106,6 +107,7 @@ CHART_OPTIONS_INPUT_DEFAULTS = {
     IDS.typical_score_overlay: ("checked", True),
     IDS.middle_50_overlay: ("checked", True),
     IDS.middle_80_overlay: ("checked", True),
+    IDS.fit_to_most_runs: ("checked", False),
     IDS.score_threshold_overlay: ("checked", True),
     IDS.score_threshold_percentage: ("value", 95),
 }
@@ -127,6 +129,7 @@ def test_chart_options_controls_have_help_tooltips(monkeypatch):
         IDS.typical_score_overlay: "typical-score-overlay",
         IDS.middle_50_overlay: "middle-50-overlay",
         IDS.middle_80_overlay: "middle-80-overlay",
+        IDS.fit_to_most_runs: "fit-to-most-runs",
         IDS.score_threshold_overlay: "score-threshold-overlay",
         IDS.score_threshold_percentage: "score-threshold-percentage",
     }
@@ -233,6 +236,13 @@ def test_help_texts_state_the_ratified_copy_with_control_names_in_bold(monkeypat
             "lighter shade than the middle 50%. **Score vs Sensitivity** "
             "doesn't show this band."
         ),
+        IDS.fit_to_most_runs: (
+            "Leaves your lowest run out of view when that narrows the range "
+            "of scores shown by at least 15%. With more than 100 runs on the "
+            "chart, up to the lowest 1% can go, rounded up. Your newest 20, "
+            "the typical score and its bands always stay in view. **Score vs "
+            "Sensitivity** isn't fitted."
+        ),
     }
 
     for component_id, text in expected.items():
@@ -272,6 +282,7 @@ def test_chart_options_inputs_are_grouped_by_the_concept_they_share(monkeypatch)
         IDS.typical_score_overlay: "Typical score",
         IDS.middle_50_overlay: "Middle 50%",
         IDS.middle_80_overlay: "Middle 80%",
+        IDS.fit_to_most_runs: "Fit to most runs",
         IDS.score_threshold_overlay: "Score threshold overlay",
         IDS.score_threshold_percentage: "Score threshold percentage",
     }
@@ -309,7 +320,20 @@ def test_the_typical_scores_switches_follow_pb_score_under_their_chosen_ids(
         )
 
 
-def test_the_panel_holds_three_groups_eleven_controls_and_no_notification_control(
+def test_the_fit_help_states_the_rules_own_numbers():
+    """The numbers have no control, so the help is where a player meets them."""
+    help_text = rendered_text(chart_options.SETTINGS_HELP_TEXT["fit-to-most-runs"])
+    share = 100 // score_axis_fit.PLOTTED_RUNS_PER_HIDDEN_RUN
+
+    assert f"at least {score_axis_fit.SMALLEST_GAIN:.0%}." in help_text
+    assert (
+        f"more than {score_axis_fit.PLOTTED_RUNS_PER_HIDDEN_RUN} runs on the chart, "
+        f"up to the lowest {share}% can go" in help_text
+    )
+    assert f"Your newest {score_axis_fit.NEWEST_RUNS_KEPT}," in help_text
+
+
+def test_the_panel_holds_four_groups_twelve_controls_and_no_notification_control(
     monkeypatch,
 ):
     """The run toast is app-wide, so its switch is on the Settings page.
@@ -322,6 +346,7 @@ def test_the_panel_holds_three_groups_eleven_controls_and_no_notification_contro
 
     assert [group.children[0].children for group in panel.children] == [
         "Overlays",
+        "Score Axis",
         "Run Data Points",
         "Score Threshold",
     ]
@@ -341,6 +366,7 @@ def test_the_panel_holds_three_groups_eleven_controls_and_no_notification_contro
         IDS.typical_score_overlay,
         IDS.middle_50_overlay,
         IDS.middle_80_overlay,
+        IDS.fit_to_most_runs,
         IDS.point_size,
         IDS.point_color,
         IDS.score_threshold_overlay,

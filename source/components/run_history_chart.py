@@ -4,7 +4,8 @@ The chart plots every run of one scenario inside a range. Score vs Run counts
 its range in runs. Score vs Time and Score vs Sensitivity count theirs in
 calendar days. The first two draw the typical score over the runs. The page
 holds the controls and the callback, and asks ``build_run_history_figure``
-for the figure. Nothing here has a component id or registers a callback.
+for the figure. With its own lines added, it asks ``fit_run_history_figure`` to
+fit the score axis. Nothing here has a component id or registers a callback.
 """
 
 import logging
@@ -17,6 +18,7 @@ from source.kovaaks.data_models import RunData, run_id
 from source.kovaaks.data_service import (
     get_all_runs,
     get_rank_data_from_playlist_code,
+    get_runs_in_play_order,
     get_sensitivities_vs_runs,
     new_high_score_runs,
 )
@@ -25,6 +27,7 @@ from source.kovaaks.time_scored_service import get_version_pace_basis
 from source.kovaaks.typical_score import build_typical_scores
 from source.plot.plot_service import (
     RunPointContext,
+    fit_score_axis_to_most_runs,
     generate_empty_plot,
     generate_score_vs_run_plot,
     generate_score_vs_sensitivity_plot,
@@ -297,6 +300,30 @@ def build_run_history_figure(  # noqa: PLR0913
             accuracy_targets=accuracy_targets,
         ),
         True,
+    )
+
+
+def fit_run_history_figure(
+    figure: go.Figure,
+    mode: str,
+    selected_scenario: str,
+    *,
+    show_all_ranks_switch: bool,
+) -> go.Figure:
+    """Fit a finished chart's score axis to most of its runs, where that helps.
+
+    For the Fit to most runs switch, once the page's own lines are on the
+    figure. Score vs Sensitivity is left alone: a low sensitivity there is the
+    comparison's result and not a stray run.
+    """
+    if mode not in (SCORE_VS_RUN, SCORE_VS_TIME):
+        return figure
+    # A second read of the store. A run that has landed since the figure was
+    # built is not on it, and the fit skips a run the figure doesn't plot.
+    return fit_score_axis_to_most_runs(
+        figure,
+        [run_id(run) for run in get_runs_in_play_order(selected_scenario)],
+        show_all_ranks=show_all_ranks_switch,
     )
 
 
