@@ -34,22 +34,35 @@ from source.kovaaks.api_service import (
     get_scenarios_with_leaderboards,
     record_interactive_activity,
 )
-from source.kovaaks.leaderboards_service import (
-    Leaderboard,
-    LeaderboardEntry,
-    fetch_leaderboard,
+from source.kovaaks.leaderboard_groups import (
+    COMPARE,
+    GROUP_LABELS,
+    MAX_FETCHED,
+    TOP_RANK,
+    Cost,
+    Group,
+    StoredBoard,
+    TopRank,
+    cut,
+    fetch_board,
     is_fresh,
-    stored_leaderboard,
+    requests_for,
+    stored_board,
+    top_rank,
 )
+from source.kovaaks.leaderboards_service import LeaderboardEntry
 from source.pages.page_title import page_title
 from source.plot.leaderboard_charts import (
     ACCURACY,
+    MIN_VALUES_FOR_BANDS,
     SENSITIVITY,
     Figure,
+    _spread,
     describe,
     format_one_decimal,
     leaderboard_histogram,
 )
+from source.plot.leaderboard_compare import comparison
 from source.plot.plot_service import generate_placeholder_plot
 from source.utilities.notifications import (
     NOTIFICATION_CONTAINER_ID,
@@ -79,12 +92,22 @@ ACCURACY_CHART_ID = "leaderboards-accuracy-chart"
 SENSITIVITY_GRAPH_ID = "leaderboards-sensitivity-graph"
 SENSITIVITY_CHART_ID = "leaderboards-sensitivity-chart"
 TABLE_ID = "leaderboards-table"
+GROUP_ID = "leaderboards-group"
+LAST_GROUP_STORE_ID = "leaderboards-last-group-prototype"
+COMPARE_TABLE_ID = "leaderboards-compare-table"
+COMPARE_GRAPH_ID = "leaderboards-compare-graph"
+DEFAULT_GROUP = "100"
+GROUP_OPTIONS = [
+    *({"value": key, "label": label} for key, label in GROUP_LABELS.items()),
+    {"value": COMPARE, "label": "Compare all"},
+]
 
 # The page's class says which of its parts the stylesheet shows.
 OPENING_CLASS = "leaderboards-page leaderboards-opening"
 LOADING_CLASS = "leaderboards-page leaderboards-loading"
 MESSAGE_CLASS = "leaderboards-page leaderboards-shows-message"
 CHARTS_CLASS = "leaderboards-page leaderboards-shows-charts"
+COMPARE_CLASS = "leaderboards-page leaderboards-shows-comparison"
 
 NOTHING_FOUND_TEXT = (
     "No scenario found. The list holds the scenarios whose leaderboard the app knows."
@@ -118,16 +141,23 @@ class Action(TypedDict):
     """
 
     scenario: str | None
+    group: str
     number: int
-    kind: Literal["open", "pick", "clear", "refresh"]
+    kind: Literal["open", "pick", "group", "clear", "refresh"]
 
 
-def _message(
-    scenario: str | None, leaderboard: Leaderboard | None, *, failed: bool
+def _message(  # noqa: PLR0911
+    action: Action,
+    leaderboard: StoredBoard | None,
+    rank: TopRank | None,
+    *,
+    failed: bool,
 ) -> list | None:
     """Say why there are no charts, or return ``None`` when there are some."""
-    if scenario is None:
+    if action["scenario"] is None:
         return [NO_SCENARIO_TEXT]
+    if action["group"] == TOP_RANK and rank is None:
+        return ["This scenario isn't in a benchmark, so it has no top rank."]
     if leaderboard is None:
         if failed:
             return [
@@ -140,17 +170,108 @@ def _message(
             control_name(REFRESH_LABEL),
             " to load it.",
         ]
-    return None if leaderboard.entries else [NO_SCORES_TEXT]
+    if not leaderboard.entries:
+        return [NO_SCORES_TEXT]
+    if (
+        action["group"] == TOP_RANK
+        and rank is not None
+        and not cut(leaderboard, TOP_RANK, rank).entries
+    ):
+        return [
+            f"No player has reached {rank.name}"
+            f" ({format_score(rank.threshold)} in {rank.benchmark})."
+        ]
+    return None
 
 
-def players_text(leaderboard: Leaderboard) -> str:
+def players_text(group: Group, rank: TopRank | None) -> str:
     """Say how many players the page counts, and of how many."""
-    count, total = len(leaderboard.entries), leaderboard.total_players
+    count, total = len(group.entries), group.total_players
     if count < total:
-        return f"Top {count} of {total:,} players"
-    if total > 1:
-        return f"All {total} players"
-    return "1 player" if total else "0 players"
+        text = f"Top {count:,} of {total:,} players"
+    elif total > 1:
+        text = f"All {total:,} players"
+    else:
+        text = "1 player" if total else "0 players"
+    if group.key == TOP_RANK and rank is not None:
+        text += f" · {_rank_text(rank)}"
+    if group.cut_short:
+        text += f" · cut at {MAX_FETCHED:,} for this prototype"
+    return text
+
+
+def _rank_text(rank: TopRank) -> str:
+    text = f"{rank.name}, {format_score(rank.threshold)}+ in {rank.benchmark}"
+    if rank.benchmark_count > 1:
+        kind = "visible" if rank.shown else "hidden"
+        text += f" (highest of {rank.benchmark_count} {kind} benchmarks)"
+    return text
+
+
+def _known(entries: list[LeaderboardEntry]) -> tuple[list[float], list[float]]:
+    return (
+        [entry.accuracy for entry in entries if entry.accuracy is not None],
+        [entry.known_cm360 for entry in entries if entry.known_cm360 is not None],
+    )
+
+
+def _spread_cells(figure: Figure, values: list[float]) -> list[str]:
+    """Word a group's median and middle 50% and 80%, for the comparison."""
+    if len(values) < MIN_VALUES_FOR_BANDS:
+        return ["Too few players", "", ""]
+    shown, unit = _spread(values), figure.unit
+
+    def number(value: float) -> str:
+        return format_one_decimal(value) + unit
+
+    return [
+        number(shown.median),
+        f"{number(shown.p25)} to {number(shown.p75)}",
+        f"{number(shown.p10)} to {number(shown.p90)}",
+    ]
+
+
+def _comparison(leaderboard: StoredBoard, rank: TopRank | None) -> dict[str, Any]:
+    """Build the comparison's table and its charts in both color schemes."""
+    groups = [
+        cut(leaderboard, key, rank)
+        for key in GROUP_LABELS
+        if key != TOP_RANK or rank is not None
+    ]
+    known = [(GROUP_LABELS[group.key], *_known(group.entries)) for group in groups]
+    body = [
+        [
+            label
+            + (f" · {_rank_text(rank)}" if rank and group.key == TOP_RANK else ""),
+            f"{len(group.entries):,}" + ("+ (cut)" if group.cut_short else ""),
+            f"{100 * len(group.entries) / group.total_players:.2f}%",
+            f"{requests_for(group)}",
+            *_spread_cells(ACCURACY, accuracies),
+            *_spread_cells(SENSITIVITY, sensitivities),
+        ]
+        for group, (label, accuracies, sensitivities) in zip(groups, known, strict=True)
+    ]
+    head = [
+        "Group",
+        "Players",
+        "Of the leaderboard",
+        "Requests",
+        "Median accuracy",
+        "Middle 50%",
+        "Middle 80%",
+        "Median cm/360",
+        "Middle 50%",
+        "Middle 80%",
+    ]
+    return {
+        "table": dmc.Table(
+            data={"head": head, "body": body},
+            striped=True,
+            withTableBorder=True,
+            tabularNums=True,
+        ),
+        **{scheme: comparison(known, scheme) for scheme in _COLOR_SCHEMES},
+    }
 
 
 def _chart(figure: Figure, known: list[float], player_count: int) -> dict[str, Any]:
@@ -202,7 +323,11 @@ def _charts(entries: list[LeaderboardEntry]) -> dict[str, Any]:
 
 
 def build_answer(
-    action: Action, leaderboard: Leaderboard | None, *, failed: bool
+    action: Action,
+    leaderboard: StoredBoard | None,
+    *,
+    failed: bool,
+    cost: Cost | None = None,
 ) -> dict[str, Any]:
     """Build everything the page shows in answer to an action.
 
@@ -211,39 +336,60 @@ def build_answer(
     the dropdown, and are ``None`` with no leaderboard. ``charts`` is ``None``
     when ``message`` stands in their place.
     """
-    message = _message(action["scenario"], leaderboard, failed=failed)
+    key = action["group"]
+    rank = top_rank(action["scenario"]) if action["scenario"] else None
+    message = _message(action, leaderboard, rank, failed=failed)
+    draws = leaderboard is not None and not message
+    if leaderboard is None:
+        players = None
+    elif key == COMPARE:
+        players = f"{leaderboard.total_players:,} players"
+    else:
+        players = players_text(cut(leaderboard, key, rank), rank)
     return {
         "number": action["number"],
         "message": message,
-        "players": None if leaderboard is None else players_text(leaderboard),
+        "players": players,
+        "cost": None
+        if cost is None
+        else f"{cost.requests} request{'s' if cost.requests > 1 else ''},"
+        f" {cost.seconds:.1f} s",
+        "comparison": _comparison(leaderboard, rank)
+        if draws and leaderboard and key == COMPARE
+        else None,
         "fetched_at": None
         if leaderboard is None
         else leaderboard.fetched_at.timestamp(),
         "from_cache": failed,
-        "charts": None
-        if leaderboard is None or message
-        else _charts(leaderboard.entries),
+        "charts": _charts(cut(leaderboard, key, rank).entries)
+        if draws and leaderboard and key != COMPARE
+        else None,
     }
 
 
-def _leaderboard_for(scenario: str, kind: str) -> tuple[Leaderboard | None, bool]:
-    """Find what an action draws, and whether a fetch for it failed.
+def _leaderboard_for(
+    scenario: str, group: str, kind: str
+) -> tuple[StoredBoard | None, bool, Cost | None]:
+    """Find what an action draws, whether a fetch for it failed, and its cost.
 
     An ``open`` never fetches, however old the stored copy is. A ``pick``
     fetches unless the copy is fresh, and a ``refresh`` always does. Either
     counts as the player's activity, which the percentile worker waits for.
     """
+    rank = top_rank(scenario)
     if kind == "open":
-        return stored_leaderboard(scenario), False
+        return stored_board(scenario, group, rank), False, None
     record_interactive_activity()
-    if kind == "pick":
-        stored = stored_leaderboard(scenario)
+    if group == TOP_RANK and rank is None:
+        return None, False, None
+    if kind != "refresh":
+        stored = stored_board(scenario, group, rank)
         if stored is not None and is_fresh(stored):
-            return stored, False
-    fetched = fetch_leaderboard(scenario)
+            return stored, False, None
+    fetched = fetch_board(scenario, group, rank)
     if fetched is not None:
-        return fetched, False
-    return stored_leaderboard(scenario), True
+        return fetched[0], False, fetched[1]
+    return stored_board(scenario, group, rank), True, None
 
 
 def _refresh_failed_toast(*, has_copy: bool) -> dict[str, Any]:
@@ -294,11 +440,11 @@ def answer_action(
     scenario, kind = action["scenario"], action["kind"]
     if scenario is None:
         return build_answer(action, None, failed=False), *nothing
-    leaderboard: Leaderboard | None = None
+    leaderboard: StoredBoard | None = None
     failed = True
     try:
-        leaderboard, failed = _leaderboard_for(scenario, kind)
-        answer = build_answer(action, leaderboard, failed=failed)
+        leaderboard, failed, cost = _leaderboard_for(scenario, action["group"], kind)
+        answer = build_answer(action, leaderboard, failed=failed, cost=cost)
     except Exception:
         # Without an answer the page would say Loading… until the next action.
         logger.exception('Failed to show the leaderboard of "%s"', scenario)
@@ -327,16 +473,20 @@ def answer_action(
 # The last scenario is stored as the pick is made, not as its answer arrives,
 # so a reload while it loads opens on the scenario the player picked.
 _ACT_SCRIPT = f"""
-(value, _clicks, action, last, scenarios) => {{
+(value, _clicks, group, action, last, lastGroup, scenarios, groups) => {{
     const same = window.dash_clientside.no_update;
     if (!action) {{
         const scenario = scenarios.includes(last) ? last : null;
+        const kept = groups.some((one) => one.value === lastGroup)
+            ? lastGroup : "{DEFAULT_GROUP}";
         return [
             scenario,
-            {{scenario, number: 1, kind: "open"}},
+            {{scenario, group: kept, number: 1, kind: "open"}},
             last && !scenario ? null : same,
             same,
             !scenario,
+            same,
+            kept,
             same,
         ];
     }}
@@ -345,20 +495,43 @@ _ACT_SCRIPT = f"""
     if (scenario !== action.scenario) {{
         return [
             same,
-            {{scenario, number, kind: scenario ? "pick" : "clear"}},
+            {{scenario, group, number, kind: scenario ? "pick" : "clear"}},
             scenario,
             scenario ? "{LOADING_CLASS}" : same,
             !scenario,
             false,
+            same,
+            same,
+        ];
+    }}
+    if (group !== action.group) {{
+        // What is on screen stays, faded, until the answer comes.
+        const page = document.getElementById("{PAGE_ID}");
+        return [
+            same,
+            {{scenario, group, number, kind: scenario ? "group" : "clear"}},
+            same,
+            scenario
+                ? page.className.replace(" leaderboards-waits", "")
+                    + " leaderboards-waits"
+                : same,
+            same,
+            false,
+            same,
+            group,
         ];
     }}
     const pressed = window.dash_clientside.callback_context.triggered.some(
         (trigger) => trigger.prop_id === "{REFRESH_ID}.n_clicks" && trigger.value
     );
     if (pressed && scenario) {{
-        return [same, {{scenario, number, kind: "refresh"}}, same, same, same, true];
+        return [
+            same,
+            {{scenario, group, number, kind: "refresh"}},
+            same, same, same, true, same, same,
+        ];
     }}
-    return Array(6).fill(same);
+    return Array(8).fill(same);
 }}
 """
 
@@ -370,12 +543,17 @@ clientside_callback(
     Output(PAGE_ID, "className"),
     Output(REFRESH_ID, "disabled"),
     Output(REFRESH_ID, "loading"),
+    Output(GROUP_ID, "value"),
+    Output(LAST_GROUP_STORE_ID, "data"),
     Input(SCENARIO_ID, "value"),
     Input(REFRESH_ID, "n_clicks"),
+    Input(GROUP_ID, "value"),
     State(ACTION_STORE_ID, "data"),
     # State, not Input: another tab's pick writes this store in every tab.
     State(LAST_SCENARIO_STORE_ID, "data"),
+    State(LAST_GROUP_STORE_ID, "data"),
     State(SCENARIO_ID, "data"),
+    State(GROUP_ID, "data"),
 )
 
 # Draw an answer. The player can act between the answer's arrival and this
@@ -384,15 +562,22 @@ _SHOW_SCRIPT = f"""
 (answer, scheme, action) => {{
     const same = window.dash_clientside.no_update;
     if (!answer || answer.number !== action.number) {{
-        return Array(8).fill(same);
+        return Array(10).fill(same);
     }}
     const charts = answer.charts;
+    const colors = scheme === "dark" ? "dark" : "light";
+    if (answer.comparison) {{
+        return [
+            "{COMPARE_CLASS}", false, null, same, same, same, same, [],
+            answer.comparison.table, answer.comparison[colors],
+        ];
+    }}
     if (!charts) {{
         return [
             "{MESSAGE_CLASS}", false, answer.message, same, same, same, same, [],
+            same, same,
         ];
     }}
-    const colors = scheme === "dark" ? "dark" : "light";
     return [
         "{CHARTS_CLASS}",
         false,
@@ -402,6 +587,8 @@ _SHOW_SCRIPT = f"""
         charts.sensitivity[colors],
         charts.sensitivity.description,
         charts.rows,
+        same,
+        same,
     ];
 }}
 """
@@ -416,6 +603,8 @@ clientside_callback(
     Output(SENSITIVITY_GRAPH_ID, "figure"),
     Output(SENSITIVITY_CHART_ID, "aria-label"),
     Output(TABLE_ID, "rowData"),
+    Output(COMPARE_TABLE_ID, "children"),
+    Output(COMPARE_GRAPH_ID, "figure"),
     Input(ANSWER_STORE_ID, "data"),
     State("color-scheme-switch", "computedColorScheme"),
     State(ACTION_STORE_ID, "data"),
@@ -429,15 +618,20 @@ clientside_callback(
     """
     (scheme, answer) => {
         const charts = answer && answer.charts;
-        if (!charts) {
-            return Array(2).fill(window.dash_clientside.no_update);
-        }
+        const same = window.dash_clientside.no_update;
         const colors = scheme === "dark" ? "dark" : "light";
-        return [charts.accuracy[colors], charts.sensitivity[colors]];
+        if (answer && answer.comparison) {
+            return [same, same, answer.comparison[colors]];
+        }
+        if (!charts) {
+            return Array(3).fill(same);
+        }
+        return [charts.accuracy[colors], charts.sensitivity[colors], same];
     }
     """,
     Output(ACCURACY_GRAPH_ID, "figure", allow_duplicate=True),
     Output(SENSITIVITY_GRAPH_ID, "figure", allow_duplicate=True),
+    Output(COMPARE_GRAPH_ID, "figure", allow_duplicate=True),
     Input("color-scheme-switch", "computedColorScheme"),
     State(ANSWER_STORE_ID, "data"),
     prevent_initial_call=True,
@@ -453,7 +647,8 @@ clientside_callback(
         }
         const age = window.dashAgGridFunctions.relativeTime(answer.fetched_at, "");
         const cached = answer.from_cache ? " · from cache" : "";
-        return `${answer.players} · Last updated ${age}${cached}`;
+        const cost = answer.cost ? ` · ${answer.cost}` : "";
+        return `${answer.players} · Last updated ${age}${cached}${cost}`;
     }
     """,
     Output(LINE_ID, "children"),
@@ -520,6 +715,14 @@ def _top_row() -> html.Div:
                 # No ``persistence``: see ``_ACT_SCRIPT``.
                 value=None,
             ),
+            dmc.SegmentedControl(
+                id=GROUP_ID,
+                data=GROUP_OPTIONS,
+                value=DEFAULT_GROUP,
+                radius="sm",
+                size="sm",
+                **{"aria-label": "Players"},
+            ),
             html.Div(
                 [
                     html.Span(id=LINE_ID, className="leaderboards-line"),
@@ -585,6 +788,9 @@ def _table() -> dag.AgGrid:
             # out what is scrolled out of view.
             "ensureDomOrder": True,
             "suppressColumnVirtualisation": True,
+            # The grid otherwise draws 500 rows at most, whatever
+            # ``suppressRowVirtualisation`` says.
+            "suppressMaxRenderedRowRestriction": True,
             # The table shows only with rows in it, and the overlay would
             # flash as the first ones arrive.
             "suppressNoRowsOverlay": True,
@@ -607,6 +813,7 @@ def layout(**_kwargs: str | list[str]) -> html.Div:
     page = html.Div(
         [
             dcc.Store(id=LAST_SCENARIO_STORE_ID, storage_type="local"),
+            dcc.Store(id=LAST_GROUP_STORE_ID, storage_type="local"),
             dcc.Store(id=ACTION_STORE_ID),
             dcc.Store(id=ANSWER_STORE_ID),
             dcc.Interval(id=AGE_INTERVAL_ID, interval=30_000, n_intervals=0),
@@ -620,6 +827,19 @@ def layout(**_kwargs: str | list[str]) -> html.Div:
                     html.Div(_table(), className="leaderboards-table-box"),
                 ],
                 className="leaderboards-columns",
+            ),
+            html.Div(
+                [
+                    html.Div(id=COMPARE_TABLE_ID),
+                    dcc.Graph(
+                        id=COMPARE_GRAPH_ID,
+                        figure=generate_placeholder_plot(),
+                        className="leaderboards-compare-graph",
+                        config={"displayModeBar": False},
+                        responsive=True,
+                    ),
+                ],
+                className="leaderboards-comparison",
             ),
         ],
         id=PAGE_ID,

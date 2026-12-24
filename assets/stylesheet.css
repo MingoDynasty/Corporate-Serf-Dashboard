@@ -2493,8 +2493,30 @@ a.playlist-scenarios-evxl-link {
    room, so Refresh doesn't move and move back. */
 .leaderboards-loading-text,
 .leaderboards-message,
+.leaderboards-comparison,
 .leaderboards-columns {
     display: none;
+}
+
+/* PROTOTYPE: every group at once, and the fade while another group loads. The
+   delay keeps a stored group's quick answer from flashing. */
+.leaderboards-shows-comparison > .leaderboards-comparison {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: var(--mantine-spacing-md);
+    padding-bottom: var(--mantine-spacing-md);
+}
+
+.leaderboards-compare-graph {
+    flex: 1 0 780px;
+}
+
+.leaderboards-waits > .leaderboards-columns,
+.leaderboards-waits > .leaderboards-comparison,
+.leaderboards-waits > .leaderboards-message {
+    opacity: 0.3;
+    transition: opacity 0.1s 0.25s;
 }
 
 .leaderboards-loading > .leaderboards-loading-text,
