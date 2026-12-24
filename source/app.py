@@ -45,6 +45,7 @@ from source.kovaaks.data_service import (
 from source.kovaaks.percentile_warmup_service import (
     start_percentile_warmup_worker,
 )
+from source.kovaaks.request_logging import strip_unparsed_headers
 from source.kovaaks.time_scored_service import index_performance_files
 from source.my_watchdog.file_watchdog import NewFileHandler
 from source.utilities.build_info import get_build_info
@@ -101,6 +102,7 @@ def configure_logging() -> None:
     # transport chatter duplicated them -- 2,641 lines, ~16% of a sampled
     # debug.log. INFO keeps urllib3's warnings (its own retries, pool issues).
     logging.getLogger("urllib3").setLevel(logging.INFO)
+    logging.getLogger("urllib3.connection").addFilter(strip_unparsed_headers)
 
 
 configure_logging()

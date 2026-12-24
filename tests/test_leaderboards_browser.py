@@ -566,10 +566,13 @@ def test_refresh_is_described_to_a_screen_reader_all_along(player):
 # --- No player is named -----------------------------------------------------------
 
 
-@pytest.mark.parametrize("kind", ["good", "unreadable", "refused"])
+@pytest.mark.parametrize("kind", ["good", "unreadable", "refused", "garbled"])
 def test_no_player_is_named_anywhere(player, kind):
     first = entry(1)
-    refusal = {"status": 503, "reason": NAME} if kind == "refused" else {}
+    fault = {
+        "refused": {"status": 503, "reason": NAME},
+        "garbled": {"garbled": True},
+    }.get(kind, {})
     if kind == "unreadable":
         # The model's error for each of these quotes the value it refused.
         first |= {"rank": NAME, "score": STEAM_ID + "x", "country": [COUNTRY]}
@@ -577,7 +580,7 @@ def test_no_player_is_named_anywhere(player, kind):
     # Refresh gets the same answer as the pick.
     for _ in range(2):
         player.fake.will_answer(
-            IDS[ODD], Answer(total=2, entries=[first, entry(2)], **refusal)
+            IDS[ODD], Answer(total=2, entries=[first, entry(2)], **fault)
         )
     player.open(NOT_PICKED)
     player.pick(ODD)
@@ -600,6 +603,8 @@ def test_no_player_is_named_anywhere(player, kind):
             assert private not in text
     if kind == "refused":
         assert "HTTP 503 for http" in output
+    if kind == "garbled":
+        assert "Couldn't parse the headers of a response" in output
     if kind == "unreadable":
         # What it does say is which fields were wrong, and how.
         assert re.search(

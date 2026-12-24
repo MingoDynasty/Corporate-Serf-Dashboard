@@ -3,7 +3,7 @@
 import json
 import math
 from datetime import UTC, datetime, timedelta
-from http.client import BadStatusLine
+from http.client import BadStatusLine, UnknownProtocol
 
 import pytest
 import requests
@@ -311,22 +311,45 @@ def _refused_with(reason):
 def test_a_failed_request_is_logged_without_the_servers_words(monkeypatch, caplog):
     """A reason phrase, or a status line that isn't one, can hold anything."""
     caplog.set_level("DEBUG")
-    broken = requests.ConnectionError(
-        ProtocolError("Connection aborted.", BadStatusLine(NAME))
-    )
 
-    def break_off(_url, **_kwargs):
-        raise broken
+    def broken_by(error):
+        def get(_url, **_kwargs):
+            raise requests.ConnectionError(ProtocolError("Connection aborted.", error))
+
+        return get
+
+    def redirected(_url, **_kwargs):
+        response = _refused_with("Service Unavailable")
+        response.history = [_refused_with("Found")]
+        response.url = f"https://kovaaks.test/{NAME}"
+        return response
 
     for get, logged in (
         (lambda _url, **_kwargs: _refused_with(NAME), "HTTP 503 for https://"),
-        (break_off, "ConnectionError: BadStatusLine"),
+        (redirected, "HTTP 503 for https://kovaaks.test/scores"),
+        (broken_by(BadStatusLine(NAME)), "ConnectionError: BadStatusLine"),
+        (broken_by(UnknownProtocol(NAME)), "ConnectionError: UnknownProtocol"),
     ):
         caplog.clear()
         monkeypatch.setattr(api_service, "_session_get", get)
         assert service.fetch_leaderboard(SCENARIO) is None
         assert logged in caplog.messages[-1]
         assert NAME not in caplog.text
+
+
+def test_a_redirect_loop_is_logged_as_one(monkeypatch, caplog):
+    """Its status alone would read as one redirect."""
+    looped = requests.TooManyRedirects(
+        "Exceeded 30 redirects.", response=_refused_with("Found")
+    )
+    looped.response.status_code = 302
+
+    def loop(_url, **_kwargs):
+        raise looped
+
+    monkeypatch.setattr(api_service, "_session_get", loop)
+    assert service.fetch_leaderboard(SCENARIO) is None
+    assert "TooManyRedirects: HTTP 302 for https://" in caplog.messages[-1]
 
 
 def test_the_list_holds_every_scenario_with_a_usable_id(cache):

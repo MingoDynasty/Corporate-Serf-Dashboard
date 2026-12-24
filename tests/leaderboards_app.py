@@ -59,10 +59,12 @@ class Answer:
         entries=None,
         status=200,
         reason=None,
+        garbled=False,
         held=False,
     ):
         self.status = status
         self.reason = reason
+        self.garbled = garbled
         self.body = {
             "page": 0,
             "max": 100,
@@ -97,8 +99,12 @@ class FakeKovaaks:
                 queue = fake._answers[int(asked.get("leaderboardId", 0))]
                 answer = queue.popleft() if queue else Answer()
                 answer.wait()
-                body = json.dumps(answer.body).encode()
+                body = json.dumps(answer.body, indent=1).encode()
                 try:
+                    if answer.garbled:
+                        # No blank line, so the body reads as broken headers.
+                        self.wfile.write(b"HTTP/1.1 200 OK\r\nServer: x\r\n" + body)
+                        return
                     self.send_response(answer.status, answer.reason)
                     self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(body)))

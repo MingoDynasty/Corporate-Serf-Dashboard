@@ -132,3 +132,33 @@ def test_urllib3_debug_is_silenced(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == str(logging.INFO)
+
+
+def test_urllib3s_header_warning_is_logged_without_what_it_quotes(
+    tmp_path: Path,
+) -> None:
+    result = _run_in_app(
+        """
+import logging
+
+import source.app
+from urllib3.exceptions import HeaderParsingError
+
+log = logging.getLogger("urllib3.connection")
+try:
+    raise HeaderParsingError([], "BODY-TEXT")
+except HeaderParsingError as error:
+    log.warning(
+        "Failed to parse headers (url=%s): %s", "/?q=PERSONA", error, exc_info=True
+    )
+log.warning("Another warning: %s", "KEPT")
+""",
+        tmp_path,
+    )
+
+    assert result.returncode == 0, result.stderr
+    for text in (_debug_log(tmp_path), result.stdout + result.stderr):
+        assert "Couldn't parse the headers of a response" in text
+        assert "BODY-TEXT" not in text
+        assert "PERSONA" not in text
+        assert "Another warning: KEPT" in text

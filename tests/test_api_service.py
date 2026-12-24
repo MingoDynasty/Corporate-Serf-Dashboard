@@ -45,6 +45,7 @@ class FakeResponse:
         self.headers = headers or {}
         self.reason = reason
         self.url = url
+        self.history = []
 
     def raise_for_status(self):
         if self.status_code >= 400:

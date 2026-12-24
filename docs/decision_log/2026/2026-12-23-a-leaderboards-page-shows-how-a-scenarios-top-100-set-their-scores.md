@@ -110,6 +110,8 @@ IDs or countries, so they aren't kept. The text of a validation error quotes the
 input, which can be a name or part of a Steam ID, so a response the app can't
 read is logged by field and reason alone. The text of an HTTP error quotes the
 reason phrase the server sent, so an HTTP error is logged by its status instead.
+urllib3 warns about headers it can't parse and quotes them, with the body behind
+them when the blank line between is missing, so the app takes that quote out.
 
 **An answer that can't be saved is shown as a failed load.** The error is left to
 raise, and the page catches it, as it does any other. It then says
