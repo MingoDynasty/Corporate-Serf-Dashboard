@@ -19,9 +19,9 @@ Six rulings: LB1 to LB6. Nothing is ratified. Each row says where the
 maintainer leans, from the design discussion of 2026-12-22 and 2026-12-23,
 which went through seven versions of a mockup built from real leaderboards.
 The mockups are local only (`ignore/mockups/top-runs/`). The newest,
-`v8.html`, draws the chart rules as amended after the first reviews. Its note
-on mixed scenario versions was dropped later. Everything else is author-owned,
-in [Design](#design), and open to challenge too.
+`v9.html`, draws the chart rules as they stand after the second reviews.
+Everything else is author-owned, in [Design](#design), and open to challenge
+too.
 
 On 2026-12-23, after both first reviews, the maintainer answered four questions
 and told the author to go on. The answers are quoted where they apply. They set
@@ -131,10 +131,14 @@ lookup.**
 - **Why unplayed ones.** The page is for deciding how to approach a scenario,
   which is most useful before playing it. In the maintainer's words, it's "not
   guaranteed to be related to any of your runs".
-- **With no username, the list is the bundled scenarios only.** That is 669 of
-  the 886 scenarios the maintainer has ever played, and 80 of the 90 played in
-  the last 90 days. With a username, an ID arrives by itself once the app
-  looks up the player's position on a scenario.
+- **On an install that has never had a username, the list is the bundled
+  scenarios only.** That is 669 of the 886 scenarios the maintainer has ever
+  played, and 80 of the 90 played in the last 90 days. With a username, an ID
+  arrives by itself once the app looks up the player's position on a scenario.
+- **Clearing the username takes nothing off the list.** The app keeps the IDs it
+  has learned, 429 of them on the maintainer's install, because an ID says which
+  leaderboard a scenario has and nothing about the player. Picking one of those
+  sends no username either.
 - **A scenario missing from the list** is one the app has no ID for, and the
   dropdown says so when a search finds nothing. The page does no name search
   of its own: KovaaK's search is slow and often times out.
@@ -310,14 +314,17 @@ random outside it.
   sensitivity by 1 cm, and one other sensitivity number by more than 2: the
   90th percentile on eth Pasu Micro Medium, by 4 cm.
 - **A response the models reject names players.** The text of the validation
-  error includes part of the entry, Steam ID and country included.
+  error can include part of an entry, such as a name or most of a Steam ID.
+- **The models also accept what can't be true:** a player count of -5, no
+  entries on a leaderboard with 28 players, and an infinite sensitivity.
 - **The app's own models read every entry.** `RankingPlayer` accepted all
   11,596, and `Attributes` already has `accuracyDamage` and `cm360`.
+- **The dropdown copes with every name at once.** With the maintainer's 3,668 in
+  the component Run History uses, on a scratch page, it opened in about 0.07
+  seconds and filtered in 0.05 or less.
 
 ### Not checked
 
-- How the scenario dropdown feels with 3,668 names. Run History's holds 886 on
-  the maintainer's install.
 - How the page looks below 1500 px wide, or with a screen reader.
 - Whether an older version of a scenario is easier than the current one, how
   many leaderboards outside Viscose S2 Medium mix versions, and whether authors
@@ -359,13 +366,24 @@ for the same small gain.
   Run History's dropdown does. The page draws its stored copy however old it
   is, and the line says how old. This keeps LB1's promise true of a page that
   is opened by a link, a reload or the Back button.
-- **Telling an open from a pick.** For some callbacks, Dash reports a
-  remembered value arriving on a page load the same way it reports a pick.
-  This was measured on Run History, which has never needed to tell them apart.
-  So the page doesn't go by what Dash says triggered it: the browser also keeps
-  the scenario the player last asked for, and the page fetches only when the
-  dropdown's value differs from it. The build may find a better way. The test
-  on a real page load is what holds the rule ([Testing](#testing)).
+- **Telling an open from a pick.** Only the player's own choice in the dropdown
+  is a pick. A scenario the page puts there when it opens is not, whatever the
+  browser has stored. Dash can report the two alike, and a rule that compared
+  two stored values fetched on a reload during a slow pick, and in a new tab. So
+  the browser stores one value, the last scenario, and stores it when the pick
+  is made, not when its answer arrives. On opening, the page puts that value in
+  the dropdown itself and notes, in memory only, what it put there. A value that
+  differs from the note is a pick, and the note is then updated. The note goes
+  when the page does, so it can't disagree with anything stored earlier.
+  - **This was tried in a browser,** on a scratch page with Run History's kind of
+    dropdown. Nothing was fetched on a first open, a reload, a reload during a
+    slow pick, a link away and back, the Back button, a new tab, a new browser
+    session, or a reload after a pick in another tab. Each pick with no stored
+    copy sent one request, and a slow answer never replaced a later action's.
+  - **The build may find a better way.** The test on a real page load is what
+    holds the rule ([Testing](#testing)).
+- **Clearing the dropdown** clears the stored value too, sends nothing, and shows
+  the page as if none was picked. Picking the same scenario again is a pick.
 - **A remembered scenario the app no longer has an ID for** is cleared, and the
   page starts as if none was picked. One whose ID has changed has no stored copy
   under the new ID, so it shows the message for that.
@@ -385,18 +403,24 @@ to 28 seconds.
   a second Refresh within a minute shows it has finished.
 - **Refresh is off** while no scenario is picked. It is on for a remembered
   scenario with no stored copy, and for an empty leaderboard.
-- **Only the newest request is drawn.** An answer to an earlier one, a failure
+- **Only the answer to the player's latest action is drawn.** A pick, a Refresh
+  and clearing the dropdown each count as one, and so does a pick drawn from its
+  stored copy, which sends no request. An answer to an earlier action, a failure
   included, changes nothing on screen, even when the player has come back to
-  the same scenario since. A stored copy is replaced only by the answer to a
-  later request than the one it came from.
+  the same scenario since. A good one is still stored, unless the stored copy
+  came from a later request.
+- **A reload while a pick is loading** is an open, so it doesn't ask again. The
+  page shows the stored copy if the answer has arrived, or the message for none.
 
 ### What is stored
 
 One file per leaderboard under `data/cache/leaderboard/`, beside the totals:
 the time it was fetched, the player count, and each entry's position, score,
 accuracy and cm/360 as KovaaK's sent them. Medians and ranges are worked out on
-reading. A missing, malformed or half-written file counts as
-no copy, and writes are atomic, as for the other caches.
+reading. A missing, malformed or half-written file counts as no copy, and so
+does one whose counts can't be true, by the check a response has to pass
+([below](#when-there-is-nothing-to-draw-or-a-fetch-fails)). Writes are atomic,
+as for the other caches.
 
 Player names, Steam IDs and countries are in the response and are not stored
 or logged, because the page doesn't use them. That includes a response the app
@@ -405,27 +429,29 @@ no value, no exception text and no traceback.
 
 ### The charts
 
-- **Which values count.** An accuracy from 0% to 100% does. A cm/360 of 5 or
-  more does. Anything else is unknown: missing, 0, not a number, or a
-  sensitivity under 5, where the values that can't be real are. High ones stay
+- **Which values count.** An accuracy from 0% to 100% does. A finite cm/360 of 5
+  or more does. Anything else is unknown: missing, 0, not a number, infinite, or
+  a sensitivity under 5, where the values that can't be real are. High ones stay
   in, since a real 250 can't be told from a wrong one, and no median among the
   119 leaderboards moves by 2 cm without them.
 - **Accuracy** has bars 1 point wide, or 2 or 5 when that would take more than
   35 bars. The axis covers every value and never goes past 0% or 100%.
 - **Sensitivity** has bars 5 cm wide, or 10, 20, 50 and so on, until there are
-  at most 35. The axis runs from 10 cm under the 3rd percentile to 10 cm over
-  the 97th, each rounded outward to a ten, or to a whole bar when bars are wider
-  than that, and never under 0. Values beyond it are counted in one end bar on
-  each side, marked such as `<20` and `110+`. So a few far values can't flatten
-  the chart, and nobody is left out. With only a handful of known values, one
-  far value can still widen every bar, which the first version accepts.
+  at most 35, end bars included. The axis runs from 10 cm under the 3rd
+  percentile to 10 cm over the 97th, each rounded outward to a ten, or to a
+  whole bar when bars are wider than that, and never under 0. Values beyond it
+  are counted in one end bar on each side, marked such as `<20` and `110+`. So
+  a few far values can't flatten the chart, and nobody is left out. With only a
+  handful of known values, one far value can still widen every bar, which the
+  first version accepts.
 - **Every known value is in exactly one bar.** A bar holds its lower edge and
   not its upper one, but the last accuracy bar holds 100%, and a sensitivity
   equal to the axis's end is in the end bar. An axis is at least five bars
-  long, so a leaderboard where everyone has the same value still draws a chart.
-- **Why 35.** Every Viscose scenario keeps the mockup's bar width, with at
-  most 31. The widest of the 80 random ones would take 63 bars of 1 point, and
-  43 of 5 cm.
+  long, end bars aside, so a leaderboard where everyone has the same value still
+  draws a chart.
+- **Why 35.** Every Viscose scenario keeps the narrowest bars, with at most 32.
+  The widest of the 80 random ones would take 63 bars of 1 point, and 45 of 5
+  cm.
 - **The median and bands** come from all the known values, those in the end
   bars included. They use the quantile method, the grays and the names of Run
   History's typical score.
@@ -441,12 +467,13 @@ no value, no exception text and no traceback.
 - **Unknown values** are left out of the bars and the numbers, and the axis
   title says so: `cm/360 · known for 73 of 100 players`. In the table they read
   `N/A` and sort last.
-- **These rules were drawn** on all 119 leaderboards and 8 made-up worst cases,
+- **These rules were drawn** on all 119 leaderboards and 9 made-up worst cases,
   such as ten players at 100% and nine at 50 cm/360 beside one at 5,000, at
   2560, 1600 and 1500 px wide. Every value was in one bar, and no label was cut
   off or overlapped.
-- **For a screen reader,** each chart has a description with its median and
-  four limits, which are nowhere else as text.
+- **For a screen reader,** each chart has a description: how many players the
+  figure is known for, its median and its four limits. The last five are nowhere
+  else as text.
 - **Hovering a bar** gives its range and its number of players.
 
 ### When there is nothing to draw, or a fetch fails
@@ -462,9 +489,14 @@ no value, no exception text and no traceback.
   works, or a pick of another scenario, takes it down.
 - **A Refresh that works** needs no toast: the line changes to `Last updated
   just now`.
-- **A response with fewer entries than expected** is drawn as what it is. Every
-  count on the page is of the entries that came: `Top 97 of 1,000 players`. A
-  response with no entries on a leaderboard that has players is a failed fetch.
+- **A response whose counts can't be true** is a failed fetch: more than 100
+  entries, more entries than the leaderboard has players, no entries on a
+  leaderboard that has players, or a player count under 0.
+- **A response with fewer entries than it should have** is drawn as what it is,
+  and every count on the page is of the entries that came. `All 28 players` and
+  `1 player` appear only when everyone's entry came. Short of that the line
+  gives both numbers, whatever the leaderboard's size:
+  `Top 97 of 1,000 players`, `Top 15 of 28 players`, `Top 1 of 1,000 players`.
 - **None of the entries has a usable figure:** that chart's place says so, and
   the other chart and the table draw as usual.
 
@@ -478,9 +510,9 @@ Every string this adds. **Bold** marks a control's name.
 | Dropdown label | `Scenario` |
 | Dropdown placeholder | `Scenario name` |
 | Dropdown, nothing found | `No scenario found. The list holds the scenarios whose leaderboard the app knows.` |
-| Leaderboard line | `Top 100 of 40,381 players · Last updated 3 days ago` |
-| Leaderboard line, 100 players or fewer | `All 28 players · Last updated 3 days ago` |
-| Leaderboard line, one player | `1 player · Last updated 3 days ago` |
+| Leaderboard line, more players than entries | `Top 100 of 40,381 players · Last updated 3 days ago` |
+| Leaderboard line, an entry for every player | `All 28 players · Last updated 3 days ago` |
+| Leaderboard line, an entry for the only player | `1 player · Last updated 3 days ago` |
 | Leaderboard line, none | `0 players · Last updated 3 days ago` |
 | Added after a failed fetch | ` · from cache` |
 | Button | `Refresh` |
@@ -493,7 +525,10 @@ Every string this adds. **Bold** marks a control's name.
 | End bars | `<20`, `110+` |
 | Bar tooltip, Accuracy | `77% to under 78%`, or `99% to 100%` for the last, over `Players: 5` |
 | Bar tooltip, Sensitivity | `50 to under 55 cm/360`, `Under 20 cm/360` or `110 cm/360 or more`, over `Players: 41` |
-| A chart's description, for a screen reader | `Accuracy of 100 players. Median 77.3%. Middle 50%: 74.8% to 79.5%. Middle 80%: 70.9% to 82.0%.`, or the first sentence alone under 10 known values |
+| Accuracy chart's description, for a screen reader | `Accuracy of 100 players. Median 77.3%. Middle 50%: 74.8% to 79.5%. Middle 80%: 70.9% to 82.0%.` |
+| Sensitivity chart's description | `Sensitivity of 100 players. Median 52.0 cm/360. Middle 50%: 47.0 to 54.2 cm/360. Middle 80%: 41.8 to 65.4 cm/360.` |
+| Either description, some unknown | its first sentence becomes `Accuracy, known for 97 of 100 players.` or `Sensitivity, known for 73 of 100 players.` |
+| Either description, under 10 known values | its first sentence alone |
 | Table headers | `Position`, `Score`, `Accuracy`, `cm/360` |
 | Table, unknown value | `N/A` |
 | No scenario picked | `Select a scenario to load its top 100 players from KovaaK's.` |
@@ -527,8 +562,8 @@ One new entry for [the glossary](../glossary.md), and four it makes untrue:
   table on Leaderboards, which doesn't show the player's own.
 - **Last updated** (changed). It is defined today by the player's position. It
   becomes when the app last stored what it is beside: the position on Run
-  History, or the top 100 on Leaderboards. A failed attempt leaves it as it was
-  in both.
+  History, or its copy of the leaderboard on Leaderboards. A failed attempt
+  leaves it as it was in both.
 - **Middle 50%** and **Middle 80%** (changed). Each is defined today by the
   runs behind a typical score. They become the range from P25 to P75, or from
   P10 to P90, of a set of known values, with its two uses: the runs behind a
@@ -614,31 +649,43 @@ It depends on LB1 to LB6 being ruled, and on no other work in flight.
 
 - **The promise.** With no username, opening the page sends no request: with
   and without a remembered scenario, with a stored copy over a week old, with
-  none, and with a remembered scenario the app no longer knows. This runs on a
-  real page load, in a browser or by replaying a recorded one, because a test
-  that calls the callback passes whatever the page load sends. Typing in the
-  dropdown sends nothing. A pick with no fresh copy and a click on Refresh send
-  one request each, before the app's usual retry, and a pick with a fresh copy
-  sends none. No request carries a username.
+  none, and with a remembered scenario the app no longer knows. Nor does opening
+  it by a reload while a pick is loading, in a new tab, in a new browser session,
+  by the Back button, or after a pick in another tab. This runs on a real page
+  load, in a browser or by replaying a recorded one, because a test that calls
+  the callback passes whatever the page load sends.
+- **What does send one.** A pick with no fresh copy and a click on Refresh send
+  one request each, before the app's usual retry, and so does the first pick
+  after each of those opens, and the same scenario picked again after a clear. A
+  pick with a fresh copy, typing in the dropdown and clearing it send none. No
+  request carries a username.
+- **A cleared username.** After the username is cleared and the app restarted, a
+  scenario whose ID the app had learned is still in the list. Remembered, it
+  opens with no request.
 - **The order of answers.** A slow answer to A arrives after a pick of B, and
-  after a pick of B and then A again. A late failure changes nothing on screen
-  and raises no toast. An older answer never replaces a newer stored copy.
+  after a pick of B and then A again. It also arrives after a pick of B that
+  was drawn from its stored copy, and after a clear. A late failure changes
+  nothing on screen and raises no toast. An older answer never replaces a newer
+  stored copy.
 - **The stored copy.** Fresh, over a week old, missing and malformed. A failed
   fetch leaves it untouched.
 - **No player is named.** A good response and one the app can't read, both with
   a made-up name, Steam ID and country in them, leave none of the three in the
   cache, the logs or the page.
-- **The counts.** No entries on an empty leaderboard, no entries on one with
-  players, fewer than expected, 1, 28 and 100.
+- **The counts.** Drawn: 0 of 0, 1 of 1, 28 of 28 and 100 of 40,381, and short
+  ones, 15 of 28, 97 of 1,000 and 1 of 1,000. Refused: 0 of 28, 1 of 0, 6 of 5,
+  101 entries and a negative player count. Each from a response and from a stored
+  copy.
 - **The charts.** Every bar's count against an independent count of the raw
   values, on generated data: exactly 0% and 100%, values on a bar's edge, a
   sensitivity equal to the axis's end, every value the same, one value, one far
-  value among ten, end bars on neither, one and both sides, and each wider bar.
-  An earlier mockup put everyone at 100 cm/360 or more in the bar below, so
-  that edge gets a test by name.
-- **Unknown values.** Missing, 0, 4.99 and 5 cm/360, negative, not a number, and
-  an accuracy outside 0% to 100%. The axis title, the table and the bars agree
-  on which are unknown.
+  value among ten, end bars on neither, one and both sides, each wider bar, and
+  34 bars of 5 cm with an end bar on both sides, which has to go to 10. An
+  earlier mockup put everyone at 100 cm/360 or more in the bar below, so that
+  edge gets a test by name.
+- **Unknown values.** Missing, 0, 4.99 and 5 cm/360, negative, not a number,
+  infinite, and an accuracy outside 0% to 100%. The axis title, the table and
+  the bars agree on which are unknown.
 - **The numbers.** The median and four limits against a second calculation. At
   9 and 10 known values, bands off and on. None is cut off with every value at
   one end of the axis.
@@ -647,6 +694,6 @@ It depends on LB1 to LB6 being ruled, and on no other work in flight.
   on CatClick Medium, B180T Voltaic Easy (27 unknown sensitivities), VT 1w1ts
   Advanced (a number at the end of its axis) and a leaderboard under 100
   players. Then how the dropdown
-  opens and filters with every known scenario in it. If it is slow, Mantine's
-  `limit` caps how many options it draws at once.
+  opens and filters with every known scenario in it. If it is slower in the app
+  than on the scratch page, Mantine's `limit` caps how many options it draws.
 - The standard gates, and the instance of the build that AGENTS.md asks for.
