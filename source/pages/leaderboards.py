@@ -380,6 +380,10 @@ clientside_callback(
 
 # Draw an answer. The player can act between the answer's arrival and this
 # call, and the answer is then no longer the latest action's.
+#
+# A chart is given a copy of its figure, here and as it is recolored. Plotly
+# writes a click on a legend entry into the figure it holds, but not all of it:
+# drawn again, the answer's own would have the entry faded and its band there.
 _SHOW_SCRIPT = f"""
 (answer, scheme, action) => {{
     const same = window.dash_clientside.no_update;
@@ -397,9 +401,9 @@ _SHOW_SCRIPT = f"""
         "{CHARTS_CLASS}",
         false,
         null,
-        charts.accuracy[colors],
+        structuredClone(charts.accuracy[colors]),
         charts.accuracy.description,
-        charts.sensitivity[colors],
+        structuredClone(charts.sensitivity[colors]),
         charts.sensitivity.description,
         charts.rows,
     ];
@@ -433,7 +437,10 @@ clientside_callback(
             return Array(2).fill(window.dash_clientside.no_update);
         }
         const colors = scheme === "dark" ? "dark" : "light";
-        return [charts.accuracy[colors], charts.sensitivity[colors]];
+        return [
+            structuredClone(charts.accuracy[colors]),
+            structuredClone(charts.sensitivity[colors]),
+        ];
     }
     """,
     Output(ACCURACY_GRAPH_ID, "figure", allow_duplicate=True),

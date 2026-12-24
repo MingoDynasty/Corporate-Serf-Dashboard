@@ -48,6 +48,8 @@ LINE = "#leaderboards-line"
 MESSAGE = "#leaderboards-message"
 CHARTS = ".leaderboards-shows-charts"
 TOAST = ".mantine-Notification-root"
+# The bands' limits are the labels of shapes, and the median is an annotation.
+NUMBERS = ".shapelayer text, .annotation-text"
 LAST = "leaderboards-last-scenario"
 NOT_LOADED = "This leaderboard isn't loaded yet. Click Refresh to load it."
 NOT_PICKED = "Select a scenario to load its leaderboard from KovaaK's."
@@ -510,7 +512,7 @@ def test_the_charts_and_the_table_are_drawn(player):
         "Accuracy of 12 players. Median 76.5%. Middle 50%: 73.8% to 79.3%."
         " Middle 80%: 72.1% to 80.9%.",
     )
-    playwright.expect(accuracy.locator(".annotation-text")).to_have_count(5)
+    playwright.expect(accuracy.locator(NUMBERS)).to_have_count(5)
     sensitivity = page.locator("#leaderboards-sensitivity-chart")
     playwright.expect(sensitivity).to_have_attribute(
         "aria-label", "Sensitivity, known for 9 of 12 players."
@@ -537,6 +539,51 @@ def test_the_charts_and_the_table_are_drawn(player):
     playwright.expect(column).to_have_text([*known, "N/A", "N/A", "N/A"])
     header.click()
     playwright.expect(column).to_have_text([*known[::-1], "N/A", "N/A", "N/A"])
+
+
+def test_a_click_on_a_bands_legend_entry_hides_it_with_its_numbers(player):
+    page = player.page
+    player.open(NOT_PICKED)
+    player.pick(FRESH)
+    player.sees(STORED)
+    whole = ["61.0%", "68.9%", "62.5%", "67.4%", "Median: 65.0%"]
+
+    def shows(chart, numbers, faded=()):
+        """Check a chart's numbers, its bands, and which entries are faded."""
+        box = page.locator(f"#leaderboards-{chart}-chart")
+        playwright.expect(box.locator(NUMBERS)).to_have_text(numbers)
+        bands = (len(numbers) - 1) // 2
+        # A band is two parts and the shapes of its two limits.
+        drawn = box.locator(".shapelayer path")
+        playwright.expect(drawn).to_have_count(4 * bands + 2)
+        entries = box.locator(".legend .traces")
+        for index, name in enumerate(("Middle 50%", "Middle 80%")):
+            playwright.expect(entries.nth(index)).to_have_text(name)
+            playwright.expect(entries.nth(index)).to_have_css(
+                "opacity", "0.5" if name in faded else "1"
+            )
+
+    def click(index):
+        page.locator("#leaderboards-accuracy-chart .legendtoggle").nth(index).click()
+
+    shows("accuracy", whole)
+    click(0)
+    shows("accuracy", [*whole[:2], whole[4]], faded=["Middle 50%"])
+    # The other chart has a legend of its own.
+    shows("sensitivity", ["31.0", "38.9", "32.5", "37.4", "Median: 35.0"])
+    click(0)
+    shows("accuracy", whole)
+    click(1)
+    shows("accuracy", whole[2:], faded=["Middle 80%"])
+    # A redraw brings the band back, and the entry with it.
+    for _scheme in ("dark", "light"):
+        page.click("#color-scheme-switch")
+        shows("accuracy", whole)
+    click(1)
+    shows("accuracy", whole[2:], faded=["Middle 80%"])
+    player.pick(OTHER)
+    player.sees(FETCHED)
+    shows("accuracy", ["77.3%"] * 4 + ["Median: 77.3%"])
 
 
 def test_the_charts_follow_the_color_scheme_during_a_slow_refresh(player):

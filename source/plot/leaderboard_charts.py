@@ -35,6 +35,8 @@ MIN_VALUES_FOR_BANDS = 10
 # The three rows of numbers over the bars.
 _ROW_PX = 28
 _NUMBER_ROWS = 3
+# Between a band's edge and the limit written beside it.
+_LIMIT_GAP_PX = 5
 _TITLE_PX = 48
 # Wide enough for the longest number, which hangs past the plot when its edge
 # is at the end of the axis: the 90th percentile at 100%, or half the median's
@@ -282,9 +284,6 @@ def leaderboard_histogram(
             "yref": "container",
             "y": 1,
             "yanchor": "top",
-            # Clicking an entry would hide its swatch and leave the band.
-            "itemclick": False,
-            "itemdoubleclick": False,
         },
         xaxis={
             "title": axis_title,
@@ -349,6 +348,9 @@ def _add_spread(plot: go.Figure, shown: Spread, unit: str, color_scheme: str) ->
     line to the row over both. A band's two limits are written outward from
     its edges, so no two numbers can run into each other however narrow the
     band is.
+
+    A click on a band's legend entry hides everything in its legend group, so
+    all of the band is in it, its limits included.
     """
     colors = typical_score_colors(color_scheme)
     ink = colors[TYPICAL_SCORE_TRACE_NAME]
@@ -364,10 +366,12 @@ def _add_spread(plot: go.Figure, shown: Spread, unit: str, color_scheme: str) ->
                 fillcolor=colors[name],
                 line_width=0,
                 layer="below",
+                legendgroup=name,
                 **part,
             )
-        _add_number(plot, left, row, format_one_decimal(left) + unit, "right", 15, ink)
-        _add_number(plot, right, row, format_one_decimal(right) + unit, "left", 15, ink)
+        for edge, side in ((left, "left"), (right, "right")):
+            text = format_one_decimal(edge) + unit
+            _add_limit(plot, name, edge, side, row, text, ink)
     for part in (_IN_THE_PLOT, _over_the_plot(2)):
         plot.add_shape(
             type="line",
@@ -376,15 +380,26 @@ def _add_spread(plot: go.Figure, shown: Spread, unit: str, color_scheme: str) ->
             line={"color": ink, "width": 2},
             **part,
         )
-    median = f"<b>Median: {format_one_decimal(shown.median)}{unit}</b>"
-    _add_number(plot, shown.median, 3, median, "center", 18, ink)
-    # A shape gets no legend entry, so each band has a trace with no points.
+    plot.add_annotation(
+        x=shown.median,
+        xanchor="center",
+        y=1,
+        yref="paper",
+        yshift=2.5 * _ROW_PX,
+        yanchor="middle",
+        text=f"<b>Median: {format_one_decimal(shown.median)}{unit}</b>",
+        showarrow=False,
+        font={"size": 18, "color": ink},
+    )
+    # A shape's own legend entry has the shape's border, and a band has none.
+    # So each entry is a trace with no points.
     for name in (MIDDLE_50_TRACE_NAME, MIDDLE_80_TRACE_NAME):
         plot.add_scatter(
             x=[None],
             y=[None],
             mode="markers",
             name=name,
+            legendgroup=name,
             marker={
                 "symbol": "square",
                 "size": 14,
@@ -409,24 +424,43 @@ def _over_the_plot(rows: int) -> dict[str, Any]:
     }
 
 
-def _add_number(  # noqa: PLR0913
+def _add_limit(  # noqa: PLR0913
     plot: go.Figure,
-    x: float,
+    band: str,
+    edge: float,
+    side: str,
     row: int,
     text: str,
-    anchor: str,
-    size: int,
     color: str,
 ) -> None:
-    """Write a number in one of the rows over the plot, the first the lowest."""
-    plot.add_annotation(
-        x=x,
-        xanchor=anchor,
-        y=1,
+    """Write a band's limit in its row over the plot, outward from the edge.
+
+    The limit is the label of an empty shape: an annotation can't be in a
+    legend group, and would stay when a click hides its band.
+    """
+    low, high = plot.layout.xaxis.range
+    left = side == "left"
+    plot.add_shape(
+        type="rect",
+        # A place on the paper, because plotly cuts a shape on the x axis off
+        # at the plot's edge, and a limit can hang past it.
+        xref="paper",
+        xsizemode="pixel",
+        xanchor=(float(edge) - low) / (high - low),
+        x0=-_LIMIT_GAP_PX if left else 0,
+        x1=0 if left else _LIMIT_GAP_PX,
         yref="paper",
-        yshift=(row - 0.5) * _ROW_PX,
-        yanchor="middle",
-        text=text,
-        showarrow=False,
-        font={"size": size, "color": color},
+        ysizemode="pixel",
+        yanchor=1,
+        y0=(row - 1) * _ROW_PX,
+        y1=row * _ROW_PX,
+        line_width=0,
+        legendgroup=band,
+        label={
+            "text": text,
+            "textposition": f"middle {side}",
+            "xanchor": "right" if left else "left",
+            "padding": 0,
+            "font": {"size": 15, "color": color},
+        },
     )
