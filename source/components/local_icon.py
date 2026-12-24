@@ -44,6 +44,11 @@ ICONS: dict[str, IconAsset] = {
         24,
         24,
     ),
+    "material-symbols:leaderboard": IconAsset(
+        "material-symbols-leaderboard.svg",
+        24,
+        24,
+    ),
     "material-symbols:playlist-play": IconAsset(
         "material-symbols-playlist-play.svg",
         24,

@@ -143,6 +143,7 @@ def test_navbar_links_to_every_navigable_page():
         ("Home", "/"),
         ("Run History", "/run-history"),
         ("Playlists", "/playlists"),
+        ("Leaderboards", "/leaderboards"),
         ("Settings", "/settings"),
     ]
 
@@ -165,7 +166,7 @@ def test_every_navbar_icon_is_drawn_in_the_same_square():
     }
 
     assert sizes == dict.fromkeys(
-        ["Home", "Run History", "Playlists", "Settings"], (36, 36)
+        ["Home", "Run History", "Playlists", "Leaderboards", "Settings"], (36, 36)
     )
 
 

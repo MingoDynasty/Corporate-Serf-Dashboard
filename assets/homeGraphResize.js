@@ -2,9 +2,11 @@
 // History graph's box is sized by the page layout, which changes without a
 // window resize: the top row can grow taller (e.g. the Scenario Stats block
 // wrapping to an extra line), and the Chart options panel opens and
-// collapses. So observe the graph container and resize the plot to match
+// collapses. The Leaderboards charts have no box at all until the page shows
+// them. So observe each graph's container and resize the plot to match
 // whenever its box changes.
 (() => {
+    const GRAPHS = ".home-graph, .leaderboards-graph";
     const observed = new WeakSet();
 
     const resizeObserver = new ResizeObserver((entries) => {
@@ -25,7 +27,7 @@
     // Dash mounts and remounts the page contents dynamically, so watch the
     // document for graph containers appearing.
     new MutationObserver(() => {
-        for (const graph of document.querySelectorAll(".home-graph")) {
+        for (const graph of document.querySelectorAll(GRAPHS)) {
             if (!observed.has(graph)) {
                 observed.add(graph);
                 resizeObserver.observe(graph);

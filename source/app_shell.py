@@ -497,6 +497,12 @@ NAVBAR_LINKS = (
     ("navbar-home", "Home", "/", "bi:house-door-fill"),
     ("navbar-run-history", "Run History", "/run-history", "fontisto:line-chart"),
     ("navbar-playlists", "Playlists", "/playlists", "material-symbols:playlist-play"),
+    (
+        "navbar-leaderboards",
+        "Leaderboards",
+        "/leaderboards",
+        "material-symbols:leaderboard",
+    ),
     ("navbar-settings", "Settings", "/settings", "clarity:settings-line"),
 )
 
