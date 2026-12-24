@@ -15,25 +15,26 @@ one: the app contacts KovaaK's only when the player asks it to.
 
 ## Decisions needed
 
-Six rulings: LB1 to LB6. Nothing is ratified. Each row says where the
-maintainer leans, from the design discussion of 2026-12-22 and 2026-12-23,
-which went through seven versions of a mockup built from real leaderboards.
-The mockups are local only (`ignore/mockups/top-runs/`). The newest,
-`v9.html`, draws the chart rules as they stand after the second reviews.
-Everything else is author-owned, in [Design](#design), and open to challenge
-too.
+Six rulings: LB1 to LB6. The maintainer ratified them on 2026-12-23, at
+`4c645451` with one change to [Copy](#copy): "Ratify all six with the new
+sentence". That settles each row as its recommendation. The new sentence is
+theirs, and is what the page says before the first pick (LB1).
 
-On 2026-12-23, after both first reviews, the maintainer answered four questions
-and told the author to go on. The answers are quoted where they apply. They set
-the direction and rule on nothing.
+Each row keeps what was said before that, for the record. It comes from the
+design discussion of 2026-12-22 and 2026-12-23, which went through seven
+versions of a mockup built from real leaderboards, and from the maintainer's
+answers after the first reviews. The mockups are local only
+(`ignore/mockups/top-runs/`). The newest, `v9.html`, draws the chart rules as
+they stand after the second reviews. Everything else is author-owned, in
+[Design](#design).
 
 ### LB1. Without a username, the app contacts KovaaK's only when asked
 
-Status: Open. The maintainer's direction, 2026-12-23, answering a
-recommendation to require a username: "I think it would be simpler to change
-the promise. The Kovaaks API does not require a username to query leaderboard
-data." Asked after the first reviews whether picking a scenario is enough of an
-ask, they said "Yes".
+Status: Ratified (user), 2026-12-23: accept the recommendation below. The
+maintainer's direction before that, answering a recommendation to require a
+username: "I think it would be simpler to change the promise. The Kovaaks API
+does not require a username to query leaderboard data." Asked after the first
+reviews whether picking a scenario is enough of an ask, they said "Yes".
 
 The material consequence: "leave the username empty and the app runs fully
 offline" stops being something the docs can say. A player who left it empty
@@ -51,9 +52,9 @@ picking a scenario or clicking Refresh. Opening the page sends nothing.**
   no network requests on its own". This row makes that sentence the promise
   everywhere.
 - **The player is told before the first pick.** Until a scenario is picked,
-  the page reads `Select a scenario to load its top 100 players from
-  KovaaK's.`, so nobody asks without knowing it. The alternative is a load
-  button, which adds a click to every comparison.
+  the page reads `Select a scenario to load its leaderboard from KovaaK's.`, so
+  nobody asks without knowing it. The alternative is a load button, which adds a
+  click to every comparison.
 - **"In effect" means the username the app is running with.** One cleared in
   Settings stays in use until the app restarts, as the page's restart notice
   already says, and the docs say it beside the promise.
@@ -69,11 +70,11 @@ picking a scenario or clicking Refresh. Opening the page sends nothing.**
 
 ### LB2. The top 100, with the size of the leaderboard beside it
 
-Status: Open. The maintainer leans to it, 2026-12-22: "Top 100 is fine for
-now; I'd suggest we leave room to consider top 1% and top rank, in case we add
-them as options in the future." They then asked whether a top 1,000 would
-change the picture, and have not said whether it should be in the first
-version.
+Status: Ratified (user), 2026-12-23: accept the recommendation below. The
+maintainer's lean before that, 2026-12-22: "Top 100 is fine for now; I'd
+suggest we leave room to consider top 1% and top rank, in case we add them as
+options in the future." They then asked whether a top 1,000 would change the
+picture. It isn't in the first version.
 
 The material consequence: 100 players is a different slice of each
 leaderboard. On a small one it is most of the players, so the page describes
@@ -115,9 +116,9 @@ choice of group in the first version.**
 
 ### LB3. Any scenario whose leaderboard the app knows
 
-Status: Open. The maintainer asked on 2026-12-23 what listing only the bundled
-scenarios means for a player with no username. With that explained, they told
-the author to go on with this recommendation.
+Status: Ratified (user), 2026-12-23: accept the recommendation below. The
+maintainer had asked what listing only the bundled scenarios means for a player
+with no username. With that explained, they told the author to go on.
 
 The material consequence: the list is long, 3,239 scenarios on a new install
 and 3,668 on the maintainer's, so it is searched by typing, not browsed. Most
@@ -147,10 +148,11 @@ lookup.**
 
 ### LB4. Accuracy and sensitivity only, with nothing about speed
 
-Status: Open. The maintainer leans to it, 2026-12-22: "I suggest we simplify
-it as much as possible for v1, and then push anything that is likely to be
-debated to potential follow up. For example: The concept of "Speed"." On
-sensitivity, later that day: "I did like the sensitivity chart, so let's do
+Status: Ratified (user), 2026-12-23: accept the recommendation below. The
+maintainer's lean before that, 2026-12-22: "I suggest we simplify it as much as
+possible for v1, and then push anything that is likely to be debated to
+potential follow up. For example: The concept of "Speed"." On sensitivity,
+later that day: "I did like the sensitivity chart, so let's do
 something with sensitivity as well."
 
 The material consequence: on click scenarios the page can read as "be more
@@ -191,9 +193,10 @@ ranges. It doesn't show the player's own runs or say what to train.**
 
 ### LB5. Two histograms, with the numbers written on them
 
-Status: Open. The maintainer asked whether a scatterplot was right for
-accuracy, and about a box plot and percentiles, 2026-12-22. They then asked
-for the numbers inside the charts, 2026-12-23: "That way users only need to
+Status: Ratified (user), 2026-12-23: accept the recommendation below. The
+maintainer had asked whether a scatterplot was right for accuracy, and about a
+box plot and percentiles, 2026-12-22. They then asked for the numbers inside
+the charts, 2026-12-23: "That way users only need to
 focus on the chart itself to get all the information they need."
 
 The material consequence: the charts don't show how accuracy or sensitivity
@@ -220,9 +223,10 @@ sit outside the charts.**
 
 ### LB6. The page is called Leaderboards
 
-Status: Open. The maintainer leans to it, 2026-12-22: "I'm leaning toward
-"Leaderboards", but feel free to leave it up for debate during proposal." They
-chose it again on 2026-12-23, after a review argued for `Leaderboard Stats`: "I
+Status: Ratified (user), 2026-12-23: accept the recommendation below. The
+maintainer's lean before that, 2026-12-22: "I'm leaning toward "Leaderboards",
+but feel free to leave it up for debate during proposal." They chose it again on
+2026-12-23, after a review argued for `Leaderboard Stats`: "I
 can imagine in the future that we would add player names, and the user's own
 data as well for easier comparison."
 
@@ -531,7 +535,7 @@ Every string this adds. **Bold** marks a control's name.
 | Either description, under 10 known values | its first sentence alone |
 | Table headers | `Position`, `Score`, `Accuracy`, `cm/360` |
 | Table, unknown value | `N/A` |
-| No scenario picked | `Select a scenario to load its top 100 players from KovaaK's.` |
+| No scenario picked | `Select a scenario to load its leaderboard from KovaaK's.` |
 | Loading after a pick | `Loading…` |
 | Remembered scenario, no stored copy | `This leaderboard isn't loaded yet. Click` **Refresh** `to load it.` |
 | Fetch failed, no stored copy | `Couldn't load this leaderboard. Click` **Refresh** `to try again.` |
@@ -643,7 +647,7 @@ them would land code that nothing uses. Its commits, in order:
    [Decisions this changes](#decisions-this-changes), and the rest of the
    shipping checklist.
 
-It depends on LB1 to LB6 being ruled, and on no other work in flight.
+It can start once this proposal merges, and depends on no other work in flight.
 
 ## Testing
 
