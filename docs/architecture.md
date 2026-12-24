@@ -1632,9 +1632,11 @@ flowchart LR
   `accuracy_histogram` and `sensitivity_histogram` are the rules for the bars and
   the axis, with no plotly. `leaderboard_histogram` draws one for a color scheme:
   the bars, the two bands and the median's line as shapes that rise over the plot
-  into the rows of numbers, and the numbers as annotations. `describe` words the
-  same figures for a screen reader. The median and the bands come from
-  `typical_score.spread`, and the grays from `plot_service.typical_score_colors`.
+  into the rows of numbers. The median's number is an annotation, and a band's
+  limits are labels of shapes in the band's legend group, so a click on its legend
+  entry hides them with it. `describe` words the same figures for a screen reader.
+  The median and the bands come from `typical_score.spread`, and the grays from
+  `plot_service.typical_score_colors`.
 - `plot/score_axis_fit.py` — the rule for a fitted view, a pure function of
   heights with no plotly: which plotted runs may go below the view, whether
   that narrows the range of scores enough, and the range. Its constants are the
