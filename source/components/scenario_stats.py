@@ -23,6 +23,8 @@ from source.components.chart_options import (
 from source.components.control_name import control_name
 from source.components.latest_run_card import (
     EMPTY_TITLE_CLASS,
+    FOCUS_RING_CLASS,
+    HIDDEN_CLASS,
     SCORE_CLASS,
     TIME_CLASS,
     time_in_runs_readout,
@@ -39,7 +41,7 @@ from source.kovaaks.play_sessions import split_into_play_sessions, time_in_runs
 from source.kovaaks.playlist_scenarios_service import playlist_scenario_groups
 from source.kovaaks.typical_score import (
     TOO_FEW_RUNS_TEXT,
-    TypicalScore,
+    TypicalScoreHover,
     below_minimum_text,
     build_typical_scores,
     format_typical_score,
@@ -96,9 +98,8 @@ def _help() -> dmc.Tooltip:
     )
 
 
-def _value_hover(value: TypicalScore, total: int, now: datetime) -> html.Div:
-    """Describe the supporting runs, their recency and both bands."""
-    hover = typical_score_hover(value, total, now)
+def _value_hover(hover: TypicalScoreHover) -> html.Div:
+    """Draw the supporting runs, their recency and both bands."""
     return html.Div(
         [
             html.P(hover.opening),
@@ -143,15 +144,23 @@ def get_scenario_typical_score(
                 css = f"{SCORE_CLASS} {TIME_CLASS}"
                 if not recent.recent:
                     css += f" {DIMMED_CLASS}"
-                label: Any = _value_hover(value, len(runs), now)
+                hover = typical_score_hover(value, len(runs), now)
+                label: Any = _value_hover(hover)
+                # The hover's lines, as a screen reader hears them.
+                lines = [f"{name}{rest}." for name, rest in hover.lines]
+                spoken = " ".join([hover.opening, *lines])
             else:
                 text = TOO_FEW_RUNS_TEXT
                 css = f"{EMPTY_TITLE_CLASS} {TIME_CLASS}"
-                label = below_minimum_text(value)
+                label = spoken = below_minimum_text(value)
             lead = dmc.Tooltip(
                 html.Span(
-                    [text, html.Span(" ", className=WORD_END_CLASS)],
-                    className=css,
+                    [
+                        text,
+                        html.Span(f". {spoken}", className=HIDDEN_CLASS),
+                        html.Span(" ", className=WORD_END_CLASS),
+                    ],
+                    className=f"{css} {FOCUS_RING_CLASS}",
                     tabIndex=0,
                 ),
                 boxWrapperProps={"className": TOOLTIP_TARGET_CLASS},

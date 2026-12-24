@@ -8,6 +8,11 @@ the most played scenarios is expected to rank by it. The count stays in view,
 because nothing else on the page shows it. A scenario with no runs has no such
 line.
 
+**Superseded in part (2026-12-23).** [A screen reader hears the hover from words in the value](2026-12-23-a-screen-reader-hears-a-values-hover-from-hidden-words-in-the-value.md):
+NVDA never read the hover from the box dmc wraps the text in, so the tab stop is
+on the text again and the text ends on the hover's words, hidden. The line, its
+copy and its hover stand.
+
 **Ruling and delivery.** TD3 of the definition of time proposal,
 [#491](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/491),
 ratified by the maintainer on 2026-12-22 at `d67b363b`: "Ratify all five".

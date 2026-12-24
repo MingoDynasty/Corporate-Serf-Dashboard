@@ -1011,22 +1011,211 @@ def test_summary_hover_clears_a_previously_linked_run(hover_page, view):
 def test_keyboard_focus_on_a_time_in_runs_opens_and_reads_its_hover(
     hover_page, line, readout, described
 ):
-    """The tooltip describes the box round the text, so focus has to land there.
+    """The sample's stats files record no run length, so both times are unknown."""
+    target = hover_page.locator(line).locator("[tabindex]")
+    playwright.expect(target).to_have_count(1)
+    assert shown_first(target) == readout
+    expect_focus_reads_the_hover(hover_page, target, described)
 
-    The sample's stats files record no run length, so both times are unknown.
+
+# How the app words an exact time, in the browser's own locale.
+EXACT_TIME = re.compile(r"\d{4}.*\d:\d{2}")
+
+
+def shown_first(value):
+    """Return what a value shows, which comes before the words hidden in it."""
+    return value.evaluate("value => value.firstChild.textContent")
+
+
+def expect_focus_reads_the_hover(page, value, described):
+    """Reach a value by keyboard: its hover opens, and a screen reader hears it there.
+
+    It hears the value first, then ``described``, which the hover also says.
+    The ring is Mantine's, and not the browser's, which can't be seen on the
+    dark theme. Its right side is looked for on screen, since a container that
+    cuts what overflows it can hide a ring whose styles are right.
+    """
+    playwright.expect(value).to_be_visible()
+    unfocused = right_of(page, value)
+    # Reach it by keyboard, from the tab stop before it.
+    value.focus()
+    page.keyboard.press("Shift+Tab")
+    playwright.expect(value).not_to_be_focused()
+    page.keyboard.press("Tab")
+    playwright.expect(value).to_be_focused()
+    # By the id the box round the value names: the hovers passed on the way here
+    # are still fading out.
+    box = value.locator("xpath=..")
+    playwright.expect(box).to_have_attribute("aria-describedby", re.compile("."))
+    tooltip = page.locator(f"[id='{box.get_attribute('aria-describedby')}']")
+    playwright.expect(tooltip).to_be_visible()
+    seen = shown_first(value)
+    heard = handed_to_a_screen_reader(page)
+    assert seen
+    assert heard.startswith(seen)
+    for words in described:
+        pattern = (
+            words if isinstance(words, re.Pattern) else re.compile(re.escape(words))
+        )
+        playwright.expect(tooltip).to_contain_text(pattern)
+        assert pattern.search(heard.removeprefix(seen)), heard
+    playwright.expect(value).to_have_css("outline-style", "solid")
+    playwright.expect(value).to_have_css("outline-width", "2px")
+    playwright.expect(page.locator("[role=tooltip]")).to_have_count(1)
+    assert right_of(page, value) != unfocused
+
+
+def handed_to_a_screen_reader(page):
+    """Return the focused value's words from the browser's accessibility tree.
+
+    They have to be plain text there. NVDA says a value twice when an element
+    inside it has a box of its own in this tree, as one with an ``id`` does.
+    Only Chromium lets a test read the tree.
+    """
+    if page.context.browser.browser_type.name != "chromium":
+        return page.locator(":focus").text_content()
+    session = page.context.new_cdp_session(page)
+    focused = session.send(
+        "Runtime.evaluate", {"expression": "document.activeElement"}
+    )["result"]["objectId"]
+    element = session.send("DOM.describeNode", {"objectId": focused})["node"]
+    nodes = session.send("Accessibility.getFullAXTree")["nodes"]
+    session.detach()
+    held = {node["nodeId"]: node for node in nodes}
+
+    def inside(node):
+        for child_id in node.get("childIds", []):
+            child = held.get(child_id)
+            if child is None or child.get("role", {}).get("value") == "InlineTextBox":
+                continue
+            if not child["ignored"]:
+                yield child
+            yield from inside(child)
+
+    value = next(
+        node
+        for node in nodes
+        if node.get("backendDOMNodeId") == element["backendNodeId"]
+    )
+    parts = list(inside(value))
+    assert {part["role"]["value"] for part in parts} == {"StaticText"}
+    return "".join(part["name"]["value"] for part in parts)
+
+
+def right_of(page, value):
+    """Photograph the strip just right of a value, where its focus ring is drawn."""
+    edge = value.bounding_box()
+    return page.screenshot(
+        clip={
+            "x": edge["x"] + edge["width"] + 1,
+            "y": edge["y"] + edge["height"] / 2 - 2,
+            "width": 4,
+            "height": 4,
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("value", "described"),
+    [
+        ("#run-history-pb-time", [EXACT_TIME]),
+        (
+            "#run-history-pb-body .cell-tooltip-affordance",
+            ["Up ", " on your previous best of "],
+        ),
+        ("#run-history-card-time", [EXACT_TIME]),
+        (
+            "#run-history-typical-lead .cell-tooltip-affordance",
+            ["The median of your last 20 runs.", "Middle 50%:"],
+        ),
+    ],
+    ids=["pb age", "pb score", "latest run age", "typical score"],
+)
+def test_keyboard_focus_on_a_cards_value_opens_and_reads_its_hover(
+    hover_page, value, described
+):
+    target = hover_page.locator(value)
+    playwright.expect(target).to_have_count(1)
+    expect_focus_reads_the_hover(hover_page, target, described)
+
+
+def test_keyboard_focus_on_the_typical_phrase_opens_and_reads_its_hover(hover_page):
+    """In the run viewer, which draws the phrase as the latest-run card does.
+
+    The sample's latest run is a new PB, whose card has no phrase.
     """
     page = hover_page
-    target = page.locator(line).locator("[tabindex]")
-    playwright.expect(target).to_have_count(1)
-    playwright.expect(target).to_have_text(readout)
-    # Reach it by keyboard, from the tab stop before it.
-    target.focus()
+    row = next(row for row in run_rows(page) if row["displayed"] and not row["new_pb"])
+    page.locator(f"{GRID} [row-id='{row['id']}'] [col-id='time']").click()
+    phrase = page.locator(".run-viewer-comparison .cell-tooltip-affordance")
+    playwright.expect(phrase).to_have_count(1)
+    assert shown_first(phrase).endswith("typical at session start")
+    expect_focus_reads_the_hover(
+        page, phrase, ["Typical score when this run's session began: "]
+    )
+
+
+def set_props(page, component, props):
+    page.evaluate(
+        "([id, props]) => window.dash_clientside.set_props(id, props)",
+        [component, props],
+    )
+
+
+def test_keyboard_focus_on_a_notes_age_opens_and_reads_its_hover(hover_page):
+    """The sample has no note, so the page is given one to show."""
+    page = hover_page
+    set_props(
+        page,
+        "run-history-note-card",
+        {"className": "run-history-note-card run-history-note-card-note"},
+    )
+    set_props(page, "run-history-note-edited-at", {"data": 1_760_000_000})
+    age = page.locator("#run-history-note-time")
+    playwright.expect(age).to_be_visible()
+    assert shown_first(age).endswith(" ago")
+    expect_focus_reads_the_hover(page, age, [EXACT_TIME])
+
+
+def test_the_position_is_a_tab_stop_only_while_it_has_a_hover(hover_page):
+    """The script that words the hover adds the tab stop and takes it away.
+
+    The sample has no KovaaK's username, so the page is given a position. The
+    polling interval would write the empty one back within a second.
+    """
+    page = hover_page
+    set_props(page, "run-history-polling-interval", {"disabled": True})
+    page.wait_for_load_state("networkidle")
+    target = page.locator("#run-history-position-target")
+    words = page.locator("#run-history-position-words")
+    refresh = page.locator("#run-history-position-refresh-button")
+    playwright.expect(target).to_have_attribute("tabindex", "-1")
+    playwright.expect(words).to_be_empty()
+    refresh.focus()
     page.keyboard.press("Shift+Tab")
+    playwright.expect(target).not_to_be_focused()
+
+    set_props(page, "run-history-position", {"children": "90.50% percentile"})
+    set_props(page, "run-history-position-of-total", {"data": "Position 10 of 105"})
+    set_props(page, "run-history-position-updated-ts", {"data": 1_760_000_000})
+    playwright.expect(target).to_have_attribute("tabindex", "0")
+    expect_focus_reads_the_hover(
+        page, target, ["Position 10 of 105", "Last updated ", EXACT_TIME]
+    )
     page.keyboard.press("Tab")
-    focused = page.locator(":focus")
-    playwright.expect(focused).to_have_text(readout)
-    for sentence in described:
-        playwright.expect(page.locator(".time-in-runs-hover")).to_contain_text(sentence)
-        playwright.expect(focused).to_have_accessible_description(
-            re.compile(re.escape(sentence))
-        )
+    playwright.expect(refresh).to_be_focused()
+    page.keyboard.press("Shift+Tab")
+
+    # A poll writes the value again, which must leave the words and the focus.
+    set_props(page, "run-history-position", {"children": "91.00% percentile"})
+    set_props(page, "run-history-position-of-total", {"data": "Position 9 of 105"})
+    playwright.expect(words).to_contain_text("Position 9 of 105")
+    playwright.expect(target).to_be_focused()
+    assert handed_to_a_screen_reader(page).startswith(
+        "91.00% percentile. Position 9 of 105. Last updated "
+    )
+
+    set_props(page, "run-history-position-of-total", {"data": None})
+    set_props(page, "run-history-position-updated-ts", {"data": None})
+    playwright.expect(target).to_have_attribute("tabindex", "-1")
+    playwright.expect(words).to_be_empty()

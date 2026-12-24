@@ -93,6 +93,10 @@ HEADING_CLASS = "run-history-card-heading"
 # The run's age, with the hover affordance the playlist tables' Last played has.
 TIME_CLASS = "cell-tooltip-affordance"
 TIME_TARGET_CLASS = "run-history-card-time-target"
+# Mantine's keyboard focus ring, for a tab stop that is a plain span: a dmc
+# component brings its own. The browser's is near-black in Chromium, which
+# can't be seen on the dark theme.
+FOCUS_RING_CLASS = "mantine-focus-auto"
 BODY_CLASS = "run-history-card-body"
 SCORE_ROW_CLASS = "run-history-card-score-row"
 SCORE_CLASS = "run-history-card-score"
@@ -102,6 +106,12 @@ RESULT_CLASS = "run-history-card-result"
 # The clock after a typical value that isn't recent, as the scenario table
 # draws it, and the words a screen reader hears in its place.
 OLD_MARK_CLASS = "typical-old-mark"
+# A value with a hover also ends on the hover's words, hidden this way. NVDA's
+# default mode never reads the ``aria-describedby`` of plain text, the tooltip's
+# own or one on the value (heard in Edge and Firefox, 2026-12-23). Give the
+# hidden span no ``id``: Chromium then gives it a box of its own inside the
+# value, and NVDA says such a value twice. One that a callback writes needs an
+# ``id``, and takes ``role="none"`` with it.
 HIDDEN_CLASS = "visually-hidden"
 TYPICAL_HOVER_CLASS = "run-history-card-typical-hover"
 TYPICAL_HOVER_WIDTH = 360
@@ -118,20 +128,23 @@ EMPTY_MESSAGE_CLASS = "run-history-card-empty-message"
 # 30-second tick, as the playlist tables' Last played is, so it stays current
 # on a page left open:
 # during play the latest-run card's doubles as a break timer. The hover is the
-# exact time in the shared format. With nothing to date, the words that hold
-# the age are hidden, and the card's name before them stays. The latest-run
-# card and the PB card both register it.
+# exact time in the shared format, which the age also ends on, hidden, for a
+# screen reader. With nothing to date, the words that hold the age are hidden,
+# and the card's name before them stays. The latest-run card, the PB card and
+# the note card all register it.
 AGE_SCRIPT = """
     (seconds, _nIntervals) => {
         if (seconds === null || seconds === undefined) {
             return [true, "", ""];
         }
         const dagfuncs = window.dashAgGridFunctions;
-        return [
-            false,
-            dagfuncs.relativeTime(seconds, ""),
-            dagfuncs.absoluteTime(seconds, ""),
-        ];
+        const exact = dagfuncs.absoluteTime(seconds, "");
+        const spoken = {
+            type: "Span",
+            namespace: "dash_html_components",
+            props: {children: ", " + exact, className: "visually-hidden"},
+        };
+        return [false, [dagfuncs.relativeTime(seconds, ""), spoken], exact];
     }
     """
 
@@ -556,23 +569,25 @@ def _typical_target(phrase: TypicalPhrase) -> dmc.Tooltip:
     The clock is the scenario table's, hidden from a screen reader, which
     hears the table's ``Not recent`` instead. Both sit inside the hover's
     target, so pointing at or focusing the clock opens the phrase's hover.
+    A screen reader hears the hover's lines after them.
     """
     target: list[Any] = [phrase.text]
-    label: list[Any] = [html.P(f"{TYPICAL_HOVER_LEAD}{phrase.typical}")]
+    lines = [f"{TYPICAL_HOVER_LEAD}{phrase.typical}"]
     if phrase.not_recent:
         target += [
             html.Span(className=OLD_MARK_CLASS, **_ARIA_HIDDEN),
             html.Span(f", {NOT_RECENT_TEXT}", className=HIDDEN_CLASS),
         ]
-        label.append(html.P(TYPICAL_HOVER_OLD))
+        lines.append(TYPICAL_HOVER_OLD)
+    target.append(html.Span(f". {'. '.join(lines)}", className=HIDDEN_CLASS))
     return dmc.Tooltip(
-        html.Span(target, className=TIME_CLASS, tabIndex=0),
+        html.Span(target, className=f"{TIME_CLASS} {FOCUS_RING_CLASS}", tabIndex=0),
         # dmc wraps the target in a block box, which would break the line
         # round it.
         boxWrapperProps={"className": TIME_TARGET_CLASS},
         classNames={"tooltip": TYPICAL_HOVER_CLASS},
         events=TOOLTIP_EVENTS,
-        label=label,
+        label=[html.P(line) for line in lines],
         maw=TYPICAL_HOVER_WIDTH,
         multiline=True,
     )
@@ -584,8 +599,9 @@ def time_in_runs_readout(
     """Draw a time in runs with its hover, for this card and Scenario Stats.
 
     The hover says what the time leaves out, and with a run of no length why
-    the time is a minimum or unknown. ``opening`` is a line ahead of both.
-    ``with_arrow`` matches the hover to the others on its card.
+    the time is a minimum or unknown. ``opening`` is a line ahead of both, with
+    no period of its own. ``with_arrow`` matches the hover to the others on its
+    card. A screen reader hears the hover's lines after the time.
     """
     lines = [TIME_IN_RUNS_HELP] if opening is None else [opening, TIME_IN_RUNS_HELP]
     if total.without_length:
@@ -593,13 +609,19 @@ def time_in_runs_readout(
         have = "has" if total.without_length == 1 else "have"
         so = "the total isn't known" if total.is_unknown else "this is a minimum"
         lines.append(f"{runs} {have} no recorded length, so {so}.")
+    spoken = " ".join(line if line.endswith(".") else f"{line}." for line in lines)
     return dmc.Tooltip(
-        html.Span(format_time_in_runs(total), className=TIME_CLASS),
+        html.Span(
+            [
+                format_time_in_runs(total),
+                html.Span(f". {spoken}", className=HIDDEN_CLASS),
+            ],
+            className=f"{TIME_CLASS} {FOCUS_RING_CLASS}",
+            tabIndex=0,
+        ),
         # dmc wraps the target in a block box, which would break the line
-        # round it. The box is also what the tooltip describes, so it is the
-        # tab stop: with focus on the text inside it, the hover opens and a
-        # screen reader hears nothing of it.
-        boxWrapperProps={"className": TIME_TARGET_CLASS, "tabIndex": 0},
+        # round it.
+        boxWrapperProps={"className": TIME_TARGET_CLASS},
         classNames={"tooltip": TIME_IN_RUNS_HOVER_CLASS},
         events=TOOLTIP_EVENTS,
         label=[html.P(line) for line in lines],

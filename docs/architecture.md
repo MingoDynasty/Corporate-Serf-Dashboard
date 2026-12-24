@@ -1219,8 +1219,18 @@ flowchart LR
   judges is measured against a goal of 100 for its percentage alone. The time
   is `play_sessions.time_in_runs()` over the scenario's runs in the session.
   `time_in_runs_readout()` draws a time in runs with its hover, here and in
-  Scenario Stats, worded by `utilities.format_time_in_runs()`. Its tab stop is
-  the box dmc wraps the text in, which is what the tooltip describes.
+  Scenario Stats, worded by `utilities.format_time_in_runs()`.
+  A dotted value with a hover on this card, the PB card, Scenario Stats or
+  the note card is its own tab stop and ends on its hover's words in a
+  `HIDDEN_CLASS` span, because NVDA doesn't read plain text's
+  `aria-describedby` in its default mode
+  ([2026-12-23](decision_log/2026/2026-12-23-a-screen-reader-hears-a-values-hover-from-hidden-words-in-the-value.md)).
+  Whatever words the hover writes that span too: the server for most values,
+  `AGE_SCRIPT` for an age, and the position's own script for the position. An
+  element with an `id` inside the value makes NVDA say it twice in Edge, so
+  the position's two parts, which callbacks write, take `role="none"`. A plain
+  span takes Mantine's focus ring from `FOCUS_RING_CLASS`, and a dmc `Text`
+  has it already.
   `latest_run_from_store()` copies the store once and returns the card's run
   with the id of the newest run on any scenario. The latter only tells the
   card's empty-state logic whether the store has runs. The page writes the

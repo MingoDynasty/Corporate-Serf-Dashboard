@@ -866,21 +866,27 @@ def test_a_run_of_another_scenario_with_no_length_leaves_the_time_complete():
     assert _line(_shown(runs)) == "Session: 4 min in 4 runs"
 
 
-def test_the_readout_is_a_hover_target_a_keyboard_reaches_on_its_box():
-    """The tooltip describes the box dmc wraps the text in, so the box takes focus.
+def test_the_readout_takes_focus_and_ends_on_its_hovers_words():
+    """The words are for a screen reader, which the tooltip gives nothing.
 
     What focus reads there is checked in a browser, in
     ``tests/test_run_history_hover_browser.py``.
     """
-    _label, readout = _session_div(_shown(_visits())).children
+    runs = _visits()
+    runs[1] = _run(A, runs[1].datetime_object, length=None)
+    _label, readout = _session_div(_shown(runs)).children
 
     assert readout.events == {"hover": True, "focus": True, "touch": True}
-    assert readout.boxWrapperProps == {
-        "className": "run-history-card-time-target",
-        "tabIndex": 0,
-    }
-    assert readout.children.className == "cell-tooltip-affordance"
-    assert getattr(readout.children, "tabIndex", None) is None
+    assert readout.boxWrapperProps == {"className": "run-history-card-time-target"}
+    assert (readout.children.className, readout.children.tabIndex) == (
+        "cell-tooltip-affordance mantine-focus-auto",
+        0,
+    )
+    assert rendered_text(readout, spoken=True) == (
+        "at least 3 min in 4 runs. 4 runs on this scenario · Oct 4, 9:45 PM "
+        "session. Time in runs leaves out pauses, restarts, freeplay and breaks "
+        "between runs. 1 run has no recorded length, so this is a minimum."
+    )
 
 
 # --- The session's name in the hover -------------------------------------------
@@ -1183,8 +1189,16 @@ def test_the_phrase_opens_its_hover_by_mouse_and_keyboard():
     # dmc wraps the target in a block box; the stylesheet makes it inline.
     assert tooltip.boxWrapperProps == {"className": "run-history-card-time-target"}
     target = tooltip.children
-    assert (target.className, target.tabIndex) == ("cell-tooltip-affordance", 0)
-    assert target.children == ["3.6% above typical at session start"]
+    assert (target.className, target.tabIndex) == (
+        "cell-tooltip-affordance mantine-focus-auto",
+        0,
+    )
+    assert rendered_text(target) == "3.6% above typical at session start"
+    # A screen reader hears the hover from words after the phrase.
+    assert rendered_text(target, spoken=True) == (
+        "3.6% above typical at session start. Typical score when this run's "
+        "session began: 3,025"
+    )
     assert [rendered_text(part) for part in tooltip.label] == [
         "Typical score when this run's session began: 3,025"
     ]
@@ -1194,7 +1208,7 @@ def test_an_old_value_has_the_tables_clock_and_words_and_a_second_hover_line():
     """The clock is hidden from a screen reader, which hears the table's words."""
     tooltip, _rest = _comparison_line(replace(RECENT_PHRASE, not_recent=True)).children
 
-    text, clock, words = tooltip.children.children
+    text, clock, words, _hover_words = tooltip.children.children
     assert text == "3.6% above typical at session start"
     assert clock.className == "typical-old-mark"
     assert clock.to_plotly_json()["props"]["aria-hidden"] == "true"
@@ -1205,6 +1219,11 @@ def test_an_old_value_has_the_tables_clock_and_words_and_a_second_hover_line():
         "Fewer than 10 of its runs were from the 30 days before the session "
         "began, so it may have been out of date.",
     ]
+    assert rendered_text(tooltip, spoken=True) == (
+        "3.6% above typical at session start, Not recent. Typical score when this "
+        "run's session began: 3,025. Fewer than 10 of its runs were from the 30 "
+        "days before the session began, so it may have been out of date."
+    )
 
 
 def test_the_cards_not_recent_words_are_the_scenario_tables():

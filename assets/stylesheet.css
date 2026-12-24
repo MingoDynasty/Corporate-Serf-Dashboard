@@ -742,10 +742,12 @@ a.run-toast-link {
 }
 
 /* Kept whole, with the spaces either side of the age: a flex container drops
-   a space between two items. */
+   a space between two items. ``hidden`` would cut the age's focus ring to its
+   left side: the ring reaches 4px outside the age, which ends the label. */
 .run-history-note-label {
     min-width: 0;
-    overflow: hidden;
+    overflow: clip;
+    overflow-clip-margin: 4px;
     text-overflow: ellipsis;
     white-space: pre;
 }
@@ -1024,7 +1026,8 @@ a.run-toast-link {
 /* In the page for a screen reader and for nothing else: the run list's
    heading line, the name of its marks column, the reason a run has no check,
    the line that says a row was opened or closed, an old typical value's
-   Not recent, and why a playlist table is empty. */
+   Not recent, the words of a card value's hover, and why a playlist table is
+   empty. */
 .visually-hidden {
     clip-path: inset(50%);
     height: 1px;
