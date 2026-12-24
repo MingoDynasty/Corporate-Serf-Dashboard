@@ -108,7 +108,18 @@ an open, a pick, a clear or a refresh.
 **No player is named in the cache or the log.** The page doesn't use names, Steam
 IDs or countries, so they aren't kept. The text of a validation error quotes the
 input, which can be a name or part of a Steam ID, so a response the app can't
-read is logged by field and reason alone.
+read is logged by field and reason alone. The text of an HTTP error quotes the
+reason phrase the server sent, so an HTTP error is logged by its status instead.
+
+**An answer that can't be saved is shown as a failed load.** The error is left to
+raise, and the page catches it, as it does any other. It then says
+`Couldn't load this leaderboard.` even when an older copy is stored, and opening
+the page again draws that copy. The review of
+[#498](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/498) asked
+for the copy to stay on screen. The maintainer declined on 2026-12-24, as on
+2026-12-21 for other caches
+([#461](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/461)): their
+logs from June to December 2026 hold no save that failed for good.
 
 **Rejected.** A script, which has to be rerun by hand. A chart mode on Run
 History, over the player's own runs: the maintainer preferred to "keep it simple

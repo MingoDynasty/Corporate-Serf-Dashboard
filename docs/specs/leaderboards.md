@@ -159,6 +159,9 @@ the top 100 of the 39 scenarios of Viscose Benchmark S2 Medium, 2026-12-22:
 - **On a small leaderboard the top 100 is most of the players,** and the page then
   describes the field and not the best of it. The line gives the size.
 - **With a handful of known sensitivities, one far value widens every bar.**
+- **An answer that can't be saved is shown as a failed load,** with no charts and
+  the red toast, even when an older copy is stored. Opening the page again draws
+  that copy ([page][page]).
 
 [page]: ../decision_log/2026/2026-12-23-a-leaderboards-page-shows-how-a-scenarios-top-100-set-their-scores.md
 [promise]: ../decision_log/2026/2026-12-23-without-a-username-the-app-contacts-kovaaks-only-when-asked.md
