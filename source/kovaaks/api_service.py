@@ -90,7 +90,7 @@ def set_request_timeout(seconds: int) -> None:
 
 
 def record_interactive_activity() -> None:
-    """Record one user-facing rank lookup, including cache-served lookups."""
+    """Record one user-facing leaderboard lookup, cache-served ones included."""
     global _last_interactive_activity  # noqa: PLW0603
     with _ACTIVITY_LOCK:
         _last_interactive_activity = time.monotonic()
@@ -135,6 +135,7 @@ def make_cache() -> None:
         "user_scenario_total_play",
         Path("leaderboard", "user_rank"),
         Path("leaderboard", "totals"),
+        Path("leaderboard", "top_players"),
     ):
         os.makedirs(Path(CACHE_DIR, directory), exist_ok=True)
 
@@ -622,6 +623,19 @@ def get_cached_leaderboard_id(scenario_name: str) -> int | None:
             leaderboard_id,
         )
     return coerced
+
+
+def get_scenarios_with_leaderboards() -> list[str]:
+    """List every scenario with a usable leaderboard ID, played or not, by name."""
+    return sorted(
+        (
+            name
+            for name, entry in _load_leaderboard_mapping().items()
+            if isinstance(entry, dict)
+            and _coerce_leaderboard_id(entry.get("leaderboard_id")) is not None
+        ),
+        key=str.casefold,
+    )
 
 
 def save_leaderboard_id(

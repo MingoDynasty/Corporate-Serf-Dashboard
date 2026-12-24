@@ -1129,6 +1129,11 @@ def _typical_score_trace_set(  # noqa: PLR0913
     return traces
 
 
+def typical_score_colors(color_scheme: str) -> Mapping[str, str]:
+    """Return the line's and the bands' grays by trace name; light unless dark."""
+    return _TYPICAL_SCORE_COLORS.get(color_scheme, _TYPICAL_SCORE_COLORS["light"])
+
+
 def apply_typical_score_colors(figure: go.Figure, color_scheme: str) -> go.Figure:
     """Color the typical score's line and bands for a color scheme, in place.
 
@@ -1136,7 +1141,7 @@ def apply_typical_score_colors(figure: go.Figure, color_scheme: str) -> go.Figur
     stroke and the bars that mark Score vs Time's only value are recolored
     too.
     """
-    colors = _TYPICAL_SCORE_COLORS.get(color_scheme, _TYPICAL_SCORE_COLORS["light"])
+    colors = typical_score_colors(color_scheme)
     line_color = colors[TYPICAL_SCORE_TRACE_NAME]
     figure.update_traces(
         line={"color": line_color}, selector={"name": TYPICAL_SCORE_TRACE_NAME}

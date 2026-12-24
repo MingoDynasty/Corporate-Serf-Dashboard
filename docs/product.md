@@ -414,6 +414,19 @@ the same form as the finished ones under it.
   hatch. *Problem solved:* trust — a rank display that lags your own PB for
   a week undermines the whole feature.
 
+- **Leaderboards page** (PR #498; design in #496). For any scenario whose
+  leaderboard the app knows, the page shows the accuracy and the sensitivity its
+  top 100 players set their scores with, as two charts with the median and the
+  middle ranges written on them, and a table. It names no player and needs no
+  KovaaK's username. What the accuracy says depends on the scenario: on tracking it
+  is nearly the score itself, and on one-hit clicking the width of the range is the
+  useful part, since quite different accuracies reach the top. *Problem solved:*
+  the app could say where a player stands on a scenario, but not what good play on
+  it looks like. Whether to push for accuracy, and what sensitivity the best
+  players use, meant scripts against KovaaK's API or watching videos. It is a
+  reference and not a target: it doesn't compare the player's own runs, and says
+  nothing yet about speed.
+
 ### Planning: what should I train
 
 - **Typical score on the scenario table** (PR #414; design in #408). Each
@@ -577,8 +590,9 @@ the same form as the finished ones under it.
   takes one code paste, not hand-building a scenario list. Lives on the
   playlist management surface, where the imported playlist lands as a new
   visible row; a duplicate-code refusal whose playlist is hidden points the
-  user at the Show hidden switch and the row's eye icon. The only part of the
-  app that requires an internet connection besides position lookups.
+  user at the Show hidden switch and the row's eye icon. Besides position
+  lookups and Leaderboards, the only part of the app that requires an internet
+  connection.
 - **Playlist delete & superseded-copy cleanup** (Playlists overview page, PR
   #98). A per-row Delete on user playlists removes the `data/playlists/` file
   after confirmation (bundled benchmarks offer Hide instead — a share-code

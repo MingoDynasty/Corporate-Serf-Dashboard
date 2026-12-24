@@ -6,7 +6,7 @@ else on the board. Placements are cached for a week and re-checked
 automatically after a new personal best, so the display stays current
 without hammering the API. When KovaaK's is slow or unavailable the app
 keeps showing the best data it already has rather than erroring, and with
-no username configured it makes no network calls at all. During normal play
+no username configured it looks no position up. During normal play
 the leaderboard line explains its own state beside the value instead of
 popping up a notification, and only two things still interrupt: a Refresh the player
 clicked, and a Steam ID that disagrees with the account KovaaK's found, said
@@ -59,12 +59,14 @@ benchmark tier) — see the
   the fetch succeeded. A render nothing triggered — the duplicate-output fire
   Dash can make on page load — renders the value without spending the
   session's one toast.
-- An empty `kovaaks_username` keeps the app fully offline: the rank service
-  short-circuits before any network call
-  ([2026-08-01](../decision_log/2026/2026-08-01-no-username-stays-fully-offline--user-independent-totals-rejected.md)).
+- With an empty `kovaaks_username` the app looks up no position, percentile or
+  player total: the rank service short-circuits before any network call. The
+  app then makes no request on its own, and contacts KovaaK's only when the
+  player asks it to
+  ([2026-12-23](../decision_log/2026/2026-12-23-without-a-username-the-app-contacts-kovaaks-only-when-asked.md)).
   Two paths reach it: never configuring a username, and declining the offer.
   The landing page's setup card writes the key empty through
-  `settings_service.decline_identity`, so the fully-offline state is one a
+  `settings_service.decline_identity`, so that state is one a
   user can choose deliberately and permanently without opening the Settings
   page at all. While the key is absent that card is also what says the rank
   features exist — it offers the account, and the in-place statements below

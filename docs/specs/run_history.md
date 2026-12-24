@@ -27,7 +27,7 @@ of scope here, apart from its chart toolbar, noted under The chart.
 - The page is registered at `/run-history`
   ([2026-10-12][address]). Its name is "Run History": the navbar link, the
   page `name`, and the browser-tab title ([2026-10-12][name]).
-- The navbar reads Home, Run History, Playlists, Settings. Its Run History
+- The navbar reads Home, Run History, Playlists, Leaderboards, Settings. Its Run History
   link leads to the page with no parameters, where a reload changes nothing.
   The header title leads to [Home](home.md), not to this page
   ([2026-10-12][address]).

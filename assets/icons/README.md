@@ -13,6 +13,7 @@ The SVGs were copied from Iconify icon records for these collections:
 | `ion` | Ionicons | [MIT](https://github.com/ionic-team/ionicons/blob/main/LICENSE) |
 | `logos` | SVG Logos | [CC0](https://github.com/gilbarbara/logos/blob/main/LICENSE.txt) |
 | `material-symbols` | Material Symbols | [Apache 2.0](https://github.com/google/material-design-icons/blob/master/LICENSE) |
+| `ph` | Phosphor Icons | [MIT](https://github.com/phosphor-icons/core/blob/main/LICENSE) |
 | `radix-icons` | Radix Icons | [MIT](https://github.com/radix-ui/icons/blob/master/LICENSE) |
 
 When adding icons, vendor only the specific SVGs the app uses and confirm the

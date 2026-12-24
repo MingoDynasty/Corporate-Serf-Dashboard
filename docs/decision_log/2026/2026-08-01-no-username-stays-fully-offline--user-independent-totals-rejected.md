@@ -1,12 +1,19 @@
 # 2026-08-01: No Username Stays Fully Offline — User-Independent Totals Rejected
 
-Status: Rejected
+Status: Rejected. Superseded in part, 2026-12-23, by
+[Without A Username, The App Contacts KovaaK's Only When Asked](2026-12-23-without-a-username-the-app-contacts-kovaaks-only-when-asked.md)
 
 Decision: an empty `kovaaks_username` keeps its documented meaning — the app
 runs fully offline and no leaderboard feature makes network calls. The
 proposal to resolve leaderboard IDs and show Total Players without a
 configured username (PR #166, split out of the leaderboard-ID seeding
 proposal) was reviewed independently twice and closed as not planned.
+
+**Superseded in part (2026-12-23).** The rule that no leaderboard feature makes
+network calls without a username is replaced: the app then makes no request on its
+own, and contacts KovaaK's only when the player asks it to, which the
+Leaderboards page lets them do. The rejection stands. Player totals are still not
+fetched by themselves when a playlist opens.
 
 Why:
 

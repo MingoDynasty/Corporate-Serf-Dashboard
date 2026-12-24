@@ -362,10 +362,22 @@ longest ago ([playlists.md](specs/playlists.md#the-overview)).
 
 ## Leaderboard standing
 
+### Leaderboards
+
+The page that shows the accuracy and sensitivity a scenario's top players set
+their scores with: the first 100 entries on its global KovaaK's leaderboard, or
+all of them when there are fewer. It isn't about the player's own runs, and the
+player needn't have played the scenario
+([leaderboards.md](specs/leaderboards.md)).
+
+- In code: `leaderboards`.
+
 ### Position
 
-The player's placement on a scenario's global KovaaK's leaderboard, such as
-11,290 of 63,892. A player with no leaderboard entry is Unranked, KovaaK's own
+A player's placement on a scenario's global KovaaK's leaderboard, such as
+11,290 of 63,892. It is the player's own everywhere in the app but on
+Leaderboards, whose table gives each listed player's and doesn't show the
+player's own. A player with no leaderboard entry is Unranked, KovaaK's own
 word
 ([2026-07-06](decision_log/2026/2026-07-06-one-word-per-concept-in-leaderboard-verbiage.md)).
 How it is fetched and cached is in [scenario_rank.md](specs/scenario_rank.md).
@@ -412,13 +424,14 @@ from the cache routinely carries no mark
 
 ### Last updated
 
-When the app last stored a read of the player's position from KovaaK's
-leaderboard
-([2026-10-04](decision_log/2026/2026-10-04-the-position-value-says-when-it-was-last-updated.md)).
-Where it appears is in [scenario_rank.md](specs/scenario_rank.md#caching).
+When the app last stored what it is beside: the player's position on Run History
+([2026-10-04](decision_log/2026/2026-10-04-the-position-value-says-when-it-was-last-updated.md)),
+or its copy of the leaderboard on Leaderboards.
+Where it appears is in [scenario_rank.md](specs/scenario_rank.md#caching) and
+[leaderboards.md](specs/leaderboards.md#the-page).
 
 - In code: `fetched_at`.
-- Not when the app last tried: a failed attempt leaves it as it was.
+- Not when the app last tried: a failed attempt leaves it as it was in both.
 - Not when the position last moved: a read that finds the same position still
   counts.
 
@@ -487,8 +500,7 @@ rank, or reach a rank estimated above 100%
 - On screen: the figure beside a rank line in the chart's right margin,
   while the Accuracy targets switch is on.
 - In code: `accuracy_target`; the score at 100% is `full_accuracy_score`.
-- Not the accuracy guideline on the [roadmap](roadmap.md), which is the
-  accuracy top leaderboard players reach.
+- Not the accuracy top players reach, which [Leaderboards](#leaderboards) shows.
 
 ## Scores and notifications
 
@@ -571,17 +583,18 @@ is unknown ([run_history.md](specs/run_history.md#what-it-shows)).
 
 ### Middle 50%
 
-The range the middle half of the runs behind a typical score fell in: from the
-first quartile to the third, P25 to P75. Run History draws it as a band around
-the typical score while its switch is on.
+The range the middle half of a set of known values falls in: from the first
+quartile to the third, P25 to P75. On Run History the values are the scores of the
+runs behind a typical score, and it is a band around the typical score while its
+switch is on. On Leaderboards they are one figure of the top players.
 
 - On screen: `Middle 50%`.
 
 ### Middle 80%
 
-The range the middle 80% of the runs behind a typical score fell in: from the
-10th percentile to the 90th, P10 to P90. Run History draws it as a lighter band
-while its switch is on.
+The range the middle 80% of a set of known values falls in: from the 10th
+percentile to the 90th, P10 to P90. It has the same two uses as the middle 50%, and
+is the lighter band in both.
 
 - On screen: `Middle 80%`.
 

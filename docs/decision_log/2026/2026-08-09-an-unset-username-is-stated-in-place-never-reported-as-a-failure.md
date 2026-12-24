@@ -86,6 +86,11 @@ now read "Positions unavailable. Set your KovaaK's username in Settings.",
 with the period outside the link, and "N/A · set your KovaaK's username in
 Settings". The ruling is unchanged. See [App Copy Follows One Set Of Rules, And The Em Dash Is Gated Out](2026-09-14-app-copy-follows-one-set-of-rules-and-the-em-dash-is-gated-out.md).
 
+**A passing statement replaced (2026-12-23).** The summary says that without a
+username the app never contacts KovaaK's at all. It still never does on its own,
+but it does when the player asks it to. The ruling is unchanged. See
+[Without A Username, The App Contacts KovaaK's Only When Asked](2026-12-23-without-a-username-the-app-contacts-kovaaks-only-when-asked.md).
+
 Provenance: distilled from `docs/unset_username_position_feedback_proposal.md`
 (four decisions ratified 2026-08-09), committed and then deleted in the
 shipping PR — git history holds the full text.

@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
 from statistics import median, quantiles
+from typing import NamedTuple
 
 from source.kovaaks.data_models import RunData
 from source.kovaaks.play_sessions import PlaySession, in_play_order
@@ -25,6 +26,29 @@ TYPICAL_SCORE_RECENT_AGE = timedelta(days=30)
 TOO_FEW_RUNS_TEXT = "Too few runs"
 # What a screen reader hears where a clock marks a value that isn't recent.
 NOT_RECENT_TEXT = "Not recent"
+
+
+class Spread(NamedTuple):
+    """A set of values' median and the limits of its middle 50% and middle 80%."""
+
+    median: float
+    p25: float
+    p75: float
+    p10: float
+    p90: float
+
+
+def spread(values: Sequence[Decimal]) -> Spread:
+    """Work out the spread of ``values``, which can't be empty."""
+    quartiles = quantiles(values, n=4, method="inclusive")
+    deciles = quantiles(values, n=10, method="inclusive")
+    return Spread(
+        median=float(median(values)),
+        p25=float(quartiles[0]),
+        p75=float(quartiles[-1]),
+        p10=float(deciles[0]),
+        p90=float(deciles[-1]),
+    )
 
 
 @dataclass(frozen=True)
@@ -115,12 +139,7 @@ def build_typical_scores(
         )
         middle = p25 = p75 = p10 = p90 = None
         if known:
-            scores = ordered_scores[start:end]
-            middle = float(median(scores))
-            quartiles = quantiles(scores, n=4, method="inclusive")
-            p25, p75 = float(quartiles[0]), float(quartiles[-1])
-            deciles = quantiles(scores, n=10, method="inclusive")
-            p10, p90 = float(deciles[0]), float(deciles[-1])
+            middle, p25, p75, p10, p90 = spread(ordered_scores[start:end])
         values.append(TypicalScore(window, session_ids, middle, p25, p75, p10, p90))
     return values
 

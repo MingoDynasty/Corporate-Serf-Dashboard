@@ -40,7 +40,7 @@ Everything else you might want to change lives on the dashboard's own
 **Settings** page: where your KovaaK's stats live, and who you are on the
 leaderboards. The stats folder is usually filled in for you on the first start
 — the dashboard finds it through Steam — so the page is mostly there for the
-cases it could not, and for turning the leaderboard features on. If you have
+cases it could not, and for turning position lookups on. If you have
 KovaaK's in more than one Steam library, the stats folder box suggests each one
 it found, so picking the right copy is a click rather than a hunt through
 Explorer. For the username and Steam ID, **Detect my accounts** checks the
@@ -77,8 +77,9 @@ can write it by hand instead:
   Home and on the Run History page. Left empty on purpose, it stays empty: the
   startup
   detection only fills the value in when it has never been set.
-- `kovaaks_username` — enables the leaderboard position and percentile features;
-  leave it out to run fully offline. `steam_id` is optional and makes player
+- `kovaaks_username` — enables the leaderboard position and percentile features.
+  Leave it out and the dashboard makes no network requests on its own; see
+  [What it talks to](#what-it-talks-to). `steam_id` is optional and makes player
   matching exact when usernames are ambiguous.
 
 Edit this file only while the dashboard is stopped — it is read once per run.
@@ -461,6 +462,30 @@ scenario's leaderboard. Double-click the number to select it. A playlist you
 imported has no benchmark ID and reads N/A, and so does a scenario whose
 leaderboard the app hasn't looked up yet.
 
+## Leaderboards
+
+Leaderboards shows what good play on a scenario looks like: the accuracy and the
+sensitivity its top 100 players set their scores with. Pick any scenario in the
+**Scenario** dropdown, played or not, by typing part of its name. It works
+without a KovaaK's username.
+
+- **The charts** count players. The line marks the median, and the two gray bands
+  mark the middle 50% and the middle 80%, with their limits written at the edges.
+  Hover a bar for its range and its count.
+- **What accuracy tells you depends on the scenario.** On tracking it's nearly the
+  score itself, so the chart shows how far the top is. On one-hit clicking, players
+  with quite different accuracies reach the top, so a wide band means there is more
+  than one way to play it.
+- **"known for 73 of 100 players"** under a chart means that KovaaK's has no usable
+  value for the rest. The table shows those as `N/A`.
+- **The line beside the dropdown** says out of how many players, and how old the
+  copy is. The app keeps a copy for a week. **Refresh** fetches a new one.
+- **On a small leaderboard** the top 100 is most of its players, so read it as the
+  field and not as the best of it.
+- **A scenario that isn't in the list** is one whose leaderboard the app doesn't
+  know yet. It knows the bundled benchmarks' scenarios. With a username set, it
+  also learns the ones you've played.
+
 ## Troubleshooting
 
 Each entry starts with what you see. The logs are the last one.
@@ -477,11 +502,12 @@ Settings: on Windows the stats folder box suggests each Steam library it found, 
 normally `<Steam library>\steamapps\common\FPSAimTrainer\FPSAimTrainer\stats`. Save, and
 restart the dashboard when the page says so.
 
-**Position shows "set your KovaaK's username in Settings" instead of a number.** Leaderboard
-features are off until the dashboard knows who you are. On the Settings page, **Detect my
+**Position shows "set your KovaaK's username in Settings" instead of a number.** Position
+lookups are off until the dashboard knows who you are. On the Settings page, **Detect my
 accounts** fills in the account it can prove is yours, or lists what it found for you to pick
 from; on macOS and Linux it is turned off, so type your username in. Then press Save. Leaving
-the username empty is a supported choice — the dashboard then runs fully offline.
+the username empty is a supported choice: the dashboard then contacts KovaaK's only when you
+ask it to, and the [Leaderboards](#leaderboards) page works without one.
 
 **The console keeps printing "Still starting Corporate Serf Dashboard ... N seconds elapsed."**
 The first start reads every run file in your stats folder before the page can open, and a large
@@ -525,6 +551,7 @@ reaches, and what makes it reach them:
 | Every launch from the shortcut, unless the install is pinned | Asks whether a newer release exists | GitHub |
 | Installing or updating | Asks which release is the latest, unless the installer was handed a tag; downloads the release zip, and, when they are not already present, uv, a Python build, and the app's packages | GitHub, Astral, PyPI |
 | While running, only with a KovaaK's username set | Looks up your leaderboard position, percentile, and the player total; slowly fills the playlist percentile cache in the background (`percentile_warmup_enabled` in `config.toml` turns that off) | KovaaK's |
+| You pick a scenario on Leaderboards, unless the app has a copy from the last week, or press **Refresh** there | Fetches the first 100 entries of that scenario's leaderboard, with or without a username. Opening the page fetches nothing | KovaaK's |
 | You click **Detect my accounts** (Settings) or **Import** (Playlists) | Checks the Steam accounts on this machine against KovaaK's; fetches a playlist by share code, asking Evxl when KovaaK's has no record of it | KovaaK's, Evxl |
 | You click **Share chart...** on a chart's toolbar and confirm | Uploads that chart, including the run data drawn in it, to create a sharing link | Plotly |
 
@@ -534,7 +561,8 @@ hosts change: a release download redirects to GitHub's asset storage, and packag
 downloads follow their own infrastructure. Allowing those names alone will not keep installs and
 updates working.
 
-With no KovaaK's username set, the running app makes no network requests on its own. Requests to
+With no KovaaK's username set, the running app makes no network requests on its own. A username
+you clear in Settings stays in use until the app restarts. Requests to
 KovaaK's identify themselves with the app's name, its version, and this repository's address.
 The GitHub, Discord, Evxl, and **Report a bug** links in the app open in your browser; the app
 itself does not contact those sites, and the Evxl logo on its link is a file the app ships. The

@@ -34,6 +34,8 @@ are sample data. Open an image for full-resolution detail.
   scenario best.
 - **Leaderboard standing**: your global position and percentile per scenario, refreshed after a new
   personal best.
+- **Leaderboards**: the accuracy and the sensitivity of any scenario's top 100 players, as charts
+  and a table, with no KovaaK's username needed.
 - **Playlist scenarios table**: every scenario in a playlist with position, percentile, and
   personal-best stats, plus each benchmark's categories and ranks; sort by percentile or by the gap
   to the next rank to pick what to train.
@@ -112,7 +114,8 @@ Remove-Item "$env:TEMP\csd-install-*.ps1"
 The dashboard does not collect or send usage or crash analytics. Your runs, settings, and
 caches stay on your PC unless you share a chart yourself. Three things reach the network:
 installing and updating it, leaderboard lookups once a KovaaK's username is set, and the
-actions you click (detecting your accounts, importing a playlist, sharing a chart).
+actions you click (detecting your accounts, importing a playlist, picking a scenario on
+Leaderboards, sharing a chart).
 [What it talks to](docs/user_guide.md#what-it-talks-to) in the user guide lists every service
 and what makes the app reach it.
 

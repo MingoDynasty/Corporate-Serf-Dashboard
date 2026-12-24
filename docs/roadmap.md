@@ -28,6 +28,13 @@ leave this file entirely. Their user-facing rationale lives in
 [`architecture.md`](./architecture.md), and git history holds the full
 sequence.
 
+- **Leaderboards** — a page that shows the accuracy and the sensitivity a
+  scenario's top 100 players set their scores with, as two charts and a table,
+  such as a median accuracy of 77.3% with the middle half between 74.8% and
+  79.5%. It covers any scenario whose leaderboard the app knows, played or not,
+  and works without a KovaaK's username: the app contacts KovaaK's only when the
+  player picks a scenario or presses Refresh. (PR #498; design in #496) Design
+  rationale distilled into [`decision_log/`](./decision_log/README.md).
 - **Fit to most runs** — a switch in Chart options, off to start, leaves up
   to the lowest 1% of a chart's runs below the view when that narrows the
   range of scores shown by at least 15%. The PB, the typical score's bands and
@@ -60,14 +67,6 @@ sequence.
   once at least 5 runs since the scenario's last update agree; a chart with
   none says why. (PR #452; design in #449) Design rationale distilled into
   [`decision_log/`](./decision_log/README.md).
-- **Run History's score cards** — the latest-run card measures the run
-  against the typical score as it stood when the session began, such as
-  3.6% above typical at session start, before its percentage of the PB,
-  with a clock when that value was old. It no longer repeats the scenario's
-  name, its session details share one line, and it ends with the run's
-  cm/360 and accuracy as the PB card does. The three score cards line up
-  from the top. (PRs #431 and #434; design in #430) Design rationale
-  distilled into [`decision_log/`](./decision_log/README.md).
 
 ---
 
@@ -129,9 +128,6 @@ next.
   ([research](./research/kovaaks_analytics_log_restarts.md#since-kovaaks-3912)),
   so this waits for another source. A local archive outside the app holds the
   maintainer's logs from before that.
-- **Accuracy guideline** — the accuracy the top leaderboard players land at on
-  a scenario, as a reference for what good play looks like rather than a
-  target.
 
 ---
 

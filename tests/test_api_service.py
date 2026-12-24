@@ -45,6 +45,7 @@ class FakeResponse:
         self.headers = headers or {}
         self.reason = reason
         self.url = url
+        self.history = []
 
     def raise_for_status(self):
         if self.status_code >= 400:
@@ -1016,6 +1017,7 @@ def test_make_cache_creates_leaderboard_mapping_file(monkeypatch):
     assert (TEST_CACHE_DIR / "user_scenario_total_play").is_dir()
     assert (TEST_CACHE_DIR / "leaderboard" / "user_rank").is_dir()
     assert (TEST_CACHE_DIR / "leaderboard" / "totals").is_dir()
+    assert (TEST_CACHE_DIR / "leaderboard" / "top_players").is_dir()
     shutil.rmtree(TEST_CACHE_DIR, ignore_errors=True)
 
 
@@ -2069,10 +2071,8 @@ def test_get_scenario_rank_info_logs_total_request_failure_without_traceback(
     assert rank_info.rank == 11266
     assert rank_info.total_players is None
     assert len(matching_records) == 1
-    assert (
-        "503 Server Error: Service Unavailable for url:"
-        in matching_records[0].getMessage()
-    )
+    assert "HTTP 503 for https://kovaaks.com/" in matching_records[0].getMessage()
+    assert "Service Unavailable" not in matching_records[0].getMessage()
     assert matching_records[0].exc_info is None
     shutil.rmtree(TEST_CACHE_DIR, ignore_errors=True)
 
@@ -2683,6 +2683,31 @@ def test_fetch_scenario_rank_prefers_exact_steam_id(monkeypatch):
     assert rank_info.score == 200
     assert rank_info.matched_steam_id == "right-steam-id"
     assert rank_info.warning_message is None
+
+
+@pytest.mark.parametrize("odd", [False, True, "n/a", [1]])
+def test_a_position_is_found_beside_a_figure_that_is_not_a_number(monkeypatch, odd):
+    body = {
+        "page": 0,
+        "max": 50,
+        "total": 2,
+        "data": [
+            {
+                "steamId": "right-steam-id",
+                "score": 200,
+                "rank": 2,
+                "attributes": {"accuracyDamage": odd, "cm360": odd},
+            }
+        ],
+    }
+    monkeypatch.setattr(
+        api_service, "_get_with_retry", lambda *_args, **_kwargs: FakeResponse(body)
+    )
+
+    rank_info = api_service.fetch_scenario_rank(98330, "MingoDynasty", "right-steam-id")
+
+    assert rank_info.status == ScenarioRankStatus.RANKED
+    assert rank_info.rank == 2
 
 
 def test_fetch_scenario_rank_records_matched_steam_id_for_username_fallback(

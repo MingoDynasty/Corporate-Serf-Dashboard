@@ -45,6 +45,7 @@ from source.kovaaks.data_service import (
 from source.kovaaks.percentile_warmup_service import (
     start_percentile_warmup_worker,
 )
+from source.kovaaks.request_logging import strip_unparsed_headers
 from source.kovaaks.time_scored_service import index_performance_files
 from source.my_watchdog.file_watchdog import NewFileHandler
 from source.utilities.build_info import get_build_info
@@ -101,6 +102,7 @@ def configure_logging() -> None:
     # transport chatter duplicated them -- 2,641 lines, ~16% of a sampled
     # debug.log. INFO keeps urllib3's warnings (its own retries, pool issues).
     logging.getLogger("urllib3").setLevel(logging.INFO)
+    logging.getLogger("urllib3.connection").addFilter(strip_unparsed_headers)
 
 
 configure_logging()
@@ -122,10 +124,10 @@ def _log_startup_error(message: str) -> None:
 
 
 def log_rank_lookup_availability() -> None:
-    """Note once, at startup, that leaderboard lookups are off for lack of a name.
+    """Note once, at startup, that position lookups are off for lack of a name.
 
-    An unset username is a supported state -- the app runs fully offline -- so
-    it is reported once here rather than per lookup. Run History's Position
+    An unset username is a supported state -- the app then makes no network
+    request on its own -- so it is reported once here rather than per lookup. Run History's Position
     field carries the user-facing half, with a link to the settings page.
 
     Reads the store rather than ``get_identity``: this is a report on what is

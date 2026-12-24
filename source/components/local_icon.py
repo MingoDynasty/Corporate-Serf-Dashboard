@@ -61,6 +61,7 @@ ICONS: dict[str, IconAsset] = {
         24,
         24,
     ),
+    "ph:ranking-fill": IconAsset("ph-ranking-fill.svg", 256, 256),
     "radix-icons:moon": IconAsset("radix-icons-moon.svg", 15, 15),
     "radix-icons:sun": IconAsset("radix-icons-sun.svg", 15, 15),
 }

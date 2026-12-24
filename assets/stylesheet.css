@@ -2284,6 +2284,7 @@ a.playlist-scenarios-evxl-link {
     flex-shrink: 0;
 }
 
+.leaderboards-table.ag-theme-quartz,
 .playlist-scenarios-grid.ag-theme-quartz,
 .playlist-overview-grid.ag-theme-quartz,
 .run-history-list-grid.ag-theme-quartz {
@@ -2299,6 +2300,7 @@ a.playlist-scenarios-evxl-link {
     --ag-wrapper-border-radius: var(--mantine-radius-sm);
 }
 
+.leaderboards-table .ag-header-cell-text,
 .playlist-scenarios-grid .ag-header-cell-text,
 .playlist-overview-grid .ag-header-cell-text {
     font-weight: bold;
@@ -2426,6 +2428,7 @@ a.playlist-scenarios-evxl-link {
     color: var(--mantine-color-dark-0);
 }
 
+:root[data-mantine-color-scheme="dark"] .leaderboards-table.ag-theme-quartz,
 :root[data-mantine-color-scheme="dark"] .playlist-scenarios-grid.ag-theme-quartz,
 :root[data-mantine-color-scheme="dark"] .playlist-overview-grid.ag-theme-quartz,
 :root[data-mantine-color-scheme="dark"] .run-history-list-grid.ag-theme-quartz {
@@ -2437,6 +2440,123 @@ a.playlist-scenarios-evxl-link {
     --ag-odd-row-background-color: var(--mantine-color-dark-6);
     --ag-row-hover-color: var(--mantine-color-dark-5);
     --ag-selected-row-background-color: var(--mantine-color-blue-9);
+}
+
+/* The Leaderboards page fills the viewport below the header, as Run History
+   does, and is the box its own column rules measure. */
+.leaderboards-page {
+    container: leaderboards-page / inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-md);
+    height: calc(
+        100dvh
+        - var(--app-shell-header-offset, 0rem)
+        - 2 * var(--app-shell-padding, 0rem)
+    );
+}
+
+.leaderboards-top-row {
+    align-items: flex-end;
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+}
+
+.leaderboards-scenario {
+    flex: 0 1 420px;
+    min-width: 0;
+}
+
+/* The line and Refresh, centered on the dropdown's 36px input. */
+.leaderboards-meta {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--mantine-spacing-xs);
+    min-height: 36px;
+}
+
+.leaderboards-line {
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+}
+
+/* As a block, dmc's box round the button would be a line taller than it. */
+.leaderboards-refresh-target {
+    display: flex;
+}
+
+/* The page's class names the one part that shows, and the others stay
+   mounted. While a pick loads, the line for the scenario before it keeps its
+   room, so Refresh doesn't move and move back. */
+.leaderboards-loading-text,
+.leaderboards-message,
+.leaderboards-columns {
+    display: none;
+}
+
+.leaderboards-loading > .leaderboards-loading-text,
+.leaderboards-shows-message > .leaderboards-message {
+    display: block;
+    padding: 20vh var(--mantine-spacing-md) 0;
+    text-align: center;
+}
+
+.leaderboards-loading .leaderboards-line {
+    visibility: hidden;
+}
+
+/* The two charts and the table. In a chart narrower than about 400px the
+   legend wraps onto the numbers' rows, so the table goes under the charts
+   before that, and then one chart under the other. */
+.leaderboards-shows-charts > .leaderboards-columns {
+    display: grid;
+    flex: 1 0 24rem;
+    gap: var(--mantine-spacing-md);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 460px;
+    grid-template-rows: minmax(0, 1fr);
+}
+
+/* AG Grid's own 16px would cut the Accuracy header short. */
+.leaderboards-table.ag-theme-quartz {
+    --ag-cell-horizontal-padding: 12px;
+}
+
+/* Clipped for the reason the Run History graph is: plotly redraws a moment
+   after the box has changed. */
+.leaderboards-chart,
+.leaderboards-table-box {
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.leaderboards-graph {
+    height: 100%;
+}
+
+@container leaderboards-page (max-width: 1300px) {
+    .leaderboards-shows-charts > .leaderboards-columns {
+        flex: 0 0 auto;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: 28rem 28rem;
+        /* The page scrolls here, and the shell's own padding ends where the
+           page's fixed height does. */
+        padding-bottom: var(--mantine-spacing-md);
+    }
+
+    .leaderboards-table-box {
+        grid-column: 1 / -1;
+    }
+}
+
+@container leaderboards-page (max-width: 820px) {
+    .leaderboards-shows-charts > .leaderboards-columns {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 26rem 26rem 28rem;
+    }
 }
 
 /* Explicit progressive-fill state: values can legitimately be null after a

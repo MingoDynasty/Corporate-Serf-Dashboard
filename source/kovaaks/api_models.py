@@ -4,8 +4,22 @@ Pydantic models for Kovaak's API responses.
 
 import datetime
 from enum import StrEnum
+from typing import Annotated, Any
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, Field, field_validator
+from pydantic_core import PydanticCustomError
+
+
+def _refuse_boolean(value: Any) -> Any:
+    if isinstance(value, bool):
+        raise PydanticCustomError("boolean_not_number", "Input should be a number")
+    return value
+
+
+# Pydantic reads a JSON true or false as 1 or 0, which passes for a real count
+# or score.
+WholeNumber = Annotated[int, BeforeValidator(_refuse_boolean)]
+Number = Annotated[float, BeforeValidator(_refuse_boolean)]
 
 
 class Scenario(BaseModel):
@@ -139,20 +153,31 @@ class Attributes(BaseModel):
     sensScale: str | None = None
     pauseCount: int | None = None
     pauseDuration: int | None = None
-    accuracyDamage: int | None = None
+    # Whole on every entry seen, and documented nowhere. An ``int`` would refuse
+    # the whole response over one fraction, and with it the player's position.
+    accuracyDamage: float | None = None
     challengeStart: str | None = None
     # modelOverrides: ModelOverrides
     # sensRandomizer: None
     scenarioVersion: str | None = None
     # clientBuildVersion: str
 
+    @field_validator("accuracyDamage", "cm360", mode="before")
+    @classmethod
+    def _unknown_unless_a_number(cls, value: Any) -> int | float | None:
+        """Read anything but a JSON number as unknown.
+
+        One odd figure then costs only itself, not every entry beside it.
+        """
+        return value if type(value) in (int, float) else None
+
 
 class RankingPlayer(BaseModel):
     """Represent one player entry on a scenario leaderboard."""
 
     steamId: str
-    score: float
-    rank: int
+    score: Number
+    rank: WholeNumber
     steamAccountName: str | None = None
     webappUsername: str | None = None
     kovaaksPlusActive: bool | None = None
@@ -165,7 +190,7 @@ class LeaderboardAPIResponse(BaseModel):
 
     page: int
     max: int
-    total: int
+    total: WholeNumber
     data: list[RankingPlayer]
 
 
