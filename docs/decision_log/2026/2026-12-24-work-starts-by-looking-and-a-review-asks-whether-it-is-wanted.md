@@ -3,12 +3,12 @@
 Status: Accepted
 
 Sixteen of twenty-four queued pull requests were closed unmerged in December,
-each already finished and reviewed before anyone had asked whether it was
-wanted. Work now starts with the cheapest thing that can answer that question,
-and nothing is prepared for shipping until the maintainer has said they want
-it and what for. A pull request then opens with why it is wanted, and its
-reviewer checks that before checking the code. The depth of the design, the
-record and the review is matched to what a mistake would cost.
+after work had gone into building and reviewing them while the decision to
+ship was still open. Work now starts with the cheapest thing that can answer
+the open question, and nothing is prepared for shipping until the maintainer
+has said they want it and what for. A pull request then opens with why it is
+wanted, and its reviewer checks that before checking the code. The depth of
+the design, the record and the review is matched to what a mistake would cost.
 
 Decision: three rules, ruled by the maintainer on 2026-12-24. The author's
 half is in [AGENTS.md](../../../AGENTS.md#workflow), under Workflow and
@@ -30,15 +30,14 @@ What was measured (#459 to #482, counted on 2026-12-23): 8 merged and 16
 closed. The 16 added 7,886 lines, 1,476 of them app code, and drew 27 signed
 reviews. They began as requests to see something built (5), proposals reviewed
 before the maintainer had seen a mockup (3), audit findings and the fixes they
-bred (6) and Backlog items (2). The 13 pull requests opened while the queue
-was being cleared, with the maintainer present, all merged. Proportion has its
-own example: #493 removed two CSS limits with 7 lines of app code, a 101-line
-decision entry and two reviews.
+bred (6) and Backlog items (2). All 13 pull requests in the comparison group
+(#483 to #495), which were shaped with the maintainer present, merged.
+Proportion has its own example: #493 removed two CSS limits with 7 lines of
+app code, a 101-line decision entry and two reviews.
 
 What stays as it was: a proposal is still how the other agents' opinions are
 gathered, the direction checkpoint after the first review wave still runs, and
-the maintainer still ratifies the finished proposal. Something the maintainer
-asked for directly, with its purpose, still goes straight to a pull request.
+the maintainer still ratifies the finished proposal.
 
 Considered and not adopted: keeping proposals for what is hard to undo
 (withdrawn, since the median merged proposal takes 17 hours from open to
