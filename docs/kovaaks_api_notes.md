@@ -92,8 +92,10 @@ Important behavior:
 - If `steamId` does not match but exact `webappUsername` does, keep the username match and surface a warning.
 - Current score/rank should come from this endpoint, not `total-play`.
 
-Observed, not yet relied on:
+Fields the Leaderboards page relies on, read from the first 100 entries with
+no `usernameSearch`:
 
+- top-level `total`, as the leaderboard's player count.
 - `data[].attributes.accuracyDamage` is the run's hit accuracy, hits over
   shots, as a percentage times 1,000, truncated: 107 hits of 130 shots
   (82.3077%) is stored as `82307`, which the game shows as `82.31` in the
@@ -105,6 +107,26 @@ Observed, not yet relied on:
   full possible damage. None was chosen for a known headshot multiplier,
   falloff or splash damage
   ([decision log](decision_log/2026/2026-10-18-pb-accuracy-shows-hit-accuracy-as-the-game-does.md)).
+  It was present, above zero and no more than 100% on all 11,596 entries of 119
+  leaderboards on 2026-12-23. KovaaK's doesn't document it.
+- `data[].attributes.cm360` is the run's sensitivity in cm/360. For players who
+  set theirs in cm/360 it equals the value they set, on all 3,051 such entries of
+  39 leaderboards. It is absent or 0 on 2.4% of those leaderboards' entries and
+  8.5% of 80 others', most often on the Quake/Source scale. Some values can't be
+  real, such as 0.4 at position 6 on one leaderboard: of 10,844 values above 0,
+  160 were under 5.
+
+What the response looked like on those 119 leaderboards, 2026-12-22 and
+2026-12-23:
+
+- 100 entries, or all of them on a smaller leaderboard, every time.
+- About 78 KB, in a median of 0.2 seconds and 2.3 at worst.
+
+Observed, not relied on:
+
+- `data[].attributes.scenarioVersion` is the version of the scenario the run was
+  played on. One leaderboard can mix them: on 5 of the 39, the first 100 entries
+  held runs from two versions, with 24, 21, 18, 15 and 1 from the older one.
 
 Failure handling:
 

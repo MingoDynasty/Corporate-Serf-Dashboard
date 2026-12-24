@@ -451,9 +451,11 @@ configuration is owned by [release_and_install.md](release_and_install.md).
   ([2026-09-15](../decision_log/2026/2026-09-15-setup-hints-wear-the-notice-anatomy.md));
   the treatment is specified in
   [home.md](home.md#setup-surfaces).
-- An empty username keeps the app fully offline; the short-circuit is
-  specified in [scenario_rank.md](scenario_rank.md#data-sources-and-identity)
-  ([2026-08-01](../decision_log/2026/2026-08-01-no-username-stays-fully-offline--user-independent-totals-rejected.md)),
+- With an empty username the app makes no network request on its own, and
+  contacts KovaaK's only when the player asks it to
+  ([2026-12-23](../decision_log/2026/2026-12-23-without-a-username-the-app-contacts-kovaaks-only-when-asked.md)).
+  The short-circuit for position lookups is specified in
+  [scenario_rank.md](scenario_rank.md#data-sources-and-identity),
   and how the position surfaces state it is in
   [notifications.md](notifications.md#routing-policy)
   ([2026-08-09](../decision_log/2026/2026-08-09-an-unset-username-is-stated-in-place-never-reported-as-a-failure.md)).

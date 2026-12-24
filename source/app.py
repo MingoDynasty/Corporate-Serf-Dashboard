@@ -122,10 +122,10 @@ def _log_startup_error(message: str) -> None:
 
 
 def log_rank_lookup_availability() -> None:
-    """Note once, at startup, that leaderboard lookups are off for lack of a name.
+    """Note once, at startup, that position lookups are off for lack of a name.
 
-    An unset username is a supported state -- the app runs fully offline -- so
-    it is reported once here rather than per lookup. Run History's Position
+    An unset username is a supported state -- the app then makes no network
+    request on its own -- so it is reported once here rather than per lookup. Run History's Position
     field carries the user-facing half, with a link to the settings page.
 
     Reads the store rather than ``get_identity``: this is a report on what is

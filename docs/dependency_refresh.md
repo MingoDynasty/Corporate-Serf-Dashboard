@@ -226,20 +226,23 @@ compare the two. Run this in the browser console on a page with a chart drawn:
 JSON.stringify(document.querySelector(".js-plotly-plot")._context)
 ```
 
-For plotly, dash-ag-grid or dash-mantine-components bumps, run the
-linked-hover, fitted-view, run viewer and toast interaction browser
-regressions. They exercise Plotly's SVG marker bindings and click events, the
+For dash, plotly, dash-ag-grid or dash-mantine-components bumps, run the
+linked-hover, fitted-view, run viewer, toast interaction and Leaderboards
+browser regressions. They exercise Plotly's SVG marker bindings and click events, the
 private axis fields that hold Plotly's record of a chart's first view, AG Grid's
 mouse and key events, the run viewer's Esc rule around Mantine's Select, Menu and Modal, and
 the toast container's three interaction settings, which the standard gates
 skip. dash-mantine-components 3 gave a Select's input the combobox role, and
-only the run viewer regression saw it.
+only the run viewer regression saw it. The Leaderboards one holds the promise
+that opening the page never contacts KovaaK's, which rests on what Dash calls as
+a page mounts, on its dropping the answer to a call that a later one replaced, and
+on `dash.remount()`.
 The screenshots dependency group installs Playwright; this command uses an
 installed Microsoft Edge browser:
 
 ```powershell
 $env:CSD_HOVER_BROWSER = 'msedge'
-uv run --group screenshots pytest tests/test_run_history_hover_browser.py tests/test_run_history_fit_browser.py tests/test_run_viewer_browser.py tests/test_toast_interactions_browser.py
+uv run --group screenshots pytest tests/test_run_history_hover_browser.py tests/test_run_history_fit_browser.py tests/test_run_viewer_browser.py tests/test_toast_interactions_browser.py tests/test_leaderboards_browser.py
 Remove-Item Env:CSD_HOVER_BROWSER
 ```
 
@@ -249,7 +252,7 @@ run with no browser channel set:
 
 ```powershell
 uv run --group screenshots playwright install chromium
-uv run --group screenshots pytest tests/test_run_history_hover_browser.py tests/test_run_history_fit_browser.py tests/test_run_viewer_browser.py tests/test_toast_interactions_browser.py
+uv run --group screenshots pytest tests/test_run_history_hover_browser.py tests/test_run_history_fit_browser.py tests/test_run_viewer_browser.py tests/test_toast_interactions_browser.py tests/test_leaderboards_browser.py
 ```
 
 A plotly bump also needs one look that no test can take. On Score vs Time,

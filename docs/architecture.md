@@ -210,7 +210,8 @@ state, not a field grafted onto someone else's schema.
 - **Cache layer** — KovaaK's API responses and resolved rank/leaderboard data
   persist as JSON under `data/cache/` (not committed), written atomically and
   read tolerantly. Subtrees include `scenario_leaderboards/`,
-  `user_scenario_total_play/`, `leaderboard/totals/`, `benchmarks/`, and
+  `user_scenario_total_play/`, `leaderboard/totals/`,
+  `leaderboard/top_players/`, `benchmarks/`, and
   per-scenario rank files. TTLs and rationale live in `docs/decision_log/`.
 - **User settings** — `data/settings.json` (not committed) holds the app-owned
   user settings (`config/settings_service.py`): the stats directory and the
@@ -275,6 +276,7 @@ flowchart LR
         RunHistory["run_history.py"]
         Playlists["playlists.py"]
         PlaylistScenarios["playlist_scenarios.py"]
+        LeaderboardsPage["leaderboards.py"]
         Journey["aim_training_journey.py"]
         SettingsPage["settings.py"]
         NotFound["not_found_404.py"]
@@ -321,6 +323,8 @@ flowchart LR
         ScenarioNotes["kovaaks/<br/>scenario_notes_service.py"]
         PlotService["plot/<br/>plot_service.py"]
         ScoreAxisFit["plot/<br/>score_axis_fit.py"]
+        LeaderboardsService["kovaaks/<br/>leaderboards_service.py"]
+        LeaderboardCharts["plot/<br/>leaderboard_charts.py"]
     end
 
     subgraph Infra["Infrastructure"]
@@ -434,6 +438,17 @@ flowchart LR
     PlaylistScenarios --> DataService
     PlaylistScenarios --> PlaylistService
     PlaylistScenarios --> EvxlLinks
+    LeaderboardsPage --> LocalIcon
+    LeaderboardsPage --> ControlName
+    LeaderboardsPage --> ChartOptions
+    LeaderboardsPage --> ScenarioSelection
+    LeaderboardsPage --> ApiService
+    LeaderboardsPage --> LeaderboardsService
+    LeaderboardsPage --> LeaderboardCharts
+    LeaderboardsPage --> PlotService
+    LeaderboardsService --> ApiService
+    LeaderboardCharts --> PlotService
+    LeaderboardCharts --> TypicalScore
     EvxlLinks --> EvxlSnapshot
     ScenarioGroups --> EvxlSnapshot
     DataService --> ScenarioGroups
@@ -845,6 +860,23 @@ flowchart LR
   counting as a click, and a modified click beside a name from navigating
   the current tab
   ([decision log](decision_log/2026/2026-10-12-on-both-playlist-tables-only-the-name-navigates-and-cell-text-can-be-selected.md)).
+- `leaderboards.py` (`/leaderboards`) — the accuracy and sensitivity of a
+  scenario's top 100 players, as two charts and a table. Three steps, each a
+  callback. `_ACT_SCRIPT`, in the browser, turns a change on the page into one
+  `Action`: an open, a pick, a clear or a refresh, numbered. It also shows what
+  the action itself changes, such as `Loading…`. `answer_action`, the one server
+  callback, takes the action as its only input, decides whether to fetch, and
+  answers with everything the page draws, each chart in both color schemes, plus
+  the toast for a failed Refresh. `_SHOW_SCRIPT` draws the answer if its number is
+  still the latest action's. Two more scripts recolor the charts with the theme and
+  reword the line's age. The page's class says which of its parts the stylesheet
+  shows: the message, `Loading…`, or the charts and the table, which stay mounted.
+  `leaderboards-last-scenario` is a browser-local `dcc.Store` holding the last
+  scenario picked, which the script puts in the dropdown on an open; the dropdown
+  has no `persistence`. The layout is returned through `dash.remount()`, so the
+  action's store goes with every visit. Rules in
+  [specs/leaderboards.md](specs/leaderboards.md)
+  ([decision log](decision_log/2026/2026-12-23-a-leaderboards-page-shows-how-a-scenarios-top-100-set-their-scores.md)).
 - `aim_training_journey.py` (`/aim-training-journey`) — cumulative playtime/progress plot.
 - `not_found_404.py` (`/404`, and every address no other page claims) — the
   page Dash Pages draws, with its title, for an address that matches no page:
@@ -1352,6 +1384,16 @@ flowchart LR
   split interactive-activity/network-success timestamps coordinate the
   percentile warmup worker. UI consumes `ScenarioRankInfo` and never calls endpoints directly. See
   `docs/kovaaks_api_notes.md`.
+- `leaderboards_service.py` — the Leaderboards page's data. `fetch_leaderboard`
+  sends one request through `api_service.get_leaderboard_scores` and stores the
+  answer under `leaderboard/top_players/`; `stored_leaderboard` reads it back,
+  however old, and `is_fresh` says whether it still answers a pick. The
+  `Leaderboard` model refuses counts that can't be true, from a response and a
+  copy alike, and `LeaderboardEntry` says which accuracies and sensitivities are
+  known. Requests are numbered so an answer never replaces a later request's. A
+  validation error is logged by field and reason, because its text can quote a
+  player's name. `api_service.get_scenarios_with_leaderboards` lists the scenarios
+  the page offers.
 - `percentile_warmup_service.py` — app-lifetime daemon worker for the
   played/visible percentile cache queue. It owns playlist-completion ordering,
   dequeue-time freshness/dedup, username validation before UNRANKED writes,
@@ -1490,8 +1532,9 @@ flowchart LR
   `typical_score_fade_time` gives a held value's inclusive recency boundary.
   `format_typical_score` applies the window's display precision and half-up
   rounding without changing its statistics, remembering each score's
-  decimal places by score. Nothing reads the store, reads the clock, or
-  persists a value. Rules in
+  decimal places by score. `spread` is the median and both ranges of any
+  values, which the Leaderboards charts share. Nothing reads the store, reads the
+  clock, or persists a value. Rules in
   [specs/typical_score.md](specs/typical_score.md).
 - `accuracy_target.py` — the accuracy targets' pure rule, which the Run
   History chart draws beside its rank lines. `full_accuracy_score` takes a
@@ -1575,6 +1618,13 @@ flowchart LR
   keeps a copy in the layout's `meta` for `assets/homeGraphZoomFit.js`, and
   adds the arrows (`RUNS_BELOW_VIEW_TRACE_NAME`) and the note
   (`RUNS_BELOW_VIEW_NOTE_NAME`). Without one it returns the figure untouched.
+- `plot/leaderboard_charts.py` — the Leaderboards page's two histograms.
+  `accuracy_histogram` and `sensitivity_histogram` are the rules for the bars and
+  the axis, with no plotly. `leaderboard_histogram` draws one for a color scheme:
+  the bars, the two bands and the median's line as shapes that rise over the plot
+  into the rows of numbers, and the numbers as annotations. `describe` words the
+  same figures for a screen reader. The median and the bands come from
+  `typical_score.spread`, and the grays from `plot_service.typical_score_colors`.
 - `plot/score_axis_fit.py` — the rule for a fitted view, a pure function of
   heights with no plotly: which plotted runs may go below the view, whether
   that narrows the range of scores enough, and the range. Its constants are the
@@ -1713,12 +1763,13 @@ flowchart LR
   `window.dashMantineFunctions` when a prop is passed as
   `{"function": "<name>"}`. Holds `allOptions`, the Autocomplete filter that
   keeps every suggestion visible (see the settings page below).
-- `assets/homeGraphResize.js` — keeps the Run History graph drawn at
-  its container's size. Plotly only redraws a responsive graph on window
-  `resize` events, but this graph's box changes without one: its height is
+- `assets/homeGraphResize.js` — keeps the Run History graph and the two
+  Leaderboards charts drawn at their containers' size. Plotly only redraws a responsive graph on window
+  `resize` events, but the Run History graph's box changes without one: its height is
   flex-driven by the rows above it, and the Chart options panel beside
-  it opens and collapses. A document `MutationObserver` finds each
-  `.home-graph` container as Dash mounts it, a `WeakSet` attaches the
+  it opens and collapses. The Leaderboards charts have no box until the page shows
+  them. A document `MutationObserver` finds each
+  `.home-graph` and `.leaderboards-graph` container as Dash mounts it, a `WeakSet` attaches the
   `ResizeObserver` once per element, and each box change calls
   `window.Plotly.Plots.resize` on the plot div. The `window.Plotly` guard is
   load-bearing: dcc injects plotly.js lazily, so until the first graph renders
@@ -1823,7 +1874,7 @@ flowchart LR
   `clearSearchOnFocus` would empty the field. It acts on any input carrying
   the `select-highlight-on-open` class (`SELECT_HIGHLIGHT_ON_OPEN_CLASS` in
   `components/scenario_selection.py`, on both dropdowns of the Run History
-  page). Document-level
+  page and the one on Leaderboards). Document-level
   listeners catch the focus, the press, the edit, and the arrow key that open
   a list, since Mantine reports none of them to Dash, and Mantine's
   `data-expanded` attribute tells an open list from a closed one
@@ -1858,6 +1909,9 @@ flowchart LR
 | Any plot/figure | `plot/plot_service.py` |
 | What Fit to most runs leaves out of view, its note and arrows, or what a zoom or double-click does on the Run History chart | `plot/score_axis_fit.py` for the rule and its numbers; `plot/plot_service.py` (`fit_score_axis_to_most_runs`) for the range, the note and the arrows; `assets/homeGraphZoomFit.js` for the browser half; the rules are in `docs/specs/run_history.md` under The fitted view |
 | The playlist-level overview table at `/playlists` | `pages/playlists.py` + `kovaaks/playlist_overview_service.py`; client-side grid functions in `assets/dashAgGridFunctions.js`, cell renderer components in `assets/dashAgGridComponentFunctions.js` |
+| The Leaderboards page: what a pick, a Refresh or opening it does, or what it says | `pages/leaderboards.py`; the rules are in `docs/specs/leaderboards.md`, and `tests/test_leaderboards_browser.py` counts the requests a real page load sends |
+| What a scenario's stored leaderboard holds, or which values count as known | `kovaaks/leaderboards_service.py` |
+| The Leaderboards charts: their bars, axes, bands or numbers | `plot/leaderboard_charts.py` |
 | Playlist show/hide visibility, or which playlists appear in dropdowns | `kovaaks/playlist_visibility_service.py` (+ the overview page's visibility controls in `pages/playlists.py`); `playlist_filter_options()` in `components/scenario_selection.py` for the hidden playlist the Run History filter holds |
 | The per-playlist scenario table, or its column sorting/formatting | `pages/playlist_scenarios.py` + `kovaaks/playlist_scenarios_service.py`; client-side grid functions in `assets/dashAgGridFunctions.js`, cell renderer components in `assets/dashAgGridComponentFunctions.js`, the typical columns' cells and hovers in `assets/typicalScoreCells.js` |
 | A benchmark's categories and subcategories on that table | `kovaaks/evxl_snapshot.py` for the read of `resources/evxl/benchmarks.json`; `kovaaks/scenario_groups.py` for the join and the exclusion list; `kovaaks/data_service.py` (`get_scenario_groups`) for the side table; `pages/playlist_scenarios.py` for the columns, the grouped state, and the merged-cell workaround; `scripts/benchmark_importer/script.py` (`find_group_crossings`) for the comparison with KovaaK's categories; the rules are in `docs/specs/playlists.md` |

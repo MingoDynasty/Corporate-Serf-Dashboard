@@ -16,8 +16,8 @@ fact that no decision-log entry governs. Runtime structure, including the
 thread-to-UI channels, is mapped in [architecture.md](../architecture.md);
 the user-facing rationale is in [product.md](../product.md). Toasts that
 belong to another capability — the PB card's leaderboard hints, the manual
-Refresh outcomes, the Steam ID mismatch, the playlist outcome toasts — are
-named here only as instances of the routing policy; their owning spec keeps
+Refresh outcomes, a failed Refresh on Leaderboards, the Steam ID mismatch, the
+playlist outcome toasts — are named here only as instances of the routing policy; their owning spec keeps
 their full behavior.
 
 ## The severity scale

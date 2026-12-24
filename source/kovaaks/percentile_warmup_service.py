@@ -889,7 +889,8 @@ def start_percentile_warmup_worker(config: ConfigData | None = None) -> bool:
     """Start the singleton worker; return False for either off configuration."""
     global _worker, _worker_starting  # noqa: PLW0603
     config = config or get_config()
-    # Guard before playlist/stats enumeration: empty username is fully offline.
+    # Guard before playlist/stats enumeration: with an empty username the app
+    # makes no network request on its own.
     if not config.percentile_warmup_enabled or not get_kovaaks_username():
         logger.info("Percentile warmup disabled by configuration")
         return False
