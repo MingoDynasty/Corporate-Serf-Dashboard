@@ -78,8 +78,9 @@ modules are mapped in [architecture.md](../architecture.md).
   it was fetched, the player count, and each entry's position, score, accuracy
   and cm/360 as KovaaK's sent them. Medians and ranges are worked out on reading.
 - No name, Steam ID or country is stored or logged. A response the app can't read
-  is logged by field and reason, with no value, exception text or traceback
-  ([page][page]).
+  is logged by field and reason, with no value, exception text or traceback. An
+  error KovaaK's answers with is logged by its HTTP status, without the words that
+  came with it ([page][page]).
 - A response or a copy whose counts can't be true is refused: more than 100
   entries, more entries than players, no entries on a leaderboard that has
   players, or a player count under 0. A refused response is a failed fetch, and a

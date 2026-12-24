@@ -3,9 +3,11 @@
 import json
 import math
 from datetime import UTC, datetime, timedelta
+from http.client import BadStatusLine
 
 import pytest
 import requests
+from urllib3.exceptions import ProtocolError
 
 from source.kovaaks import api_service
 from source.kovaaks import leaderboards_service as service
@@ -267,6 +269,34 @@ def test_a_response_the_app_cant_read_is_logged_by_field_and_reason(
     assert record.exc_info is None
     for private in (NAME, STEAM_ID, STEAM_ID[:10], COUNTRY):
         assert private not in caplog.text
+
+
+def _refused_with(reason):
+    response = requests.Response()
+    response.status_code, response.reason = 503, reason
+    response.url = "https://kovaaks.test/scores"
+    return response
+
+
+def test_a_failed_request_is_logged_without_the_servers_words(monkeypatch, caplog):
+    """A reason phrase, or a status line that isn't one, can hold anything."""
+    caplog.set_level("DEBUG")
+    broken = requests.ConnectionError(
+        ProtocolError("Connection aborted.", BadStatusLine(NAME))
+    )
+
+    def break_off(_url, **_kwargs):
+        raise broken
+
+    for get, logged in (
+        (lambda _url, **_kwargs: _refused_with(NAME), "HTTP 503 for https://"),
+        (break_off, "ConnectionError: BadStatusLine"),
+    ):
+        caplog.clear()
+        monkeypatch.setattr(api_service, "_session_get", get)
+        assert service.fetch_leaderboard(SCENARIO) is None
+        assert logged in caplog.messages[-1]
+        assert NAME not in caplog.text
 
 
 def test_the_list_holds_every_scenario_with_a_usable_id(cache):

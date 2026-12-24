@@ -52,9 +52,17 @@ class Answer:
     """
 
     def __init__(
-        self, count=100, total=40_381, *, entries=None, status=200, held=False
+        self,
+        count=100,
+        total=40_381,
+        *,
+        entries=None,
+        status=200,
+        reason=None,
+        held=False,
     ):
         self.status = status
+        self.reason = reason
         self.body = {
             "page": 0,
             "max": 100,
@@ -91,7 +99,7 @@ class FakeKovaaks:
                 answer.wait()
                 body = json.dumps(answer.body).encode()
                 try:
-                    self.send_response(answer.status)
+                    self.send_response(answer.status, answer.reason)
                     self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(body)))
                     self.end_headers()

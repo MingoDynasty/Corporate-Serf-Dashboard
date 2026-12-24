@@ -2070,10 +2070,8 @@ def test_get_scenario_rank_info_logs_total_request_failure_without_traceback(
     assert rank_info.rank == 11266
     assert rank_info.total_players is None
     assert len(matching_records) == 1
-    assert (
-        "503 Server Error: Service Unavailable for url:"
-        in matching_records[0].getMessage()
-    )
+    assert "HTTP 503 for https://kovaaks.com/" in matching_records[0].getMessage()
+    assert "Service Unavailable" not in matching_records[0].getMessage()
     assert matching_records[0].exc_info is None
     shutil.rmtree(TEST_CACHE_DIR, ignore_errors=True)
 

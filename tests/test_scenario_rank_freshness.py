@@ -483,7 +483,7 @@ def test_a_rejected_request_stops_the_chain_with_a_warning(
         api_service._run_attempt(SCENARIO_NAME, USERNAME, None, 100.0, 24, 0)
 
     assert (
-        f'Rank refresh stopped for "{SCENARIO_NAME}": {status_code} Error'
+        f'Rank refresh stopped for "{SCENARIO_NAME}": HTTP {status_code} '
         in caplog.text
     )
 

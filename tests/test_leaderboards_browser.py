@@ -566,18 +566,23 @@ def test_refresh_is_described_to_a_screen_reader_all_along(player):
 # --- No player is named -----------------------------------------------------------
 
 
-@pytest.mark.parametrize("readable", [True, False], ids=["good", "unreadable"])
-def test_no_player_is_named_anywhere(player, readable):
+@pytest.mark.parametrize("kind", ["good", "unreadable", "refused"])
+def test_no_player_is_named_anywhere(player, kind):
     first = entry(1)
-    if not readable:
+    refusal = {"status": 503, "reason": NAME} if kind == "refused" else {}
+    if kind == "unreadable":
         # The model's error for each of these quotes the value it refused.
         first |= {"rank": NAME, "score": STEAM_ID + "x", "country": [COUNTRY]}
         first["steamId"] = int(STEAM_ID)
-    player.fake.will_answer(IDS[ODD], Answer(total=2, entries=[first, entry(2)]))
+    # Refresh gets the same answer as the pick.
+    for _ in range(2):
+        player.fake.will_answer(
+            IDS[ODD], Answer(total=2, entries=[first, entry(2)], **refusal)
+        )
     player.open(NOT_PICKED)
     player.pick(ODD)
-    player.sees("All 2 players" if readable else FAILED)
-    player.refresh() if not readable else None
+    player.sees("All 2 players" if kind == "good" else FAILED)
+    player.refresh() if kind != "good" else None
     player.settled()
 
     kept = [
@@ -593,7 +598,9 @@ def test_no_player_is_named_anywhere(player, readable):
     for text in (*kept, output, page):
         for private in (NAME, STEAM_ID, STEAM_ID[:10], COUNTRY):
             assert private not in text
-    if not readable:
+    if kind == "refused":
+        assert "HTTP 503 for http" in output
+    if kind == "unreadable":
         # What it does say is which fields were wrong, and how.
         assert re.search(
             r'Unusable leaderboard response for "Odd one".*'
