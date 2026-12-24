@@ -91,6 +91,25 @@ Codex <codex@local>
 
 - PRs opened through the GitHub connector may still show as opened by
   `MingoDynasty` because the connector uses the user's GitHub authorization.
+- **Look first.** Until the maintainer has said they want something and what
+  it is for, make only the cheapest thing that can answer the open question:
+  a measurement, a throwaway experiment, a mockup or a prototype.
+  [The 2026-12-24 entry](docs/decision_log/2026/2026-12-24-work-starts-by-looking-and-a-review-asks-whether-it-is-wanted.md)
+  has the reasons.
+  - **What waits:** shipping tests, docs, a proposal review and a seat
+    review. The experiment's own numbers may still be checked.
+  - **Trying is not shipping.** A request to see something built does not
+    decide that it ships. Neither does an audit finding or a Backlog entry.
+  - **A prototype** is the real app running with the change. It is always
+    pushed to a `prototype/<name>` branch with no PR. One that deletes or
+    rewrites stored data runs against a scratch copy.
+  - **A mockup** is a page drawn from the maintainer's data, or from made-up
+    data when theirs has no example. It stays off GitHub, as does anything
+    else holding their data.
+- A review starts with "do we want this, and why?" The author answers at the
+  top of the PR body, and the reviewer checks that before correctness. The
+  agents' shared workflow protocol lists what the answer covers for a fix, a
+  feature and other work.
 - After opening a pull request that changes anything a user sees, start an
   instance of its build and give the maintainer the address, so they can try
   the change by hand. Serve it from the pull request's own checkout, on a
@@ -234,6 +253,14 @@ alternatives, and missing considerations. **Decisions needed** still contains
 only maintainer product or workflow judgment and costly-to-reverse trade-offs;
 mechanical, reversible, and evidence-resolvable details remain the author's
 responsibility even though reviewers may challenge them.
+
+The maintainer says whether they want it, and what for, before the first
+review wave. The PR body quotes what they said, and the first wave is not
+requested until it does. Reviewers compare the listed options, options of
+their own and "leave it as it is". What they converge on is a recommendation.
+Two things come back to the maintainer: a change of purpose, and giving up
+something the player has today. The maintainer ratifies the finished proposal,
+as now.
 
 User-facing copy is author-owned, not a Decisions needed item, but it must be
 argued in the proposal rather than left to the implementer: a proposal that
