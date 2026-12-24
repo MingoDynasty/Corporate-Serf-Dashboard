@@ -19,16 +19,21 @@ Six rulings: LB1 to LB6. Nothing is ratified. Each row says where the
 maintainer leans, from the design discussion of 2026-12-22 and 2026-12-23,
 which went through seven versions of a mockup built from real leaderboards.
 The mockups are local only (`ignore/mockups/top-runs/`). The newest,
-`v8.html`, draws the chart rules as amended after the first reviews.
-Everything else is author-owned, in [Design](#design), and open to challenge
-too.
+`v8.html`, draws the chart rules as amended after the first reviews. Its note
+on mixed scenario versions was dropped later. Everything else is author-owned,
+in [Design](#design), and open to challenge too.
+
+On 2026-12-23, after both first reviews, the maintainer answered four questions
+and told the author to go on. The answers are quoted where they apply. They set
+the direction and rule on nothing.
 
 ### LB1. Without a username, the app contacts KovaaK's only when asked
 
 Status: Open. The maintainer's direction, 2026-12-23, answering a
 recommendation to require a username: "I think it would be simpler to change
 the promise. The Kovaaks API does not require a username to query leaderboard
-data."
+data." Asked after the first reviews whether picking a scenario is enough of an
+ask, they said "Yes".
 
 The material consequence: "leave the username empty and the app runs fully
 offline" stops being something the docs can say. A player who left it empty
@@ -110,8 +115,9 @@ choice of group in the first version.**
 
 ### LB3. Any scenario whose leaderboard the app knows
 
-Status: Open. No lean on record. The maintainer saw this recommendation on
-2026-12-23 and raised nothing against it.
+Status: Open. The maintainer asked on 2026-12-23 what listing only the bundled
+scenarios means for a player with no username. With that explained, they told
+the author to go on with this recommendation.
 
 The material consequence: the list is long, 3,239 scenarios on a new install
 and 3,668 on the maintainer's, so it is searched by typing, not browsed. Most
@@ -211,7 +217,10 @@ sit outside the charts.**
 ### LB6. The page is called Leaderboards
 
 Status: Open. The maintainer leans to it, 2026-12-22: "I'm leaning toward
-"Leaderboards", but feel free to leave it up for debate during proposal."
+"Leaderboards", but feel free to leave it up for debate during proposal." They
+chose it again on 2026-12-23, after a review argued for `Leaderboard Stats`: "I
+can imagine in the future that we would add player names, and the user's own
+data as well for easier comparison."
 
 The material consequence: a player may expect names, a full ranking or their
 own position on a page with that name, and the first version has none of them.
@@ -296,7 +305,10 @@ random outside it.
 - **A leaderboard can mix versions of its scenario.** On 5 of the 39, the top
   100 holds runs from two versions: 24, 21, 18, 15 and 1 of them from the
   older one. On the four with 15 or more, the two groups' median accuracy is
-  less than 1 point apart.
+  less than 1 point apart. Leaving the older runs out moves none of the five
+  accuracy numbers on a chart by as much as half a point. It moves no median
+  sensitivity by 1 cm, and one other sensitivity number by more than 2: the
+  90th percentile on eth Pasu Micro Medium, by 4 cm.
 - **A response the models reject names players.** The text of the validation
   error includes part of the entry, Steam ID and country included.
 - **The app's own models read every entry.** `RankingPlayer` accepted all
@@ -307,8 +319,9 @@ random outside it.
 - How the scenario dropdown feels with 3,668 names. Run History's holds 886 on
   the maintainer's install.
 - How the page looks below 1500 px wide, or with a screen reader.
-- Whether an older version of a scenario is easier than the current one, and
-  how many leaderboards outside Viscose S2 Medium mix versions.
+- Whether an older version of a scenario is easier than the current one, how
+  many leaderboards outside Viscose S2 Medium mix versions, and whether authors
+  reset a leaderboard, or publish a new scenario, when a change matters.
 
 ## Design
 
@@ -318,15 +331,23 @@ From the top:
 
 1. **The scenario dropdown,** searchable, with the leaderboard line beside it:
    `Top 100 of 40,381 players · Last updated 3 days ago`, then **Refresh**.
-   Where the entries come from more than one version of the scenario, the line
-   adds how many are from another version than most:
-   ` · 24 from another version of the scenario`.
 2. **Two charts side by side,** Accuracy and Sensitivity.
 3. **The table** to their right: Position, Score, Accuracy and cm/360 for each
    of the players, best first, sortable by any column. It names nobody.
 
 On a window too narrow for three columns, the table goes under the charts, and
 then the charts go one under the other.
+
+**The page doesn't say when a leaderboard mixes versions of its scenario.** It
+counts every entry the same, and the spec states that as a known limitation,
+with the numbers under [Verified facts](#verified-facts). An earlier draft
+added a count to the leaderboard line. The maintainer dropped it on 2026-12-23:
+"I think the vast majority of players won't care that scores are set on another
+version", and an author who changes the difficulty would probably reset the
+leaderboard or publish a new scenario. A player could do nothing with the
+count, and where versions are known to mix, the charts barely change without
+the older runs. A tooltip was considered too, and is one more thing to build
+for the same small gain.
 
 ### When it contacts KovaaK's
 
@@ -373,8 +394,8 @@ to 28 seconds.
 
 One file per leaderboard under `data/cache/leaderboard/`, beside the totals:
 the time it was fetched, the player count, and each entry's position, score,
-accuracy, cm/360 and scenario version as KovaaK's sent them. Medians and ranges
-are worked out on reading. A missing, malformed or half-written file counts as
+accuracy and cm/360 as KovaaK's sent them. Medians and ranges are worked out on
+reading. A missing, malformed or half-written file counts as
 no copy, and writes are atomic, as for the other caches.
 
 Player names, Steam IDs and countries are in the response and are not stored
@@ -461,7 +482,6 @@ Every string this adds. **Bold** marks a control's name.
 | Leaderboard line, 100 players or fewer | `All 28 players · Last updated 3 days ago` |
 | Leaderboard line, one player | `1 player · Last updated 3 days ago` |
 | Leaderboard line, none | `0 players · Last updated 3 days ago` |
-| Added when versions are mixed | ` · 24 from another version of the scenario` |
 | Added after a failed fetch | ` · from cache` |
 | Button | `Refresh` |
 | Button's tooltip | `Fetch this leaderboard live from KovaaK's.` |
@@ -539,7 +559,8 @@ One new entry for [the glossary](../glossary.md), and four it makes untrue:
   names the page.
 - **The [API notes](../kovaaks_api_notes.md)** list `accuracyDamage` as
   observed and not relied on. It moves to the fields the app relies on, with
-  `cm360` and its quirks, `total` as the player count, and `scenarioVersion`.
+  `cm360` and its quirks and `total` as the player count. What was seen of
+  `scenarioVersion` is recorded there too, as observed and not relied on.
 - **The roadmap's Accuracy guideline** ships with this and leaves the Future
   list.
 
@@ -569,8 +590,8 @@ Each is a possible follow-up. None is needed for the first version.
 - **Links to this page** from Run History or a playlist's table. A link would
   open the page, which sends nothing, so LB1's rule has to say then whether
   following one counts as asking.
-- **Leaving out runs from older versions** of a scenario, if they turn out to
-  differ enough to matter.
+- **Leaving out runs from older versions** of a scenario, or saying how many
+  there are, if a leaderboard turns up where they change the picture.
 - **A whole playlist's scenarios side by side.** That is a request per
   scenario, and where a box plot would earn its place.
 
@@ -623,9 +644,9 @@ It depends on LB1 to LB6 being ruled, and on no other work in flight.
   one end of the axis.
 - **Each empty, loading and failed state** shows its own string.
 - **By hand, in the browser:** light and dark, at 2560, 1920 and 1200 px wide,
-  on CatClick Medium, B180T Voltaic Easy (27 unknown sensitivities), VT
-  Bounceshot Viscose Medium (two versions), VT 1w1ts Advanced (a number at the
-  end of its axis) and a leaderboard under 100 players. Then how the dropdown
+  on CatClick Medium, B180T Voltaic Easy (27 unknown sensitivities), VT 1w1ts
+  Advanced (a number at the end of its axis) and a leaderboard under 100
+  players. Then how the dropdown
   opens and filters with every known scenario in it. If it is slow, Mantine's
   `limit` caps how many options it draws at once.
 - The standard gates, and the instance of the build that AGENTS.md asks for.
