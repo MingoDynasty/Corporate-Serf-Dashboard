@@ -1016,6 +1016,7 @@ def test_make_cache_creates_leaderboard_mapping_file(monkeypatch):
     assert (TEST_CACHE_DIR / "user_scenario_total_play").is_dir()
     assert (TEST_CACHE_DIR / "leaderboard" / "user_rank").is_dir()
     assert (TEST_CACHE_DIR / "leaderboard" / "totals").is_dir()
+    assert (TEST_CACHE_DIR / "leaderboard" / "top_players").is_dir()
     shutil.rmtree(TEST_CACHE_DIR, ignore_errors=True)
 
 

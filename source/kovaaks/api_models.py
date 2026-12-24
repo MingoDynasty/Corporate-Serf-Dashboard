@@ -139,7 +139,9 @@ class Attributes(BaseModel):
     sensScale: str | None = None
     pauseCount: int | None = None
     pauseDuration: int | None = None
-    accuracyDamage: int | None = None
+    # Whole on every entry seen, and documented nowhere. An ``int`` would refuse
+    # the whole response over one fraction, and with it the player's position.
+    accuracyDamage: float | None = None
     challengeStart: str | None = None
     # modelOverrides: ModelOverrides
     # sensRandomizer: None
