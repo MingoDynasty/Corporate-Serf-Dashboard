@@ -16,6 +16,7 @@ import time
 from collections import defaultdict, deque
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import URLError
@@ -217,7 +218,9 @@ def serve(state, fake, port=None):
                 try:
                     with urlopen(origin + "/health", timeout=1):
                         break
-                except URLError, TimeoutError:
+                # A poll of a free port can connect to itself, and is then
+                # answered with its own request.
+                except URLError, TimeoutError, HTTPException:
                     time.sleep(0.1)
             else:
                 raise RuntimeError("The app did not start.")
