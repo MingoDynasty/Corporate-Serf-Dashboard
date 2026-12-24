@@ -284,6 +284,9 @@ def leaderboard_histogram(
             "yref": "container",
             "y": 1,
             "yanchor": "top",
+            # The page leaves no time for a double-click, and plotly shows a
+            # tip that offers one unless it is off here.
+            "itemdoubleclick": False,
         },
         xaxis={
             "title": axis_title,

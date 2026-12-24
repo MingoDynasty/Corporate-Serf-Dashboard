@@ -546,7 +546,11 @@ def _chart_box(chart_id: str, graph_id: str) -> html.Div:
             id=graph_id,
             figure=generate_placeholder_plot(),
             className="leaderboards-graph",
-            config={"displayModeBar": False},
+            # plotly holds a legend click for this long, in case a second one
+            # makes it a double-click. By then a Refresh or a change of color
+            # scheme may have drawn a new chart, and the click would hide a band
+            # on that one.
+            config={"displayModeBar": False, "doubleClickDelay": 0},
             responsive=True,
         ),
         id=chart_id,
