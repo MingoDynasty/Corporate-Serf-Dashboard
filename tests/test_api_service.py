@@ -2684,6 +2684,31 @@ def test_fetch_scenario_rank_prefers_exact_steam_id(monkeypatch):
     assert rank_info.warning_message is None
 
 
+@pytest.mark.parametrize("odd", [False, True, "n/a", [1]])
+def test_a_position_is_found_beside_a_figure_that_is_not_a_number(monkeypatch, odd):
+    body = {
+        "page": 0,
+        "max": 50,
+        "total": 2,
+        "data": [
+            {
+                "steamId": "right-steam-id",
+                "score": 200,
+                "rank": 2,
+                "attributes": {"accuracyDamage": odd, "cm360": odd},
+            }
+        ],
+    }
+    monkeypatch.setattr(
+        api_service, "_get_with_retry", lambda *_args, **_kwargs: FakeResponse(body)
+    )
+
+    rank_info = api_service.fetch_scenario_rank(98330, "MingoDynasty", "right-steam-id")
+
+    assert rank_info.status == ScenarioRankStatus.RANKED
+    assert rank_info.rank == 2
+
+
 def test_fetch_scenario_rank_records_matched_steam_id_for_username_fallback(
     monkeypatch,
 ):

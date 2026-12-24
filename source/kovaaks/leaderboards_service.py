@@ -19,7 +19,12 @@ from pydantic import AwareDatetime, BaseModel, Field, ValidationError, model_val
 from pydantic_core import PydanticCustomError
 
 from source.kovaaks import api_service
-from source.kovaaks.api_models import LeaderboardAPIResponse, RankingPlayer
+from source.kovaaks.api_models import (
+    LeaderboardAPIResponse,
+    Number,
+    RankingPlayer,
+    WholeNumber,
+)
 from source.kovaaks.request_logging import request_exception_summary
 
 logger = logging.getLogger(__name__)
@@ -43,10 +48,10 @@ class LeaderboardEntry(BaseModel):
     readers take ``accuracy`` and ``known_cm360``.
     """
 
-    position: int
-    score: float = Field(allow_inf_nan=False)
-    accuracy_damage: float | None
-    cm360: float | None
+    position: WholeNumber
+    score: Number = Field(allow_inf_nan=False)
+    accuracy_damage: Number | None
+    cm360: Number | None
 
     @property
     def accuracy(self) -> float | None:
@@ -73,7 +78,7 @@ class Leaderboard(BaseModel):
     """
 
     fetched_at: AwareDatetime
-    total_players: int
+    total_players: WholeNumber
     entries: list[LeaderboardEntry]
 
     @model_validator(mode="after")

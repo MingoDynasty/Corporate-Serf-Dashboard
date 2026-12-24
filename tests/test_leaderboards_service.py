@@ -107,6 +107,27 @@ def test_a_stored_copy_passes_the_same_check(
     assert reason in caplog.text
 
 
+def test_a_player_count_that_is_a_boolean_is_a_failed_fetch(cache, kovaaks, caplog):
+    """Read as 1, it would pass for a leaderboard with one player."""
+    kovaaks.append(_response(1, True))
+    assert service.fetch_leaderboard(SCENARIO) is None
+    assert not cache.exists()
+    assert "total (boolean_not_number)" in caplog.text
+
+
+@pytest.mark.parametrize("figure", ["position", "score", "accuracy_damage", "cm360"])
+def test_a_copy_with_a_boolean_for_a_number_is_no_copy(cache, kovaaks, figure):
+    kovaaks.append(_response(1, 1))
+    service.fetch_leaderboard(SCENARIO)
+    stored = json.loads(cache.read_text("utf-8"))
+    for damaged in (
+        stored | {"total_players": True},
+        stored | {"entries": [stored["entries"][0] | {figure: True}]},
+    ):
+        cache.write_text(json.dumps(damaged), encoding="utf-8")
+        assert service.stored_leaderboard(SCENARIO) is None
+
+
 @pytest.mark.parametrize(
     "text",
     ["", '{"fetched_at"', "[]", "null", '{"total_players": 1, "entries": []}', "\0"],
@@ -187,6 +208,9 @@ def test_an_older_requests_answer_never_replaces_a_newer_ones(cache, monkeypatch
         ("NaN", None),
         ("1e309", None),
         ("-1e309", None),
+        (True, None),
+        ('"52"', None),
+        ("[52]", None),
     ],
 )
 def test_which_sensitivities_count(cache, kovaaks, raw, known):
@@ -211,6 +235,10 @@ def test_which_sensitivities_count(cache, kovaaks, raw, known):
         (77_300.5, 77.3005),
         ("NaN", None),
         ("1e309", None),
+        (False, None),
+        (True, None),
+        ('"77300"', None),
+        ("{}", None),
     ],
 )
 def test_which_accuracies_count(kovaaks, raw, known):
@@ -247,7 +275,9 @@ def test_the_copy_holds_five_figures_and_no_player(cache, kovaaks):
         ({"score": NAME}, "data.*.score (float_parsing)"),
         ({"steamId": int(STEAM_ID)}, "data.*.steamId (string_type)"),
         ({"country": [COUNTRY]}, "data.*.country (string_type)"),
-        ({"attributes": {"cm360": NAME}}, "data.*.attributes.cm360 (float_parsing)"),
+        ({"rank": True}, "data.*.rank (boolean_not_number)"),
+        ({"score": False}, "data.*.score (boolean_not_number)"),
+        ({"attributes": {"avgFps": NAME}}, "data.*.attributes.avgFps (float_parsing)"),
         ({"attributes": NAME}, "data.*.attributes (model_type)"),
         ({"score": math.inf}, "score (finite_number)"),
     ],

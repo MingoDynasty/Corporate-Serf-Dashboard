@@ -90,7 +90,8 @@ modules are mapped in [architecture.md](../architecture.md).
 ## The charts
 
 - An accuracy from 0% to 100% counts, and so does a finite cm/360 of 5 or more.
-  Anything else is unknown ([page][page]).
+  Anything else is unknown, a value that isn't a number included, and costs no
+  other entry its place ([page][page]).
 - **Accuracy** has bars 1 point wide, or 2 or 5 where that would take more than
   35. Its axis covers every value and stays within 0% to 100%.
 - **Sensitivity** has bars 5 cm wide, or 10, 20, 50 and so on, until there are at
