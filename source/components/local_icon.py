@@ -44,11 +44,6 @@ ICONS: dict[str, IconAsset] = {
         24,
         24,
     ),
-    "material-symbols:leaderboard": IconAsset(
-        "material-symbols-leaderboard.svg",
-        24,
-        24,
-    ),
     "material-symbols:playlist-play": IconAsset(
         "material-symbols-playlist-play.svg",
         24,
@@ -66,6 +61,7 @@ ICONS: dict[str, IconAsset] = {
         24,
         24,
     ),
+    "ph:ranking-fill": IconAsset("ph-ranking-fill.svg", 256, 256),
     "radix-icons:moon": IconAsset("radix-icons-moon.svg", 15, 15),
     "radix-icons:sun": IconAsset("radix-icons-sun.svg", 15, 15),
 }
