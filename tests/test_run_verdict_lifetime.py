@@ -6,9 +6,9 @@ toast replaces it, and the replacement gets a full lifetime rather than the
 remainder of the old timer.
 
 ``FakeNotificationContainer`` is a Python model of the DMC notification store,
-transcribed from the 2.8.0 bundle and re-read in 3.0.0's, so the assertions can
-advance a clock. Four behaviors are modelled, and all four were read out of
-``dash_mantine_components.js``:
+transcribed from the 2.8.0 bundle and re-read in 3.0.0's and 3.1.0's, so the
+assertions can advance a clock. Four behaviors are modelled, and all four were
+read out of ``dash_mantine_components.js``:
 
 - ``show`` is a no-op for an id already on screen
   (``e.id && list.some(n => n.id === e.id) ? list : [...list, e]``) -- which is
