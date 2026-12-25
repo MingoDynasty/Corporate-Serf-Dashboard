@@ -406,7 +406,9 @@ def main() -> None:
 
     observer: BaseObserver | None = None
     if stats_dir is not None:
-        observer = Observer()
+        # On Windows, watchdog 7 holds a new file back for this whole timeout.
+        # Its default, 1 second, would show every run a second later.
+        observer = Observer(timeout=0.1)
         watch = observer.schedule(
             NewFileHandler(),
             stats_dir,

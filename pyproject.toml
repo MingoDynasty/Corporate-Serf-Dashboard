@@ -25,10 +25,7 @@ dependencies = [
     "scipy>=1.18.1",
     "sortedcontainers>=2.4.0",
     "waitress>=3.0.2",
-    # Held below 7: on Windows, watchdog 7 hands over a new file only after its
-    # observer timeout, 1 s by default, where 6.0.0 takes about 1 ms. Every run
-    # would reach the page a second later.
-    "watchdog>=6.0.0,<7",
+    "watchdog>=7.1.1",
 ]
 
 #[project.scripts]
