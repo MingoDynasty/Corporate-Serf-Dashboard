@@ -175,6 +175,15 @@ def _texts(plot):
     return [annotation.text for annotation in plot.layout.annotations]
 
 
+def _limits(plot):
+    """Return the shapes that carry a band's limits, in the order drawn."""
+    return [shape for shape in plot.layout.shapes if shape.label.text]
+
+
+def _numbers(plot):
+    return [shape.label.text for shape in _limits(plot)] + _texts(plot)
+
+
 @pytest.mark.parametrize("seed", range(40))
 def test_the_numbers_on_the_chart_match_a_second_calculation(seed):
     draw = random.Random(seed)
@@ -189,7 +198,7 @@ def test_the_numbers_on_the_chart_match_a_second_calculation(seed):
         return under + (ordered[math.ceil(place)] - under) * (place % 1)
 
     plot = leaderboard_histogram(SENSITIVITY, values, len(values), "light")
-    shown = [float(re.sub(r"[^\d.]", "", text)) for text in _texts(plot)]
+    shown = [float(re.sub(r"[^\d.]", "", text)) for text in _numbers(plot)]
     wanted = [at(0.1), at(0.9), at(0.25), at(0.75), median(values)]
     assert shown == pytest.approx(wanted, abs=0.0501)
 
@@ -200,18 +209,32 @@ def test_the_bands_come_with_the_tenth_known_value():
     assert not nine.layout.shapes
     assert [trace.type for trace in nine.data] == ["bar"]
     ten = leaderboard_histogram(ACCURACY, [77.0] * 10, 10, "light")
-    assert _texts(ten) == ["77.0%"] * 4 + ["<b>Median: 77.0%</b>"]
+    assert _numbers(ten) == ["77.0%"] * 4 + ["<b>Median: 77.0%</b>"]
     assert [trace.name for trace in ten.data[1:]] == ["Middle 50%", "Middle 80%"]
 
 
 def test_a_limit_is_written_outward_from_its_edge():
     plot = leaderboard_histogram(ACCURACY, [90.0] * 5 + [100.0] * 95, 100, "light")
-    for annotation, anchor in zip(
-        plot.layout.annotations,
-        ["right", "left", "right", "left", "center"],
-        strict=True,
-    ):
-        assert annotation.xanchor == anchor
+    low, high = plot.layout.xaxis.range
+    limits = _limits(plot)
+    assert [limit.label.text for limit in limits] == ["100.0%"] * 4
+    for limit, side in zip(limits, ["left", "right"] * 2, strict=True):
+        # The label's far end is at the side of the shape that is off the band.
+        assert limit.label.textposition == f"middle {side}"
+        assert limit.label.xanchor == {"left": "right", "right": "left"}[side]
+        assert (limit.x0 < 0) if side == "left" else (limit.x1 > 0)
+        assert low + limit.xanchor * (high - low) == pytest.approx(100)
+
+
+def test_a_bands_legend_entry_hides_all_of_it_and_nothing_else():
+    plot = leaderboard_histogram(ACCURACY, [70.0 + n for n in range(20)], 20, "light")
+    assert plot.layout.legend.itemclick is None
+    for entry in plot.data[1:]:
+        assert entry.legendgroup == entry.name
+        group = [s for s in plot.layout.shapes if s.legendgroup == entry.name]
+        assert [bool(shape.label.text) for shape in group] == [False] * 2 + [True] * 2
+    # The median's line stays, whichever band goes.
+    assert [s.type for s in plot.layout.shapes if not s.legendgroup] == ["line"] * 2
 
 
 def test_the_axis_says_how_many_are_known():

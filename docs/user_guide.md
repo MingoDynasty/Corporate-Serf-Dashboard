@@ -471,7 +471,8 @@ without a KovaaK's username.
 
 - **The charts** count players. The line marks the median, and the two gray bands
   mark the middle 50% and the middle 80%, with their limits written at the edges.
-  Hover a bar for its range and its count.
+  Hover a bar for its range and its count. Click a band's name over a chart to hide
+  the band, and click it again to bring it back.
 - **What accuracy tells you depends on the scenario.** On tracking it's nearly the
   score itself, so the chart shows how far the top is. On one-hit clicking, players
   with quite different accuracies reach the top, so a wide band means there is more

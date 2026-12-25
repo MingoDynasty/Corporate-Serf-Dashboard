@@ -66,6 +66,29 @@ top players land.
   band's edge, because a whole range written over its band was often wider than
   the band.
 
+**A click on a band's name hides the band.** Decided by the maintainer on
+2026-12-24 and built in
+[#500](https://github.com/MingoDynasty/Corporate-Serf-Dashboard/pull/500). The
+page shipped with those clicks turned off, and its legend's boxes read as
+checkboxes that did nothing. Now a click works as it does on Run History's
+legend, but at once and with no double-click.
+
+- Rejected: names written on the chart in place of the legend, which would make
+  the chart busier, a legend drawn so that it doesn't look clickable, and switches
+  on the page.
+- A hidden band comes back at the next redraw. Plotly's `uirevision` can't keep
+  it hidden: it keeps the legend entry's state and not the shapes', so the entry
+  would be faded with its band on screen.
+- plotly holds a click for half a second in case it is a double-click, and then
+  applies it to whatever the chart has become. A click just before a Refresh's
+  answer hid a band on the new scores. With two bands a double-click adds
+  nothing, since a click on the other name leaves the same one, so the wait is
+  set to 0.
+- Run History keeps the wait. The same setting times a double-click on its plot,
+  which moves between the fitted view and every run, and its legend has more
+  entries for a double-click to isolate one of. The maintainer chose to judge
+  instant clicks here first, and may bring them to Run History's legend later.
+
 **Called Leaderboards (LB6),** in the navbar after Playlists. The maintainer
 expects to add player names and the player's own data, and the name fits those.
 `Leaderboard Stats` describes this version more exactly.

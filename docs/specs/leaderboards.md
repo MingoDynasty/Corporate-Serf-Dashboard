@@ -107,6 +107,11 @@ modules are mapped in [architecture.md](../architecture.md).
   [typical score's](typical_score.md) quantile method and in its grays. The median
   is written over its line and each band's limits at its edges, to one decimal.
   With fewer than 10 known values there are bars alone.
+- Each chart's legend names its two bands. A click on a name hides that band and
+  its two limits, on that chart alone, and another click brings them back. Each
+  click acts at once, so a double-click is two clicks and changes nothing. A
+  pick, a Refresh or a change of color scheme brings a hidden band back
+  ([page][page]).
 - When some values are unknown, the axis title says so: `cm/360 · known for 73 of
   100 players`. When all are, the chart's place says that instead.
 - Hovering a bar gives its range and its number of players. The charts don't zoom.
