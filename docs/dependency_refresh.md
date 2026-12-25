@@ -256,13 +256,16 @@ uv run --group screenshots pytest tests/test_run_history_hover_browser.py tests/
 ```
 
 A plotly bump also needs one look that no test can take. On Score vs Time,
-hover a New PB star that shares its point with a later run that tied it the
-same day. The hover must give the time of the run that set the PB, the earlier
-of the two. The app only places that run last in the trace. That plotly.js
-answers a shared point with its last point is observed, on 4.0.0 and 4.1.1,
-and not documented
+hover a New PB star that shares its point with a run that tied it. Each run is
+plotted at its own time, so the two must have ended in the same second. Make
+the pair in a scratch stats folder: two run files with one time and one score
+in their names and contents, the second name ending in ` (1)`, and a different
+`Horiz Sens` in each to tell them apart. The hover must give the sensitivity of
+the run the star belongs to. The app only places that run last in the trace.
+That plotly.js answers a shared point with its last point is observed, on
+4.0.0, 4.1.1 and 4.4.0, and not documented
 ([2026-10-05 entry](decision_log/2026/2026-10-05-the-score-vs-time-chart-marks-each-new-pb-with-a-star.md)).
-If the later run's time shows, stop and ask the maintainer.
+If the other run's sensitivity shows, stop and ask the maintainer.
 
 A dash-ag-grid bump needs two looks at a benchmark's scenario table, such as
 Viscose Benchmark S2 - Medium. Print the AG Grid version the package bundles
@@ -344,6 +347,37 @@ When a file under `assets/vendor/` moves, run the app and look at what that
 library draws. [assets/vendor/README.md](../assets/vendor/README.md) says what
 each one is for. The stop-and-ask rule for packages that ship browser code
 applies here too.
+
+### watchdog
+
+watchdog tells the app that a run has landed, and the gates don't see how soon.
+They passed on 7.1.1, which on Windows reports a new file only after the
+observer's timeout, 1 second by default, where 6.0.0 takes about 1 ms. So
+watchdog is held below 7 in `pyproject.toml`. To see whether a newer version
+still waits, print the delay in milliseconds:
+
+```powershell
+@'
+import pathlib, tempfile, time
+from watchdog.events import FileSystemEventHandler
+from watchdog.observers import Observer
+
+class Handler(FileSystemEventHandler):
+    def on_created(self, event):
+        print(round((time.perf_counter() - written) * 1000))
+
+with tempfile.TemporaryDirectory() as folder:
+    observer = Observer()
+    observer.schedule(Handler(), folder)
+    observer.start()
+    time.sleep(0.5)
+    written = time.perf_counter()
+    pathlib.Path(folder, "run.csv").touch()
+    time.sleep(3)
+    observer.stop()
+    observer.join()
+'@ | uv run --with "watchdog>=7" python -
+```
 
 ### ruff
 
