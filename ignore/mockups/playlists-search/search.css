@@ -1,0 +1,10 @@
+.mock-option { display:flex; align-items:baseline; gap:24px; width:100%; }
+.mock-option-name { flex:1; min-width:0; overflow-wrap:anywhere; }
+.mock-option-meta { color:var(--mantine-color-dimmed); font-size:12px; white-space:nowrap; }
+.mock-option mark { background:none; color:inherit; font-weight:700; }
+#mock-bar { position:fixed; left:50%; bottom:14px; transform:translateX(-50%);
+  z-index:200; display:flex; gap:14px; align-items:center; padding:8px 14px;
+  border:2px dashed var(--mantine-color-orange-6); border-radius:8px;
+  background:var(--mantine-color-body); font-size:13px; white-space:nowrap; }
+.mock-try { background:none; border:0; padding:0; font:inherit; cursor:pointer;
+  color:var(--mantine-color-anchor); text-decoration:underline; }
