@@ -353,11 +353,12 @@ applies here too.
 
 ### watchdog
 
-watchdog tells the app that a run has landed, and the gates don't see how soon.
-They passed on 7.1.1, which on Windows reports a new file only after the
-observer's timeout, 1 second by default, where 6.0.0 takes about 1 ms. So
-watchdog is held below 7 in `pyproject.toml`. To see whether a newer version
-still waits, print the delay in milliseconds:
+watchdog tells the app that a run has landed. On Windows, watchdog 7 holds a new
+file back for the observer's whole timeout, 1 second by default, so `main()` in
+`source/app.py` passes a timeout of 0.1. A test in
+`tests/test_app_startup_run_ingestion.py` fails when a new file takes half a
+second or more to be reported. It does not see a smaller change, so after a bump
+print the delay in milliseconds. On 7.1.1 it is about 110:
 
 ```powershell
 @'
@@ -370,7 +371,7 @@ class Handler(FileSystemEventHandler):
         print(round((time.perf_counter() - written) * 1000))
 
 with tempfile.TemporaryDirectory() as folder:
-    observer = Observer()
+    observer = Observer(timeout=0.1)
     observer.schedule(Handler(), folder)
     observer.start()
     time.sleep(0.5)
@@ -379,8 +380,11 @@ with tempfile.TemporaryDirectory() as folder:
     time.sleep(3)
     observer.stop()
     observer.join()
-'@ | uv run --with "watchdog>=7" python -
+'@ | uv run python -
 ```
+
+Run it again with a bare `Observer()`. If that is as quick, watchdog no longer
+waits, and the app can drop its timeout.
 
 ### ruff
 
