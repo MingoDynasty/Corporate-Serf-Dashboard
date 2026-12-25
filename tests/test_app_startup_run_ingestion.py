@@ -104,15 +104,45 @@ app.serve = serve
 app.main()
 """
 
+DELAY_PROBE = """
+import queue
+import statistics
+import time
+from pathlib import Path
 
-@pytest.mark.parametrize(
-    "arrival",
-    ["before_observer_start", "after_observer_start"],
-)
-def test_startup_imports_an_arrival_once_across_the_watchdog_handoff(
-    tmp_path: Path,
-    arrival: str,
-) -> None:
+import source.app as app
+from watchdog.events import FileSystemEventHandler
+
+stats = Path({stats_dir!r})
+arrivals = queue.Queue()
+
+# NewFileHandler waits before each parse, which would be timed as well.
+class Handler(FileSystemEventHandler):
+    def on_created(self, event):
+        arrivals.put(time.perf_counter())
+
+app.NewFileHandler = Handler
+app.bind_server_socket = lambda *args, **kwargs: []
+
+def serve(*args, **kwargs):
+    delays = []
+    for number in range(5):
+        written = time.perf_counter()
+        (stats / f"{{number}}.csv").touch()
+        delays.append(arrivals.get(timeout=15) - written)
+    # The median, so that one stall on a busy machine fails nothing.
+    assert statistics.median(delays) < 0.5, delays
+    print("DELAY_RESULT=prompt")
+
+app.serve = serve
+app.main()
+"""
+
+
+def _run_probe(
+    tmp_path: Path, probe: str, **values: str
+) -> subprocess.CompletedProcess[str]:
+    """Run a probe against the app's own startup, in a state root of its own."""
     state_root = tmp_path / "state"
     stats_dir = state_root / "stats"
     stats_dir.mkdir(parents=True)
@@ -122,13 +152,8 @@ def test_startup_imports_an_arrival_once_across_the_watchdog_handoff(
         json.dumps({"schema_version": 1, "stats_dir": str(stats_dir)}),
         encoding="utf-8",
     )
-
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            STARTUP_PROBE.format(arrival=arrival, stats_dir=str(stats_dir)),
-        ],
+    return subprocess.run(
+        [sys.executable, "-c", probe.format(stats_dir=str(stats_dir), **values)],
         cwd=state_root,
         env={
             **os.environ,
@@ -141,5 +166,26 @@ def test_startup_imports_an_arrival_once_across_the_watchdog_handoff(
         timeout=60,
     )
 
+
+@pytest.mark.parametrize(
+    "arrival",
+    ["before_observer_start", "after_observer_start"],
+)
+def test_startup_imports_an_arrival_once_across_the_watchdog_handoff(
+    tmp_path: Path,
+    arrival: str,
+) -> None:
+    result = _run_probe(tmp_path, STARTUP_PROBE, arrival=arrival)
+
     assert result.returncode == 0, result.stdout + result.stderr
     assert 'STARTUP_RESULT={"runs": 3, "messages": 2}' in result.stdout
+
+
+def test_the_observer_reports_a_new_file_without_a_visible_delay(
+    tmp_path: Path,
+) -> None:
+    """Watchdog 7 can hold a file back for a second, and nothing else notices."""
+    result = _run_probe(tmp_path, DELAY_PROBE)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "DELAY_RESULT=prompt" in result.stdout

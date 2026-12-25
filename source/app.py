@@ -406,7 +406,10 @@ def main() -> None:
 
     observer: BaseObserver | None = None
     if stats_dir is not None:
-        observer = Observer()
+        # On Windows, watchdog 7 collects changes for this long after the first
+        # one before it hands any over. Its default, 1 second, would show a run
+        # a second later.
+        observer = Observer(timeout=0.1)
         watch = observer.schedule(
             NewFileHandler(),
             stats_dir,
