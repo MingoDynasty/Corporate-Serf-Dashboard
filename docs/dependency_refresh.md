@@ -210,8 +210,10 @@ lets the call go.
 When one of them moves, run the app (`uv run python source/app.py`) and look at
 every page: the chart toolbars, the grids, the menus, and the browser console
 after one reload. [AGENTS.md](../AGENTS.md#workflow) names the console messages
-that are upstream noise. To see whether the charting library itself changed,
-print its version before and after the upgrade:
+that are upstream noise. Move the pointer over every chart too, empty and with
+data, because a screenshot does not show the pointer: plotly.js 4.4.0 changed it
+on the charts that can't be dragged. To see whether the charting library itself
+changed, print its version before and after the upgrade:
 
 ```powershell
 uv run python -c "from plotly.offline import get_plotlyjs_version; print(get_plotlyjs_version())"
@@ -257,15 +259,16 @@ uv run --group screenshots pytest tests/test_run_history_hover_browser.py tests/
 
 A plotly bump also needs one look that no test can take. On Score vs Time,
 hover a New PB star that shares its point with a run that tied it. Each run is
-plotted at its own time, so the two must have ended in the same second. Make
-the pair in a scratch stats folder: two run files with one time and one score
-in their names and contents, the second name ending in ` (1)`, and a different
-`Horiz Sens` in each to tell them apart. The hover must give the sensitivity of
-the run the star belongs to. The app only places that run last in the trace.
-That plotly.js answers a shared point with its last point is observed, on
-4.0.0, 4.1.1 and 4.4.0, and not documented
+plotted at its own time, so the two must have ended in the same second, and a
+scenario's first run never gets a star, so a lower score must come before them.
+Make three run files for one scenario in a scratch stats folder: one scoring
+499, then two scoring 500 that both end one minute later, the last file's name
+ending in ` Stats (1).csv`. The chart must show one star, and its hover must
+read `run 2 of 3`, the run that set the PB. The app only places that run last
+in the trace. That plotly.js answers a shared point with its last point is
+observed, on 4.0.0, 4.1.1 and 4.4.0, and not documented
 ([2026-10-05 entry](decision_log/2026/2026-10-05-the-score-vs-time-chart-marks-each-new-pb-with-a-star.md)).
-If the other run's sensitivity shows, stop and ask the maintainer.
+If the hover reads `run 3 of 3`, stop and ask the maintainer.
 
 A dash-ag-grid bump needs two looks at a benchmark's scenario table, such as
 Viscose Benchmark S2 - Medium. Print the AG Grid version the package bundles
