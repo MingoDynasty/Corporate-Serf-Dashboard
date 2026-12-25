@@ -2,12 +2,12 @@
 
 The tints are Mantine's own formula, copied here because nothing in Python
 exposes it, so a green run says nothing about a new Mantine. Read from the
-bundle of dash-mantine-components 3.0.0 (the ``-light`` variables): shade 1 in
-light mode, and in dark shade 9 with each channel halved, then rounded half up
-to a whole byte. The rounding decides a near miss: blue 3 on the dark yellow is
-4.4997:1 with it and 4.5195:1 without. Mantine 8 drew the tints translucent, and
-this test went on passing with that formula after the move to 9 took the yellow
-notice's link in dark mode under 4.5:1.
+bundle of dash-mantine-components 3.0.0, and the same in 3.1.0 (the ``-light``
+variables): shade 1 in light mode, and in dark shade 9 with each channel halved,
+then rounded half up to a whole byte. The rounding decides a near miss: blue 3 on
+the dark yellow is 4.4997:1 with it and 4.5195:1 without. Mantine 8 drew the tints
+translucent, and this test went on passing with that formula after the move to 9
+took the yellow notice's link in dark mode under 4.5:1.
 """
 
 import re
