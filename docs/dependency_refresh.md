@@ -353,12 +353,13 @@ applies here too.
 
 ### watchdog
 
-watchdog tells the app that a run has landed. On Windows, watchdog 7 holds a new
-file back for the observer's whole timeout, 1 second by default, so `main()` in
-`source/app.py` passes a timeout of 0.1. A test in
+watchdog tells the app that a run has landed. On Windows, watchdog 7 collects
+changes for one timeout after the first change, then hands them over together. A
+run file that lands alone waits the whole timeout, 1 second by default, so
+`main()` in `source/app.py` passes a timeout of 0.1. A test in
 `tests/test_app_startup_run_ingestion.py` fails when a new file takes half a
 second or more to be reported. It does not see a smaller change, so after a bump
-print the delay in milliseconds. On 7.1.1 it is about 110:
+print the delay in milliseconds on Windows. On 7.1.1 it is about 110:
 
 ```powershell
 @'
@@ -383,8 +384,10 @@ with tempfile.TemporaryDirectory() as folder:
 '@ | uv run python -
 ```
 
-Run it again with a bare `Observer()`. If that is as quick, watchdog no longer
-waits, and the app can drop its timeout.
+Run it again with a bare `Observer()`, on Windows too. If that is as quick,
+watchdog no longer waits there, and the app can drop its timeout. A quick result
+on another system says nothing about Windows, because each system's watcher has
+its own way of waiting.
 
 ### ruff
 
